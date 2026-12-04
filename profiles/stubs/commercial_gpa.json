@@ -1,0 +1,38 @@
+{
+  "id": "commercial_gpa",
+  "schema_version": "0.5.0",
+  "title": "Contratación Pública y Arbitraje Comercial (Acuerdo GPA / OMC)",
+  "jurisdiction_code": "WTO-GPA",
+  "recipient_authority": "Comité de Adquisiciones de la Entidad Contratante",
+  "cc_authority": "Comité de Contratación Pública de la OMC y Fiduciario de Garantía",
+  "lipt_questions": [
+    {
+      "id": "LIPT-38",
+      "marker": "LIPT_38",
+      "dimension": "Degradación del Estatus",
+      "prompt": "¿Ha experimentado cancelaciones unilaterales o retención indebida de pagos en licitación pública por motivos discriminatorios?",
+      "legal_marker": "Acuerdo sobre Contratación Pública (GPA/OMC) Art. IV: No Discriminación"
+    }
+  ],
+  "fiduciary_gate": {
+    "gate_type": "WTO_COMMERCIAL_DISPUTE",
+    "primary_statute": "Agreement on Government Procurement (GPA/OMC) / Tratados de Libre Comercio",
+    "insurance_policy_type": "Fianza de Cumplimiento y Responsabilidad Comercial de Lloyd's",
+    "deterrence_threshold": 0.88
+  },
+  "golden_bridge": {
+    "mechanism": "EXPEDITED_COMMERCIAL_ARBITRATION",
+    "statutory_article": "Mecanismo Rápido de Solución de Diferencias Comerciales (UNCITRAL)",
+    "uma_daily_cents": 10857,
+    "exempt_umas_per_year": 0.0,
+    "rehire_clause_text": "Restitución de Padrón de Proveedores Acreditados y Liquidación sin Penalización",
+    "garden_leave_enabled": false
+  },
+  "legal_drawer": {
+    "summary_label": "Comercio Internacional y Trato Nacional Incondicional",
+    "citations": [
+      "Acuerdo sobre Contratación Pública de la OMC (GPA 2012): Art. IV (Principios generales: trato nacional y no discriminación).",
+      "Reglamento de Arbitraje de la CNUDMI / UNCITRAL: Procedimiento de medidas provisionales de protección patrimonial."
+    ]
+  }
+}

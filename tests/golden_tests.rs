@@ -1,0 +1,177 @@
+// tests/golden_tests.rs
+// Sovereign Deterministic Golden Test Suite (N = 20 con 4 Controles Negativos) for Beynora v0.6
+
+use beynora_core::dag::DagClassification;
+use beynora_core::{
+    calculate_fiduciary_tax_discrete, canonicalize_json, compute_canonical_sha256, evaluate_dag,
+    sanitize_facts, DagState, Profile,
+};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::fs;
+use std::time::Instant;
+
+fn read_workspace_file(rel: &str) -> String {
+    let candidates = [rel.to_string(), format!("../../{}", rel), format!("../{}", rel)];
+    candidates
+        .iter()
+        .find_map(|p| fs::read_to_string(p).ok())
+        .unwrap_or_else(|| panic!("No se pudo leer {}", rel))
+}
+
+#[test]
+fn test_twenty_golden_calibration_cases() {
+    let json_content = read_workspace_file("tests/calibration_golden_cases.json");
+    let root: Value =
+        serde_json::from_str(&json_content).expect("Error al deserializar JSON de calibración");
+
+    let mut profiles: HashMap<String, Profile> = HashMap::new();
+    for (id, path) in [
+        ("corporate_labor", "profiles/corporate_labor.json"),
+        ("k12_school_bullying", "profiles/k12_school_bullying.json"),
+    ] {
+        let p: Profile = serde_json::from_str(&read_workspace_file(path))
+            .expect("Perfil JSON válido");
+        profiles.insert(id.to_string(), p);
+    }
+
+    let uma_daily_cents = root["uma_daily_cents"].as_u64().unwrap_or(10857);
+    let cases = root["cases"].as_array().expect("cases debe ser un array");
+    assert_eq!(cases.len(), 20, "Deben existir exactamente 20 casos canónicos");
+
+    // Medir latencia sobre el núcleo determinista puro (sin I/O de disco)
+    let start_compute = Instant::now();
+
+    for case_val in cases {
+        let case_id = case_val["id"].as_str().unwrap();
+        let profile_id = case_val["profile_id"].as_str().unwrap();
+        let inputs = &case_val["inputs"];
+        let expected = &case_val["expected"];
+
+        let prof = profiles
+            .get(profile_id)
+            .unwrap_or_else(|| panic!("Perfil {} no encontrado", profile_id));
+
+        if let Some(expected_gate) = expected["fiduciary_gate"].as_str() {
+            assert_eq!(
+                prof.fiduciary_gate.gate_type, expected_gate,
+                "Caso {}: gate esperado {} != {}",
+                case_id, expected_gate, prof.fiduciary_gate.gate_type
+            );
+        }
+
+        // 1. Linter Forense
+        let raw_facts = inputs["raw_facts"].as_str().unwrap_or("");
+        let sanitize_res = sanitize_facts(raw_facts);
+        let expected_linter = expected["linter_triggered"].as_bool().unwrap_or(false);
+        assert_eq!(
+            sanitize_res.was_modified, expected_linter,
+            "Caso {}: linter modificado={}, esperado={}",
+            case_id, sanitize_res.was_modified, expected_linter
+        );
+
+        if let Some(substring) = expected["sanitized_facts_contains"].as_str() {
+            assert!(
+                sanitize_res.sanitized_text.contains(substring),
+                "Caso {}: texto '{}' no contiene '{}'",
+                case_id, sanitize_res.sanitized_text, substring
+            );
+        }
+
+        // 2. Oráculo Fiscal Fiduciario (Laboral)
+        if profile_id == "corporate_labor" {
+            let tenure_years = inputs["tenure_years"].as_u64().unwrap();
+            let tenure_months = inputs["tenure_months_remainder"].as_u64().unwrap() as u32;
+            let monthly_salary = inputs["monthly_salary_cents"].as_u64().unwrap();
+            let settlement = inputs["settlement_cents"].as_u64().unwrap();
+
+            let tax_res = calculate_fiduciary_tax_discrete(
+                settlement,
+                monthly_salary,
+                tenure_years,
+                tenure_months,
+                uma_daily_cents,
+            );
+
+            assert_eq!(tax_res.effective_years, expected["tenure_effective_years"].as_u64().unwrap(), "Caso {}", case_id);
+            assert_eq!(tax_res.exempt_limit_cents, expected["exempt_limit_cents"].as_u64().unwrap(), "Caso {}", case_id);
+            assert_eq!(tax_res.taxable_amount_cents, expected["taxable_cents"].as_u64().unwrap(), "Caso {}", case_id);
+        }
+
+        // 3. Grafo Acíclico Dirigido (DAG) sin hardcodes falsos
+        let dag_state = DagState {
+            profile_id: profile_id.to_string(),
+            claimant_name: "Promovente Calibración".to_string(),
+            entity_name: inputs["authority_target"].as_str().unwrap_or("Entidad").to_string(),
+            evidence_channel: "Correo y bitácora".to_string(),
+            has_certain_date: inputs["has_certain_date"].as_bool().unwrap_or(true),
+            fact_description: sanitize_res.sanitized_text.clone(),
+            selected_markers: vec![inputs["selected_marker"].as_str().unwrap().to_string()],
+            leymann_weekly_freq: inputs["leymann_weekly_freq"].as_bool().unwrap_or(false),
+            leymann_six_months: inputs["leymann_six_months"].as_bool().unwrap_or(false),
+            popperian_passed: inputs["popperian_passed"].as_bool().unwrap_or(true),
+            fiduciary_gate_active: true,
+            golden_bridge_accepted: true,
+            settlement_cents: inputs["settlement_cents"].as_u64().unwrap_or(0),
+            monthly_salary_cents: inputs["monthly_salary_cents"].as_u64().unwrap_or(0),
+            tenure_years: inputs["tenure_years"].as_f64().unwrap_or(1.0),
+        };
+
+        let eval = evaluate_dag(&dag_state);
+        let expected_can_emit = expected["can_emit_cedula"].as_bool().unwrap_or(true);
+        assert_eq!(
+            eval.can_emit_cedula, expected_can_emit,
+            "Caso {}: can_emit_cedula={} != esperado={} ({:?})",
+            case_id, eval.can_emit_cedula, expected_can_emit, eval.fail_fast_reason
+        );
+
+        if let Some(expected_cls) = expected["classification"].as_str() {
+            let actual_cls = match eval.classification {
+                DagClassification::SystematicLipt5dAccredited => "SystematicLipt5dAccredited",
+                DagClassification::PreventiveEarlyWarning => "PreventiveEarlyWarning",
+            };
+            assert_eq!(actual_cls, expected_cls, "Caso {}: clasificación", case_id);
+        }
+
+        // 4. Criptografía RFC 8785 + SHA-256
+        let canonical = canonicalize_json(case_val).expect("Canonicalización fallida");
+        let hash = compute_canonical_sha256(&canonical);
+        assert_eq!(hash.len(), 64, "SHA-256 debe tener 64 chars hex");
+    }
+
+    let elapsed = start_compute.elapsed();
+    println!(
+        "\n✅ GOLDEN TEST SUITE: 20/20 casos (con controles negativos) superados en {:.2} ms",
+        elapsed.as_secs_f64() * 1000.0
+    );
+
+    #[cfg(not(debug_assertions))]
+    assert!(
+        elapsed.as_millis() < 15,
+        "La suite en release tomó {} ms (> 15 ms)",
+        elapsed.as_millis()
+    );
+}
+
+#[test]
+fn test_all_declarative_profiles_validation() {
+    let profile_paths = [
+        "profiles/corporate_labor.json",
+        "profiles/k12_school_bullying.json",
+        "profiles/stubs/border_consular.json",
+        "profiles/stubs/hospital_residency.json",
+        "profiles/stubs/commercial_gpa.json",
+    ];
+
+    for path_str in profile_paths {
+        let content = read_workspace_file(path_str);
+        let profile: Profile = serde_json::from_str(&content)
+            .unwrap_or_else(|e| panic!("Error deserializando {}: {}", path_str, e));
+        assert!(
+            profile.validate().is_ok(),
+            "Perfil {} falló validación: {:?}",
+            path_str,
+            profile.validate().err()
+        );
+    }
+}

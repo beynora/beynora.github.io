@@ -1,0 +1,84 @@
+name: Beynora v0.6 CI & GitHub Pages Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Quine (<65 KB), Audit & Verify Parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Build Vite modular WebApp
+        run: npm run build
+
+      - name: Build Quine HTML (<65 KB, C=0 bits)
+        run: cargo run --package beynora-core -- --build-quine --lang es
+
+      - name: Audit Quine Silicon Budget & Zero-Network CSP
+        run: cargo run --package beynora-core -- --audit-budget --lang es
+
+      - name: Run Rust Unit & Golden Suite (N=20)
+        run: cargo test --package beynora-core
+
+      - name: Run Isomorphic JS Parity & Feature Tests
+        run: node --test tests/isomorphic_parity.js tests/webapp_features.test.js
+
+      - name: Ensure .nojekyll for GitHub Pages
+        run: touch dist/.nojekyll
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

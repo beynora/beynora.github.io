@@ -1,0 +1,38 @@
+{
+  "id": "border_consular",
+  "schema_version": "0.5.0",
+  "title": "Ámbito Consular y Fronterizo (Convención de Viena)",
+  "jurisdiction_code": "INT-CONSULAR",
+  "recipient_authority": "Autoridad Migratoria Fronteriza y Sección Consular Acreditada",
+  "cc_authority": "Dirección General de Protección Consular y Representación Permanente ante la ONU",
+  "lipt_questions": [
+    {
+      "id": "LIPT-09",
+      "marker": "LIPT_09",
+      "dimension": "Restricción de la Comunicación",
+      "prompt": "¿Se le ha negado el acceso a comunicación consular inmediata o asistencia letrada en punto de control?",
+      "legal_marker": "Art. 36 Convención de Viena sobre Relaciones Consulares"
+    }
+  ],
+  "fiduciary_gate": {
+    "gate_type": "CONSULAR_IMMUNITY_DISPUTE",
+    "primary_statute": "Convención de Viena sobre Relaciones Consulares de 1963 Arts. 5 y 36",
+    "insurance_policy_type": "Fianza Internacional de Caución Diplomática",
+    "deterrence_threshold": 0.85
+  },
+  "golden_bridge": {
+    "mechanism": "EXPEDITED_CONSULAR_TRANSIT",
+    "statutory_article": "Protocolo de Asistencia Consular Inmediata",
+    "uma_daily_cents": 10857,
+    "exempt_umas_per_year": 0.0,
+    "rehire_clause_text": "Autorización de Tránsito Irrestricto y Salvoconducto Humanitario",
+    "garden_leave_enabled": false
+  },
+  "legal_drawer": {
+    "summary_label": "Derecho Internacional y Protección Consular",
+    "citations": [
+      "Convención de Viena sobre Relaciones Consulares (1963): Art. 36 (Comunicación y contacto con los nacionales del Estado que envía).",
+      "Corte Internacional de Justicia (Caso Avena y otros nacionales mexicanos, 2004): Inviolabilidad del derecho de notificación consular inmediata."
+    ]
+  }
+}

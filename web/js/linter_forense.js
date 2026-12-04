@@ -1,0 +1,166 @@
+// web/js/linter_forense.js
+// Sovereign Forensic Lexicon Sanitizer Mirror in JavaScript (GOLD-467 & Ley IV Landry 2022)
+// Lee reglas desde window.__BEYNORA_DATA__.forensicRules (SSOT compilado por Rust) o parámetro inyectado.
+
+export const FALLBACK_FORENSIC_RULES = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? [] : [
+  {
+    id: "RULE_INSULT_SUPERVISOR",
+    lang: "es",
+    pattern_terms: [
+      "es un desgraciado",
+      "incompetente",
+      "corrupto",
+      "idiota",
+      "psicopata",
+      "psicópata",
+      "maldito",
+      "de mierda"
+    ],
+    replacement: "incurre en conducta asimétrica desprovista de justificación funcional y violatoria de la normativa interna",
+    statutory_basis: "Protección contra excepciones de difamación o injuria procesal (Anti-DARVO)."
+  },
+  {
+    id: "RULE_VERBAL_AGGRESSION",
+    lang: "es",
+    pattern_terms: ["me grita", "me insulta", "me humilla", "se burla de mi", "se burla de mí"],
+    replacement: "emitió descalificaciones verbales directas sin sustento técnico u operativo en presencia del equipo",
+    statutory_basis: "Acreditación de hostigamiento sistemático según LIPT-5D y NOM-035."
+  },
+  {
+    id: "RULE_PRISON_THREAT",
+    lang: "es",
+    pattern_terms: [
+      "los voy a meter a la carcel",
+      "los voy a meter a la cárcel",
+      "se van a refundir",
+      "los voy a demandar"
+    ],
+    replacement: "se formaliza la reserva expresa de acciones fiduciarias e indemnizatorias en la vía legal correspondiente",
+    statutory_basis: "Preservación del tono pericial y ofrecimiento formal del Puente de Oro para acuerdo en 72h."
+  },
+  {
+    id: "RULE_SCHOOL_NEGLIGENCE",
+    lang: "es",
+    pattern_terms: [
+      "la escuela protege a los golpeadores",
+      "a los maestros les vale",
+      "encubre a chamacos delincuentes",
+      "chamacos delincuentes"
+    ],
+    replacement: "la autoridad escolar incurre en omisión de los protocolos de deber de cuidado y custodia (culpa in vigilando)",
+    statutory_basis: "Art. 1924 Código Civil Federal e infracción a lineamientos de convivencia escolar SEP."
+  },
+  {
+    id: "RULE_ENVY_RETALIATION",
+    lang: "es",
+    pattern_terms: ["me quieren correr por envidia", "me corren por envidia", "me tienen envidia"],
+    replacement: "se presenta una alteración asimétrica y unilateral de condiciones laborales y exclusión de canales",
+    statutory_basis: "Inversión de la carga bajo presunción de represalia laboral (SOX 301 / LFT Art. 51)."
+  },
+  {
+    id: "RULE_COLLECTIVE_DEMONIZATION",
+    lang: "es",
+    pattern_terms: [
+      "todos son iguales",
+      "es una conspiracion para destruirme",
+      "es una conspiración para destruirme",
+      "todos en esta empresa son corruptos",
+      "todos en la escuela son complices",
+      "todos en la escuela son cómplices"
+    ],
+    replacement: "se documentan actos específicos atribuibles a personas identificadas con fecha y canal verificables",
+    statutory_basis: "Separación fáctica individualizada y veto a culpa colectiva o demonización (Ley IV, Landry et al. 2022)."
+  }
+];
+
+function resolveRules(customRules) {
+  if (Array.isArray(customRules) && customRules.length > 0) return customRules;
+  if (typeof globalThis !== "undefined" && Array.isArray(globalThis.__BEYNORA_DATA__?.forensicRules) && globalThis.__BEYNORA_DATA__.forensicRules.length > 0) {
+    return globalThis.__BEYNORA_DATA__.forensicRules;
+  }
+  return FALLBACK_FORENSIC_RULES;
+}
+
+const WORD_CHAR_RE = /[\p{L}\p{N}_]/u;
+function isWordChar(ch) {
+  return Boolean(ch && WORD_CHAR_RE.test(ch));
+}
+
+function replaceTermGlobalBoundary(text, term, replacement) {
+  const lowerTerm = term.toLowerCase();
+  if (!lowerTerm) return { text, replaced: false };
+
+  const lowerText = text.toLowerCase();
+  if (lowerText.length < lowerTerm.length) return { text, replaced: false };
+
+  let searchFrom = 0;
+  let lastCopied = 0;
+  let out = "";
+  let replaced = false;
+
+  while (searchFrom <= lowerText.length - lowerTerm.length) {
+    const pos = lowerText.indexOf(lowerTerm, searchFrom);
+    if (pos === -1) break;
+
+    const prevCh = pos > 0 ? text[pos - 1] : "";
+    const endPos = pos + term.length;
+    const nextCh = endPos < text.length ? text[endPos] : "";
+
+    if (!isWordChar(prevCh) && !isWordChar(nextCh) && text.slice(pos, endPos).toLowerCase() === lowerTerm) {
+      out += text.slice(lastCopied, pos) + replacement;
+      lastCopied = endPos;
+      searchFrom = endPos;
+      replaced = true;
+    } else {
+      searchFrom = pos + 1;
+    }
+  }
+
+  if (!replaced) return { text, replaced: false };
+  return { text: out + text.slice(lastCopied), replaced: true };
+}
+
+/**
+ * Sanitiza un relato de hechos con reemplazo global y fronteras de palabra Unicode.
+ */
+export function sanitizeFacts(rawText, customRules = null) {
+  const text = String(rawText || "");
+  const rules = resolveRules(customRules);
+  let currentText = text;
+  const applied = [];
+
+  for (const rule of rules) {
+    const rawTerms = rule.pattern_terms || rule.patternTerms || [];
+    const terms = [...rawTerms].sort((a, b) => b.length - a.length || a.localeCompare(b));
+    let ruleTriggered = false;
+
+    for (const term of terms) {
+      const res = replaceTermGlobalBoundary(currentText, term, rule.replacement);
+      if (res.replaced) {
+        ruleTriggered = true;
+        currentText = res.text;
+      }
+    }
+    if (ruleTriggered) {
+      applied.push(rule.id);
+    }
+  }
+
+  return {
+    originalText: text,
+    sanitizedText: currentText,
+    rulesApplied: applied,
+    wasModified: currentText !== text
+  };
+}
+
+export function sanitizeForensicText(rawText, customRules = null) {
+  const res = sanitizeFacts(rawText, customRules);
+  return {
+    original: res.originalText,
+    sanitized: res.sanitizedText,
+    replacementsCount: res.rulesApplied.length,
+    rulesApplied: res.rulesApplied,
+    wasModified: res.wasModified
+  };
+}

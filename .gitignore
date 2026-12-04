@@ -1,0 +1,27 @@
+# Beynora Public Repository Ignore (Zero-Dispersal & Build Artifacts)
+target/
+dist_webapp/
+dist/*.tmp
+*.log
+.DS_Store
+Thumbs.db
+node_modules/
+.turbo/
+*.swp
+*.bak
+scratch/
+.env
+.env.*
+*.key
+
+# Local Sovereign Governance & Strategic Memory (private workspace only)
+.nexus/
+.ortho/
+.faroignore
+ciencia/
+moat/
+pragma/
+iteraciones/
+ideas/
+prd_*.md
+PLAN_SEMBRADO_ASIMETRICO_DESDE_DURANGO.md

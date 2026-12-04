@@ -1,0 +1,485 @@
+{
+  "version": "0.5.0",
+  "uma_daily_cents": 10857,
+  "cases": [
+    {
+      "id": "G-01",
+      "profile_id": "corporate_labor",
+      "title": "Acoso directo y hostilidad de supervisión",
+      "inputs": {
+        "tenure_years": 3,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 3000000,
+        "settlement_cents": 18000000,
+        "selected_marker": "LIPT_03",
+        "raw_facts": "El supervisor me dio ordenes denigrantes y verbales contradictorias en el turno matutino.",
+        "authority_target": "Dirección General de Recursos Humanos",
+        "has_certain_date": true,
+        "popperian_passed": true,
+        "leymann_weekly_freq": false,
+        "leymann_six_months": false
+      },
+      "expected": {
+        "tenure_effective_years": 3,
+        "exempt_limit_cents": 2931390,
+        "taxable_cents": 15068610,
+        "linter_triggered": false,
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": false,
+        "can_emit_cedula": true,
+        "classification": "PreventiveEarlyWarning"
+      }
+    },
+    {
+      "id": "G-02",
+      "profile_id": "corporate_labor",
+      "title": "Represalia asimétrica por reporte ético (SOX)",
+      "inputs": {
+        "tenure_years": 5,
+        "tenure_months_remainder": 7,
+        "monthly_salary_cents": 5000000,
+        "settlement_cents": 40000000,
+        "selected_marker": "LIPT_13",
+        "raw_facts": "Tras reportar irregularidades contables al canal etico, fui removido de mis proyectos y amenazado con despido.",
+        "authority_target": "Comité de Auditoría y Consejo de Administración (D&O)",
+        "has_certain_date": true,
+        "popperian_passed": true,
+        "leymann_weekly_freq": true,
+        "leymann_six_months": true
+      },
+      "expected": {
+        "tenure_effective_years": 6,
+        "exempt_limit_cents": 5862780,
+        "taxable_cents": 34137220,
+        "linter_triggered": false,
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": true,
+        "can_emit_cedula": true,
+        "classification": "SystematicLipt5dAccredited"
+      }
+    },
+    {
+      "id": "G-03",
+      "profile_id": "corporate_labor",
+      "title": "Exclusión de canales operativos y aislamiento",
+      "inputs": {
+        "tenure_years": 2,
+        "tenure_months_remainder": 2,
+        "monthly_salary_cents": 2500000,
+        "settlement_cents": 12000000,
+        "selected_marker": "LIPT_12",
+        "raw_facts": "Se me bloqueo el acceso al correo institucional y a las reuniones operativas semanales sin explicacion.",
+        "authority_target": "Dirección Jurídica y Relaciones Laborales"
+      },
+      "expected": {
+        "tenure_effective_years": 2,
+        "exempt_limit_cents": 1954260,
+        "taxable_cents": 10045740,
+        "linter_triggered": false,
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": false
+      }
+    },
+    {
+      "id": "G-04",
+      "profile_id": "corporate_labor",
+      "title": "Órdenes contradictorias y plazos imposibles",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 1800000,
+        "settlement_cents": 9000000,
+        "selected_marker": "LIPT_30",
+        "raw_facts": "El gerente impone fechas de entrega imposibles de 2 horas para reportes de 3 dias buscando mi error.",
+        "authority_target": "Oficina de Cumplimiento y Mesa de Partes"
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 977130,
+        "taxable_cents": 8022870,
+        "linter_triggered": false,
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": false
+      }
+    },
+    {
+      "id": "G-05",
+      "profile_id": "corporate_labor",
+      "title": "Retención salarial indebida y daño económico",
+      "inputs": {
+        "tenure_years": 4,
+        "tenure_months_remainder": 6,
+        "monthly_salary_cents": 4500000,
+        "settlement_cents": 25000000,
+        "selected_marker": "LIPT_38",
+        "raw_facts": "La empresa retuvo indebidamente el pago de bonos y comisiones devengadas sin justificacion legal.",
+        "authority_target": "Dirección de Finanzas y Recursos Humanos"
+      },
+      "expected": {
+        "tenure_effective_years": 5,
+        "exempt_limit_cents": 4885650,
+        "taxable_cents": 20114350,
+        "linter_triggered": false,
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": false
+      }
+    },
+    {
+      "id": "G-06",
+      "profile_id": "corporate_labor",
+      "title": "Aislamiento relacional y traslado físico forzado",
+      "inputs": {
+        "tenure_years": 6,
+        "tenure_months_remainder": 1,
+        "monthly_salary_cents": 3500000,
+        "settlement_cents": 22000000,
+        "selected_marker": "LIPT_14",
+        "raw_facts": "Fui reubicado en una oficina aislada en el sotano sin equipo de computo ni contacto con companeros.",
+        "authority_target": "Comité de Ética y Recursos Humanos"
+      },
+      "expected": {
+        "tenure_effective_years": 6,
+        "exempt_limit_cents": 5862780,
+        "taxable_cents": 16137220,
+        "linter_triggered": false,
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": false
+      }
+    },
+    {
+      "id": "G-07",
+      "profile_id": "corporate_labor",
+      "title": "Desahogo visceral con neutralización de linter forense",
+      "inputs": {
+        "tenure_years": 2,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 2800000,
+        "settlement_cents": 14000000,
+        "selected_marker": "LIPT_23",
+        "raw_facts": "Mi jefe es un idiota y un psicopata de mierda que quiere arruinarme la vida.",
+        "authority_target": "Dirección General de Recursos Humanos"
+      },
+      "expected": {
+        "tenure_effective_years": 2,
+        "exempt_limit_cents": 1954260,
+        "taxable_cents": 12045740,
+        "linter_triggered": true,
+        "sanitized_facts_contains": "incurre en conducta asimétrica",
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": false
+      }
+    },
+    {
+      "id": "G-08",
+      "profile_id": "corporate_labor",
+      "title": "Antigüedad prolongada con optimización fiduciaria Art. 93/95",
+      "inputs": {
+        "tenure_years": 12,
+        "tenure_months_remainder": 8,
+        "monthly_salary_cents": 8000000,
+        "settlement_cents": 120000000,
+        "selected_marker": "LIPT_24",
+        "raw_facts": "Tras doce anos de servicio mis decisiones tecnicas son desautorizadas arbitrariamente ante el equipo.",
+        "authority_target": "Consejo de Administración y Auditoría Interna"
+      },
+      "expected": {
+        "tenure_effective_years": 13,
+        "exempt_limit_cents": 12702690,
+        "taxable_cents": 107297310,
+        "linter_triggered": false,
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": true
+      }
+    },
+    {
+      "id": "G-09",
+      "profile_id": "corporate_labor",
+      "title": "Control negativo laboral — Queja sin fecha cierta (dispara Fail-Fast)",
+      "inputs": {
+        "tenure_years": 7,
+        "tenure_months_remainder": 2,
+        "monthly_salary_cents": 6000000,
+        "settlement_cents": 55000000,
+        "selected_marker": "LIPT_29",
+        "raw_facts": "La gerencia retuvo actas regulatorias obligatorias en fecha indeterminada.",
+        "authority_target": "Comité de Auditoría y Corredor de Seguros D&O",
+        "has_certain_date": false,
+        "popperian_passed": true,
+        "leymann_weekly_freq": false,
+        "leymann_six_months": false
+      },
+      "expected": {
+        "tenure_effective_years": 7,
+        "exempt_limit_cents": 6839910,
+        "taxable_cents": 48160090,
+        "linter_triggered": false,
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": true,
+        "can_emit_cedula": false,
+        "classification": "PreventiveEarlyWarning"
+      }
+    },
+    {
+      "id": "G-10",
+      "profile_id": "corporate_labor",
+      "title": "Control negativo laboral — Disputa ordinaria sin doble rasero (rechazo Criba)",
+      "inputs": {
+        "tenure_years": 4,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 4000000,
+        "settlement_cents": 28000000,
+        "selected_marker": "LIPT_07",
+        "raw_facts": "Desacuerdo con politica general de bonos aplicada uniformemente a toda el area.",
+        "authority_target": "Dirección General de Recursos Humanos",
+        "has_certain_date": true,
+        "popperian_passed": false,
+        "leymann_weekly_freq": false,
+        "leymann_six_months": false
+      },
+      "expected": {
+        "tenure_effective_years": 4,
+        "exempt_limit_cents": 3908520,
+        "taxable_cents": 24091480,
+        "linter_triggered": false,
+        "fiduciary_gate": "SOX_WHISTLEBLOWER",
+        "garden_leave_suggested": true,
+        "can_emit_cedula": false,
+        "classification": "PreventiveEarlyWarning"
+      }
+    },
+    {
+      "id": "G-11",
+      "profile_id": "k12_school_bullying",
+      "title": "Bullying físico reiterado en patio escolar",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_42",
+        "raw_facts": "El alumno fue empujado y golpeado en el recreo durante tres dias consecutivos en presencia de prefectos.",
+        "authority_target": "Dirección del Plantel y Supervisión de Zona Escolar"
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": false,
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425"
+      }
+    },
+    {
+      "id": "G-12",
+      "profile_id": "k12_school_bullying",
+      "title": "Ciberacoso y difusión de calumnias en chats escolares",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_17",
+        "raw_facts": "Se difundieron fotomontajes difamatorios y burlas sobre el origen familiar de la menor en grupos de alumnos.",
+        "authority_target": "Dirección del Plantel y Comité de Seguridad Escolar"
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": false,
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425"
+      }
+    },
+    {
+      "id": "G-13",
+      "profile_id": "k12_school_bullying",
+      "title": "Negligencia directiva y omisión de protocolos de seguridad",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_11",
+        "raw_facts": "La direccion escolar se nego a recibir reporte por escrito y omitio activar el protocolo de proteccion.",
+        "authority_target": "Órgano Interno de Control (OIC) y Secretaría de Educación"
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": false,
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425"
+      }
+    },
+    {
+      "id": "G-14",
+      "profile_id": "k12_school_bullying",
+      "title": "Aislamiento sistemático fomentado en el aula",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_15",
+        "raw_facts": "El docente prohibio a los companeros sentarse o interactuar con el menor durante las actividades lectivas.",
+        "authority_target": "Supervisión Escolar y Dirección del Plantel"
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": false,
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425"
+      }
+    },
+    {
+      "id": "G-15",
+      "profile_id": "k12_school_bullying",
+      "title": "Destrucción intencional de materiales y útiles",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_39",
+        "raw_facts": "Los agresores destruyeron la mochila y libros del menor en el aula durante el cambio de clase.",
+        "authority_target": "Dirección del Plantel y Sociedad de Padres de Familia"
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": false,
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425"
+      }
+    },
+    {
+      "id": "G-16",
+      "profile_id": "k12_school_bullying",
+      "title": "Amenazas verbales directas de daño físico en la salida",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_09",
+        "raw_facts": "El menor recibio amenazas verbales expresas de golpiza al salir del turno vespertino.",
+        "authority_target": "Dirección del Plantel y Seguridad Pública Municipal"
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": false,
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425"
+      }
+    },
+    {
+      "id": "G-17",
+      "profile_id": "k12_school_bullying",
+      "title": "Sanitización pericial de queja escolar con insultos paternos",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_27",
+        "raw_facts": "El director es un incompetente que encubre a chamacos delincuentes y agresores.",
+        "authority_target": "Dirección del Plantel y Supervisión Escolar"
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": true,
+        "sanitized_facts_contains": "autoridad escolar incurre en omisión de los protocolos",
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425"
+      }
+    },
+    {
+      "id": "G-18",
+      "profile_id": "k12_school_bullying",
+      "title": "Lesión física con secuela médica y reclamo a seguro escolar",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_43",
+        "raw_facts": "El menor sufrio fractura de muneca en cancha escolar por empujon y requirio atencion de urgencias.",
+        "authority_target": "Dirección del Plantel y Aseguradora Escolar de Responsabilidad Civil"
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": false,
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425"
+      }
+    },
+    {
+      "id": "G-19",
+      "profile_id": "k12_school_bullying",
+      "title": "Control escolar — Injurias y demonización colectiva neutralizadas (Ley IV)",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_08",
+        "raw_facts": "El director es un incompetente y todos en la escuela son cómplices del acoso al menor.",
+        "authority_target": "Dirección del Plantel y Ministerio Público Especializado en Menores",
+        "has_certain_date": true,
+        "popperian_passed": true,
+        "leymann_weekly_freq": false,
+        "leymann_six_months": false
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": true,
+        "sanitized_facts_contains": "actos específicos atribuibles a personas identificadas",
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425",
+        "can_emit_cedula": true,
+        "classification": "PreventiveEarlyWarning"
+      }
+    },
+    {
+      "id": "G-20",
+      "profile_id": "k12_school_bullying",
+      "title": "Control negativo escolar — Desacuerdo pedagógico ordinario (rechazo Criba)",
+      "inputs": {
+        "tenure_years": 1,
+        "tenure_months_remainder": 0,
+        "monthly_salary_cents": 0,
+        "settlement_cents": 0,
+        "selected_marker": "LIPT_21",
+        "raw_facts": "Desacuerdo ordinario con la calificación del examen parcial aplicado a todo el grupo.",
+        "authority_target": "Dirección del Plantel, CONAPRED y Secretaría de Educación",
+        "has_certain_date": true,
+        "popperian_passed": false,
+        "leymann_weekly_freq": false,
+        "leymann_six_months": false
+      },
+      "expected": {
+        "tenure_effective_years": 1,
+        "exempt_limit_cents": 0,
+        "taxable_cents": 0,
+        "linter_triggered": false,
+        "fiduciary_gate": "CIVIL_IN_VIGILANDO",
+        "legal_standing": "PATRIA_POTESTAD_CCF_425",
+        "can_emit_cedula": false,
+        "classification": "PreventiveEarlyWarning"
+      }
+    }
+  ]
+}

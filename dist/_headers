@@ -1,0 +1,8 @@
+# Cloudflare Pages / Security Headers for Beynora
+# Invarianza Cero-Red Inviolable (C = 0 bits)
+/*
+  Content-Security-Policy: default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; frame-ancestors 'none';
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: interest-cohort=(), camera=(), microphone=(), geolocation=()

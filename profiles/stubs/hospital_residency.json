@@ -1,0 +1,38 @@
+{
+  "id": "hospital_residency",
+  "schema_version": "0.5.0",
+  "title": "Residencia Médica y Ámbito Hospitalario (NOM-001-SSA3 / CIFRHS)",
+  "jurisdiction_code": "MX-SALUD",
+  "recipient_authority": "Jefatura de Enseñanza Médica e Investigación Hospitalaria",
+  "cc_authority": "Comisión Interinstitucional para la Formación de Recursos Humanos para la Salud (CIFRHS)",
+  "lipt_questions": [
+    {
+      "id": "LIPT-40",
+      "marker": "LIPT_40",
+      "dimension": "Amenazas a la Salud Física",
+      "prompt": "¿Se le imponen jornadas de castigo o guardias continuas >36h que vulneran los límites de descanso de la NOM-001-SSA3?",
+      "legal_marker": "NOM-001-SSA3-2012 / CIFRHS: Violación de Límites Físicos de Residencia"
+    }
+  ],
+  "fiduciary_gate": {
+    "gate_type": "HOSPITAL_MALPRACTICE_LIABILITY",
+    "primary_statute": "Norma Oficial Mexicana NOM-001-SSA3-2012 / Ley General de Salud",
+    "insurance_policy_type": "Póliza de Responsabilidad Civil Médica Hospitalaria",
+    "deterrence_threshold": 0.80
+  },
+  "golden_bridge": {
+    "mechanism": "RESIDENCY_ACADEMIC_SAFE_HARBOR",
+    "statutory_article": "Reglamento de Médicos Residentes y Cláusula de Rotación",
+    "uma_daily_cents": 10857,
+    "exempt_umas_per_year": 0.0,
+    "rehire_clause_text": "Reasignación de Servicio Clínico con Respeto Irrestricto a los Derechos Académicos y Beca Formativa",
+    "garden_leave_enabled": true
+  },
+  "legal_drawer": {
+    "summary_label": "Normativa Sanitaria y Protección a Médicos en Formación",
+    "citations": [
+      "NOM-001-SSA3-2012: Educación en salud. Para la organización y funcionamiento de residencias médicas.",
+      "Reglamento Interior de la CIFRHS: Criterios de supervisión y acreditación de sedes hospitalarias formadoras."
+    ]
+  }
+}

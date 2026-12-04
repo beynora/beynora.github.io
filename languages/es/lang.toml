@@ -1,0 +1,12 @@
+code = "es"
+slug = "es"
+name = "Español"
+autonym = "Español"
+direction = "ltr"
+script = "latin"
+font_family = "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, sans-serif"
+line_height_scale = 1
+font_size_scale = 1
+locale = "es_MX"
+approved = true
+jurisdiction = "LFT / NOM-035 / Art. 1924 CCF / Art. 93 LISR"
