@@ -314,7 +314,7 @@ test("E2E Headless HTTP + CSP Real: G-01, Escolar, Fail-Fast, Esc HUM-011, Móvi
 
     assert.ok(g01.exempt.includes("31,673.70"), `Exento G-01 incorrecto: ${g01.exempt}`);
     assert.ok(g01.taxable.includes("148,326.30"), `Gravable G-01 incorrecto: ${g01.taxable}`);
-    assert.ok(g01.net.includes("159,234.32"), `Neto G-01 incorrecto: ${g01.net}`);
+    assert.ok(g01.net.includes("157,653.90"), `Neto G-01 incorrecto: ${g01.net}`);
     assert.match(g01.sha, /^[0-9a-f]{64}$/);
     assert.notEqual(g01.sha, "0".repeat(64));
     assert.ok(g01.qr.includes("<svg") && g01.qr.includes("<path"));
@@ -367,7 +367,29 @@ test("E2E Headless HTTP + CSP Real: G-01, Escolar, Fail-Fast, Esc HUM-011, Móvi
     );
     assert.equal(severeLogs.length, 0, `Errores CSP/Consola detectados: ${JSON.stringify(severeLogs)}`);
 
-    // Verificar PDF impreso en exactamente 1 página Carta vía CDP Page.printToPDF (GOLD-318)
+    // Verificar v0.7: autocomplete=off, Red-Flag, <dialog prePrintModal> + Esc guard, Minuta 15m y 1 página con narrativa larga
+    const autoOffMissing = await cdp.evalJs(`Array.from(document.querySelectorAll('#inputPromovente,#inputEntidad,#inputRfc,#inputFecha,#inputCanal,#inputHechos,#inputAntiguedad,#inputSalario,#inputFiniquito,#inputUma')).filter(el => el.getAttribute('autocomplete') !== 'off').length`);
+    assert.equal(autoOffMissing, 0, "Todos los inputs sensibles deben tener autocomplete='off'");
+
+    // Disparar Red-Flag visual y narrativa larga (>1000 chars -> .sheet-compact)
+    await cdp.evalJs(`(() => {
+      const ta = document.getElementById('inputHechos');
+      ta.value = 'El supervisor siempre actúa como narcisista el 10 de octubre en sala B. ' + 'Hecho verificable en correo y bitácora del equipo. '.repeat(22);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await new Promise((r) => setTimeout(r, 120));
+    const v07State = await cdp.evalJs(`({
+      rfVisible: !document.getElementById('redFlagBox').classList.contains('hidden'),
+      rfText: document.getElementById('redFlagBox').textContent,
+      compact: document.getElementById('cedulaDocument').classList.contains('sheet-compact'),
+      capWidth: document.getElementById('sheetCapacityBar').style.width
+    })`);
+    assert.equal(v07State.rfVisible, true, "Debe mostrar alerta Red-Flag");
+    assert.ok(v07State.rfText.includes("siempre"), "Red-Flag debe mencionar término");
+    assert.equal(v07State.compact, true, "Narrativa larga debe activar .sheet-compact");
+    assert.ok(parseInt(v07State.capWidth, 10) >= 60);
+
+    // Verificar PDF impreso en exactamente 1 página Carta vía CDP Page.printToPDF incluso con narrativa larga (.sheet-compact)
     await cdp.send("Emulation.clearDeviceMetricsOverride");
     const pdfRes = await cdp.send("Page.printToPDF", {
       printBackground: true,
@@ -376,7 +398,52 @@ test("E2E Headless HTTP + CSP Real: G-01, Escolar, Fail-Fast, Esc HUM-011, Móvi
     });
     const pdfRaw = Buffer.from(pdfRes.data, "base64").toString("latin1");
     const pageMatches = pdfRaw.match(/\/Type\s*\/Page\b(?!s)/g) || [];
-    assert.equal(pageMatches.length, 1, `El PDF debe medir exactamente 1 página (midió ${pageMatches.length})`);
+    assert.equal(pageMatches.length, 1, `El PDF con narrativa larga debe medir exactamente 1 página (midió ${pageMatches.length})`);
+
+    // Probar <dialog id="prePrintModal"> + Esc guard (Esc cierra dialog sin activar Stealth; segundo Esc sí activa Stealth)
+    await cdp.evalJs(`document.getElementById('btnSignAndPrint').click()`);
+    const modalOpened = await cdp.evalJs(`({
+      dlgOpen: document.getElementById('prePrintModal').open,
+      stealth: document.getElementById('stealthTerminalOverlay').classList.contains('active')
+    })`);
+    assert.equal(modalOpened.dlgOpen, true, "Debe abrir <dialog id='prePrintModal'>");
+    assert.equal(modalOpened.stealth, false);
+
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await new Promise((r) => setTimeout(r, 60));
+    const afterFirstEsc = await cdp.evalJs(`({
+      dlgOpen: document.getElementById('prePrintModal').open,
+      stealth: document.getElementById('stealthTerminalOverlay').classList.contains('active')
+    })`);
+    assert.equal(afterFirstEsc.dlgOpen, false, "Primer Esc debe cerrar el <dialog>");
+    assert.equal(afterFirstEsc.stealth, false, "Primer Esc no debe activar Stealth sobre <dialog>");
+
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    await new Promise((r) => setTimeout(r, 60));
+    const afterSecondEsc = await cdp.evalJs(`document.getElementById('stealthTerminalOverlay').classList.contains('active')`);
+    assert.equal(afterSecondEsc, true, "Segundo Esc debe activar Stealth");
+    await cdp.evalJs(`document.getElementById('btnExitStealthOverlay').click()`);
+
+    // Probar botón Minuta 15 min
+    await cdp.evalJs(`document.getElementById('btnCopyMinuta').click()`);
+    await new Promise((r) => setTimeout(r, 80));
+    const minutaStatus = await cdp.evalJs(`document.getElementById('minutaCopyStatus').textContent`);
+    assert.ok(minutaStatus.length > 0, "Clic en #btnCopyMinuta debe informar estado");
+
+    // Emular UA WhatsApp in-app y recargar para verificar #webviewBanner visible
+    await cdp.send("Emulation.setUserAgentOverride", {
+      userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 WhatsApp/24.1"
+    });
+    await cdp.send("Page.reload", { ignoreCache: true });
+    let bannerVisible = false;
+    for (let i = 0; i < 20; i++) {
+      bannerVisible = await cdp.evalJs(`!document.getElementById('webviewBanner')?.classList.contains('hidden')`);
+      if (bannerVisible) break;
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    assert.equal(bannerVisible, true, "UA de WhatsApp debe mostrar #webviewBanner");
   } finally {
     cleanup();
     server.closeAllConnections?.();

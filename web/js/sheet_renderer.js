@@ -45,40 +45,31 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
   if (stampSub) stampSub.textContent = t("stampBoxSub", lang);
   if (stampSeal) stampSeal.textContent = t("stampBoxSeal", lang);
 
-  if (sheetDate) {
-    sheetDate.textContent = state.fecha ? `FECHA CIERTA: ${state.fecha}` : "FECHA CIERTA: [Pendiente]";
-  }
+  if (sheetDate) sheetDate.textContent = state.fecha ? `FECHA CIERTA: ${state.fecha}` : "FECHA: [Pendiente]";
 
   if (sheetRegime) {
-    const clsLabel =
-      dagEval?.classification === DagClassification.SystematicLipt5dAccredited
-        ? "LIPT-5D ACREDITADO (F≥1/sem, T≥6m)"
-        : "APERCIBIMIENTO PREVENTIVO TEMPRANO";
-    sheetRegime.textContent = `CLASIFICACIÓN: ${clsLabel}`;
+    const cls = dagEval?.classification === DagClassification.SystematicLipt5dAccredited ? "LIPT-5D ACREDITADO (F≥1/sem, T≥6m)" : "APERCIBIMIENTO PREVENTIVO";
+    sheetRegime.textContent = `CLASIFICACIÓN: ${cls}`;
   }
 
   if (sheetDestinatario) {
-    const entidad = state.entidad?.trim() || "[Razón Social / Plantel Escolar]";
+    const entidad = state.entidad?.trim() || "[Empresa / Escuela]";
     const rfcStr = state.rfc?.trim() ? ` · RFC: ${state.rfc.trim().toUpperCase()}` : "";
-    const auth = profile?.recipient_authority || (isLabor ? "Representante Legal / RRHH" : "Dirección Escolar");
+    const auth = profile?.recipient_authority || (isLabor ? "RRHH / Legal" : "Dirección");
     const cc = profile?.cc_authority || "";
-    sheetDestinatario.innerHTML = `<strong>${escapeHtml(entidad)}${escapeHtml(rfcStr)}</strong> — Atención: ${escapeHtml(auth)}${cc ? `<div style="font-size:9px;color:#475569;">C.c.p.: ${escapeHtml(cc)}</div>` : ""}`;
+    sheetDestinatario.innerHTML = `<b>${escapeHtml(entidad)}${escapeHtml(rfcStr)}</b> — Atención: ${escapeHtml(auth)}${cc ? `<div style="font-size:9px;color:#475569">C.c.p.: ${escapeHtml(cc)}</div>` : ""}`;
   }
 
   if (sheetPromovente) {
-    const prom = state.promovente?.trim() || (isLabor ? "[Nombre del Promovente]" : "[Padre / Madre / Tutor en Patria Potestad]");
-    const standing = isLabor
-      ? "Por propio derecho laboral"
-      : "En ejercicio originario de la Patria Potestad (Art. 425 CCF)";
+    const prom = state.promovente?.trim() || (isLabor ? "[Promovente]" : "[Padre / Madre / Tutor]");
+    const standing = isLabor ? "Derecho propio" : "Patria Potestad Art. 425 CCF";
     sheetPromovente.textContent = `${prom} (${standing})`;
   }
 
-  if (sheetCanal) {
-    sheetCanal.textContent = state.canal?.trim() || "[Canal comprobable: correo, bitácora, mensajería]";
-  }
+  if (sheetCanal) sheetCanal.textContent = state.canal?.trim() || "[Prueba / Testigo]";
 
   if (sheetFacts) {
-    if (state.hechosSanitizados && state.hechosSanitizados.trim().length > 0) {
+    if (state.hechosSanitizados?.trim()) {
       sheetFacts.className = "section-body";
       sheetFacts.textContent = state.hechosSanitizados;
     } else {
@@ -88,28 +79,17 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
   }
 
   if (sheetMarkersList) {
-    const questions = profile?.lipt_questions || [];
-    const labels = (state.liptMarkers || []).map((m) => {
-      const q = questions.find((item) => item.marker === m || item.id === m);
-      return q ? q.legal_marker : m;
-    });
-    sheetMarkersList.textContent = labels.length > 0 ? `Marcadores LIPT-5D: ${labels.join(" · ")}` : "Marcadores LIPT-5D: [Sin selección]";
+    const qs = profile?.lipt_questions || [];
+    const labels = (state.liptMarkers || []).map((m) => qs.find((q) => q.marker === m || q.id === m)?.legal_marker || m);
+    sheetMarkersList.textContent = labels.length ? `LIPT-5D: ${labels.join(" · ")}` : "LIPT-5D: [Sin selección]";
   }
 
   if (sheetGoldenBridge) {
     if (isLabor && tax) {
       const rehire = profile?.golden_bridge?.rehire_clause_text || "Eligible for Rehire";
-      sheetGoldenBridge.innerHTML = `
-        <div class="golden-bridge-title">PUENTE DE ORO Y RESOLUCIÓN FIDUCIARIA COOPERATIVA (ART. 53-I LFT):</div>
-        <div class="golden-bridge-text">
-          Se propone suscribir convenio de terminación voluntaria con exención de 90 UMAs/año (Art. 93 Fracc. XIII LISR) por <strong>${fmt(tax.exemptAmountCents)}</strong> sobre finiquito propuesto de <strong>${fmt(tax.totalSettlementCents)}</strong> (neto estimado: <strong>${fmt(tax.projectedNetCents)}</strong>), dispensa de asistencia con goce íntegro de sueldo (<em>Garden Leave</em>), no desprestigio mutuo y constancia expresa <strong>${escapeHtml(rehire)}</strong>. Plazo de respuesta: 72 horas.
-        </div>`;
+      sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">PUENTE DE ORO Y RESOLUCIÓN COOPERATIVA (ART. 53-I LFT):</div><div class="golden-bridge-text">Convenio Art. 93-XIII y 95/96 LISR: <b>${fmt(tax.exemptAmountCents)}</b> exentos de <b>${fmt(tax.totalSettlementCents)}</b> (neto: <b>${fmt(tax.projectedNetCents)}</b>), <b>Entrega contra Pago (DvP) ante CFCRL</b>, <em>Garden Leave</em>, no desprestigio y <b>${escapeHtml(rehire)}</b>. Plazo: 72h.</div>`;
     } else {
-      sheetGoldenBridge.innerHTML = `
-        <div class="golden-bridge-title">PUENTE DE ORO Y MEDIDAS CAUTELARES INMEDIATAS (ART. 1924 CCF):</div>
-        <div class="golden-bridge-text">
-          En ejercicio de la Patria Potestad (Art. 425 CCF), se requiere implementar salvaguarda física en 24 horas: no aproximación de agresores, reasignación de grupo sin estigma y resguardo de historial académico. Ante omisión, subsiste responsabilidad civil objetiva <em>in vigilando</em> (Art. 1924 CCF) y aviso a aseguradora de RC Escolar / OIC SEP.
-        </div>`;
+      sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">PUENTE DE ORO Y RESGUARDO (ART. 1924 CCF / LGDNNA):</div><div class="golden-bridge-text">Por Patria Potestad (Art. 425 CCF), LGDNNA (57/59), SEP y Código Civil / Ley de Educación estatal: resguardo en 24h, no aproximación, cambio sin estigma y resguardo académico. Aplica Art. 1924 CCF (<em>in vigilando</em>), RC Escolar y OIC SEP.</div>`;
     }
   }
 

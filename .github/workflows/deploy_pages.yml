@@ -1,4 +1,4 @@
-name: Beynora v0.6 CI & GitHub Pages Deploy
+name: Beynora v0.7 CI & GitHub Pages Deploy
 
 on:
   push:

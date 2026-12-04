@@ -1,5 +1,5 @@
 // crates/beynora-core/src/main.rs
-// Sovereign CLI Chasis for Beynora v0.6 (Apple HIG & Quine Monolítico SSOT)
+// Sovereign CLI Chasis for Beynora v0.7 (Apple HIG & Quine Monolítico SSOT)
 
 use beynora_core::compiler::audit_html_invariants;
 use beynora_core::{compile_quine, CompilerConfig};
@@ -18,6 +18,22 @@ fn parse_lang_arg(args: &[String]) -> String {
         }
     }
     "es".to_string()
+}
+
+fn available_complete_languages(languages_dir: &str) -> Vec<String> {
+    let mut langs = Vec::new();
+    if let Ok(entries) = fs::read_dir(languages_dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_dir() && p.join("strings.json").exists() {
+                if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                    langs.push(name.to_string());
+                }
+            }
+        }
+    }
+    langs.sort();
+    langs
 }
 
 fn main() {
@@ -49,8 +65,20 @@ fn main() {
             ("../web", "../dist_webapp", "../profiles", "../languages", "../dist")
         };
 
-    println!("\n🛡️  BEYNORA v0.6 — CHASIS SOBERANO EN SILICIO (lang={})", lang);
+    println!("\n🛡️  BEYNORA v0.7 — CHASIS SOBERANO EN SILICIO (lang={})", lang);
     println!("===========================================================");
+
+    let lang_strings_path = Path::new(languages_dir).join(&lang).join("strings.json");
+    if !lang_strings_path.exists() {
+        let supported = available_complete_languages(languages_dir);
+        eprintln!(
+            "❌ Idioma '{}' no soportado en esta build single-language (falta {}). Idiomas completos disponibles: {:?}",
+            lang,
+            lang_strings_path.display(),
+            supported
+        );
+        std::process::exit(1);
+    }
 
     let config = CompilerConfig {
         web_dir: web_dir.to_string(),

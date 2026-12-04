@@ -12,8 +12,11 @@ pub use profile::{
     FiduciaryGateConfig, GoldenBridgeConfig, LegalDrawerContent, LeymannMarker, LiptQuestion,
     Profile,
 };
-pub use tax::{calculate_fiduciary_tax, calculate_fiduciary_tax_discrete, FiduciaryTaxResult};
+pub use tax::{
+    calculate_fiduciary_tax, calculate_fiduciary_tax_discrete, calculate_monthly_isr_art96_cents,
+    FiduciaryTaxResult,
+};
 pub use crypto::{canonicalize_json, compute_canonical_sha256, hash_record};
-pub use linter::{sanitize_facts, ForensicRule, SanitizeResult, FORENSIC_RULES};
+pub use linter::{detect_red_flags, sanitize_facts, ForensicRule, RedFlagMatch, SanitizeResult, FORENSIC_RULES};
 pub use dag::{evaluate_dag, DagEvaluation, DagNode, DagState};
 pub use compiler::{compile_quine, BuildManifest, CompilerConfig};

@@ -1,74 +1,64 @@
 {
   "id": "k12_school_bullying",
-  "schema_version": "0.5.0",
-  "title": "Entorno Escolar K-12 y Bullying (CCF / SEP)",
+  "schema_version": "0.7.0",
+  "title": "Escolar K-12 (CCF / SEP)",
   "jurisdiction_code": "MX-FED",
   "tax_regime": "NONE",
   "uma_year": 2026,
-  "recipient_authority": "Dirección del Plantel y Supervisión de Zona Escolar",
-  "cc_authority": "Órgano Interno de Control (OIC), Comisión Estatal de Derechos Humanos y Aseguradora de Responsabilidad Civil Escolar",
+  "recipient_authority": "Dirección y Supervisión Escolar",
+  "cc_authority": "OIC/SEP y Seguro RC Escolar",
   "lipt_questions": [
-    {
-      "id": "LIPT-42",
-      "marker": "LIPT_42",
-      "dimension": "Amenazas a la Salud Física y Violencia",
-      "prompt": "¿Ha sido el alumno objeto de agresiones físicas, empujones, golpes o invasión de espacio corporal en instalaciones escolares?",
-      "legal_marker": "LIPT-42: Agresión Física Reiterada en Entorno Escolar"
-    },
-    {
-      "id": "LIPT-17",
-      "marker": "LIPT_17",
-      "dimension": "Desacreditación y Ataques a la Reputación",
-      "prompt": "¿Se han difundido calumnias, rumores, fotomontajes o burlas sistemáticas en grupos digitales o en el aula?",
-      "legal_marker": "LIPT-17: Ciberacoso y Difamación Sistemática"
-    },
-    {
-      "id": "LIPT-11",
-      "marker": "LIPT_11",
-      "dimension": "Restricción de la Comunicación",
-      "prompt": "¿Ha existido omisión deliberada o negativa de la autoridad escolar para recibir quejas escritas y activar protocolos de custodia?",
-      "legal_marker": "LIPT-11: Negligencia y Omisión de Deber de Cuidado"
-    },
-    {
-      "id": "LIPT-39",
-      "marker": "LIPT_39",
-      "dimension": "Degradación del Estatus",
-      "prompt": "¿Se han dañado, destruido o sustraído intencionalmente útiles escolares, mochilas o pertenencias del menor?",
-      "legal_marker": "LIPT-39: Daño Intencional a Pertenencias de Menor"
-    }
+    {"id": "LIPT-42", "marker": "LIPT_42", "dimension": "Física", "prompt": "¿Golpes, empujones o agresión física?", "legal_marker": "LIPT-42: Agresión Física"},
+    {"id": "LIPT-17", "marker": "LIPT_17", "dimension": "Reputación", "prompt": "¿Burlas o rumores en chats/aula?", "legal_marker": "LIPT-17: Ciberacoso"},
+    {"id": "LIPT-11", "marker": "LIPT_11", "dimension": "Custodia", "prompt": "¿Omitió dirección activar protocolos?", "legal_marker": "LIPT-11: Omisión Custodia"},
+    {"id": "LIPT-39", "marker": "LIPT_39", "dimension": "Patrimonio", "prompt": "¿Dañaron o quitaron útiles al menor?", "legal_marker": "LIPT-39: Daño Pertenencias"}
   ],
   "fiduciary_gate": {
     "gate_type": "CIVIL_IN_VIGILANDO",
-    "primary_statute": "Código Civil Federal Art. 1924 (Responsabilidad Objetiva de Directores y Maestros) / Ley General de los Derechos de Niñas, Niños y Adolescentes",
-    "insurance_policy_type": "Póliza de Responsabilidad Civil Escolar y Daños a Terceros",
+    "primary_statute": "CCF 1924, LGDNNA 57/59, SEP y Código Civil / Ley Educación estatal",
+    "insurance_policy_type": "Póliza RC Escolar",
     "deterrence_threshold": 0.80
   },
   "golden_bridge": {
     "mechanism": "PEACEFUL_PROTECTION_ACCORD",
-    "statutory_article": "Protocolo de Actuación para la Prevención, Detección y Actuación en Casos de Violencia Escolar (SEP)",
+    "statutory_article": "SEP / LGDNNA y Ley Estatal",
     "uma_daily_cents": 11731,
     "exempt_umas_per_year": 0.0,
-    "rehire_clause_text": "Medidas Cautelares Inmediatas: Reasignación de Grupo sin Estigma y Salvaguarda Integral de la Integridad Física y Emocional del Menor",
+    "rehire_clause_text": "Resguardo Inmediato sin Estigma",
     "garden_leave_enabled": false
   },
   "popperian_questions": [
-    "¿Se toleraría esta misma omisión de vigilancia si el alumno afectado fuera de otra familia o grupo?",
-    "¿Existen incidentes verificables (mensajes, bitácoras, lesiones o testigos) más allá de un desacuerdo pedagógico ordinario?",
-    "¿La omisión compromete la integridad física, emocional o el derecho a la educación segura del menor?"
+    "¿Tolerarían esto con otra familia?",
+    "¿Hay hechos verificables (chat/testigo)?",
+    "¿Riesgo físico o educativo al menor?",
+    "¿Tienes al menos 1 evidencia?"
   ],
   "kit_ventanilla": {
-    "guion_45s": "Buenos días. En ejercicio de la patria potestad vengo a radicar formalmente esta Cédula de salvaguarda escolar y solicitud de medidas cautelares pacíficas. Solicito amablemente sello de recibido con fecha, hora y firma en este acuse de copia. Los hechos y medidas propuestas constan por escrito. Gracias.",
-    "ruta_b_sepomex": "Si la dirección del plantel rechaza recibir el escrito, remítelo el mismo día por Correo Certificado con Acuse de Recibo (Sepomex) y presenta copia ante Supervisión de Zona Escolar / OIC SEP.",
-    "anti_emboscada_regla": "Si te citan de inmediato para minimizar los hechos o pedir desistimiento verbal: NO firmes actas en caliente sin leerlas fuera del plantel. Exige cualquier respuesta institucional por escrito.",
-    "minuta_15m_plantilla": "En seguimiento a la reunión de hoy con la dirección del plantel respecto al alumno protegido, se reitera formalmente la solicitud de medidas cautelares de no aproximación y resguardo en 24 horas.",
-    "aviso_opsec_impresion": "Si imprimes fuera de casa: no inicies sesión en cuentas personales en equipos públicos; usa USB/cable directo y elimina el documento de descargas y papelera al terminar."
+    "guion_45s": "Entrego este escrito de resguardo escolar y pido sello con fecha y firma.",
+    "ruta_b_sepomex": "Si rechazan: envía por Sepomex certificado y copia a SEP estatal.",
+    "anti_emboscada_regla": "Si piden desistir verbal: NO firmes. Exige respuesta por escrito.",
+    "minuta_15m_plantilla": "Consto junta con dirección reiterando resguardo 24h por escrito.",
+    "aviso_opsec_impresion": "PC ajena: no abras cuentas; usa USB y borra descargas/papelera.",
+    "prebunks": [
+      "Sin acuerdos verbales; pide acuse",
+      "Gestiona solo ante autoridad escolar",
+      "Redacta minuta dentro de 15 min",
+      "Resguardo sin estigma ni cambio",
+      "Conserva partes y capturas"
+    ],
+    "it_backup_checklist": [
+      "Guarda capturas con fecha",
+      "Pide boleta y bitácora médica",
+      "Anota fechas y responsables",
+      "Protege identidad del menor"
+    ]
   },
   "legal_drawer": {
-    "summary_label": "Legitimación por Patria Potestad y Responsabilidad Civil Objetiva",
+    "summary_label": "CCF 1924, LGDNNA y Ley Estatal",
     "citations": [
-      "Código Civil Federal: Art. 425 y ss. (Legitimación procesal originaria en ejercicio de la Patria Potestad y representación legal del menor), Art. 1924 (Responsabilidad civil de directores de colegios y talleres por los daños causados por sus alumnos mientras están bajo su custodia).",
-      "Ley General de los Derechos de Niñas, Niños y Adolescentes: Arts. 57 y 59 (Derecho a una educación libre de violencia y deber de autoridades escolares de adoptar medidas inmediatas).",
-      "Aviso de Notificación a Aseguradora: Todo siniestro con afectación a la integridad del menor reportado fehacientemente vincula a la aseguradora escolar contratada por la institución."
+      "CCF 425/1924 (in vigilando) + Código Civil estatal.",
+      "LGDNNA 57/59, SEP y Ley Educación estatal.",
+      "Aviso a póliza RC escolar."
     ]
   }
 }

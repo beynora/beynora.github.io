@@ -5,305 +5,183 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:;">
   <meta name="referrer" content="no-referrer">
-  <title>Beynora v0.6 — El Escudo Soberano en Piso Cero</title>
+  <title>Beynora v0.7</title>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/sheet.css">
   <link rel="stylesheet" href="css/print.css" media="print">
 </head>
 <body data-mobile-pane="inspector">
-
   <header class="apple-toolbar">
-    <div class="toolbar-leading">
-      <div class="suite-brand">
-        <span>🛡️ Beynora</span>
-        <span class="suite-badge" data-i18n="suiteBadge">v0.6 HIG · S1</span>
-      </div>
-    </div>
-
-    <div class="toolbar-center">
-      <div id="presetPills" class="preset-pills" role="group" aria-label="Casos Modelo"></div>
-    </div>
-
+    <div class="toolbar-leading"><div class="suite-brand"><span>🛡️ Beynora</span><span class="suite-badge" data-i18n="suiteBadge">v0.7</span></div></div>
+    <div class="toolbar-center"><div id="presetPills" class="preset-pills" role="group" aria-label="Casos"></div></div>
     <div class="toolbar-trailing">
-      <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth" title="Ocultar pantalla sin borrar (Tecla Esc)">🕶️ Sigilo (Esc)</button>
-      <button type="button" id="btnPanic" class="btn-apple btn-apple-danger" data-i18n="btnPanic" title="Borrado destructivo de RAM (Shift+Esc)">🗑️ Purgar RAM</button>
-      <button type="button" id="btnSignAndPrint" class="btn-apple btn-apple-primary" data-i18n="btnSignAndPrint" disabled>🖨️ Firmar e Imprimir</button>
+      <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth">🕶️ Ocultar</button>
+      <button type="button" id="btnPanic" class="btn-apple btn-apple-danger" data-i18n="btnPanic">🗑️ Borrar</button>
+      <button type="button" id="btnSignAndPrint" class="btn-apple btn-apple-primary" data-i18n="btnSignAndPrint" disabled>🖨️ Imprimir</button>
     </div>
   </header>
 
-  <div class="mobile-view-bar no-print" role="tablist" aria-label="Vista Móvil">
-    <button type="button" id="btnMobInspector" class="btn-apple btn-apple-primary">📝 Editar Caso</button>
-    <button type="button" id="btnMobSheet" class="btn-apple btn-apple-secondary">📄 Ver Cédula Carta</button>
+  <div id="webviewBanner" class="webview-banner hidden no-print" role="alert">⚠️ Abre en Safari, Chrome o Edge para imprimir PDF.</div>
+
+  <div class="mobile-view-bar no-print" role="tablist">
+    <button type="button" id="btnMobInspector" class="btn-apple btn-apple-primary">📝 Llenar</button>
+    <button type="button" id="btnMobSheet" class="btn-apple btn-apple-secondary">📄 Ver Carta</button>
   </div>
 
   <main id="workspaceS1" class="workspace-grid">
-    <aside class="apple-inspector" aria-label="Inspector Fiduciario">
-
-      <div class="segmented-control-hig" role="group" aria-label="Ámbito del Caso">
-        <button type="button" id="btnScopeLaboral" class="active" data-i18n="scopeLaboral">🏢 Laboral (LFT/SOX)</button>
-        <button type="button" id="btnScopeEscolar" data-i18n="scopeEscolar">🏫 Escolar (CCF 1924)</button>
+    <aside class="apple-inspector" aria-label="Datos">
+      <div class="segmented-control-hig" role="group">
+        <button type="button" id="btnScopeLaboral" class="active" data-i18n="scopeLaboral">🏢 Trabajo</button>
+        <button type="button" id="btnScopeEscolar" data-i18n="scopeEscolar">🏫 Escuela</button>
       </div>
 
-      <!-- 1. Personalidad Jurídica y Hecho Observable (Nodo 0) -->
       <section class="grouped-inset-card">
-        <div class="card-header-label">
-          <span>1. Personalidad Jurídica y Constatación</span>
-          <span>Nodo 0</span>
-        </div>
-
-        <div class="form-field">
-          <label for="inputPromovente" class="field-label" id="lblPromovente">Nombre del Promovente</label>
-          <input type="text" id="inputPromovente" class="apple-input" placeholder="Nombre completo o tutor en patria potestad">
-        </div>
-
+        <div class="card-header-label"><span>1. Datos</span><span>Paso 1</span></div>
+        <div class="form-field"><label for="inputPromovente" class="field-label" id="lblPromovente">Tu Nombre</label><input type="text" id="inputPromovente" class="apple-input" autocomplete="off"></div>
         <div class="form-field form-row-2">
-          <div>
-            <label for="inputEntidad" class="field-label" id="lblEntidad">Razón Social / Entidad</label>
-            <input type="text" id="inputEntidad" class="apple-input" placeholder="Empresa o escuela">
-          </div>
-          <div>
-            <label for="inputRfc" class="field-label">RFC / Folio (Opcional)</label>
-            <input type="text" id="inputRfc" class="apple-input" placeholder="Ej. ABC120101XY9">
-          </div>
+          <div><label for="inputEntidad" class="field-label" id="lblEntidad">Empresa/Escuela</label><input type="text" id="inputEntidad" class="apple-input" autocomplete="off"></div>
+          <div><label for="inputRfc" class="field-label">RFC/Folio</label><input type="text" id="inputRfc" class="apple-input" autocomplete="off"></div>
         </div>
-
         <div class="form-field form-row-2">
-          <div>
-            <label for="inputFecha" class="field-label">Fecha Cierta del Incidente</label>
-            <input type="date" id="inputFecha" class="apple-input" required>
-          </div>
-          <div>
-            <label for="inputCanal" class="field-label">Canal Comprobable</label>
-            <input type="text" id="inputCanal" class="apple-input" placeholder="Correo, chat, bitácora, testigo">
-          </div>
+          <div><label for="inputFecha" class="field-label">Fecha</label><input type="date" id="inputFecha" class="apple-input" autocomplete="off" required></div>
+          <div><label for="inputCanal" class="field-label">Prueba</label><input type="text" id="inputCanal" class="apple-input" autocomplete="off" placeholder="Correo/chat"></div>
         </div>
       </section>
 
-      <!-- 2. Tipificación LIPT-5D, Cotas Leymann y Criba Popperiana (Nodos 1-2) -->
       <section class="grouped-inset-card">
-        <div class="card-header-label">
-          <span>2. Hechos LIPT-5D y Criba Popperiana</span>
-          <span>Nodos 1–2</span>
-        </div>
-
+        <div class="card-header-label"><span>2. Hechos</span><span>Paso 2</span></div>
+        <div class="form-field"><span class="field-label">Conductas (mín. 1)</span><div id="liptContainer" class="toggle-list"></div></div>
         <div class="form-field">
-          <span class="field-label">Conductas Observables (marca al menos 1)</span>
-          <div id="liptContainer" class="toggle-list"></div>
-        </div>
-
-        <div class="form-field">
-          <span class="field-label">Cotas Objetivas de Leymann (ARB-17)</span>
+          <span class="field-label">Frecuencia</span>
           <div class="toggle-list">
-            <label class="touch-check-card">
-              <input type="checkbox" id="chkLeymannWeekly">
-              <span>Frecuencia reiterada (&ge; 1 incidente por semana)</span>
-            </label>
-            <label class="touch-check-card">
-              <input type="checkbox" id="chkLeymannSixMonths">
-              <span>Duración prolongada (&ge; 6 meses continuos)</span>
-            </label>
+            <label class="touch-check-card"><input type="checkbox" id="chkLeymannWeekly"><span>&ge; 1 vez/semana</span></label>
+            <label class="touch-check-card"><input type="checkbox" id="chkLeymannSixMonths"><span>&ge; 6 meses</span></label>
           </div>
         </div>
-
+        <div class="form-field"><span class="field-label">4 Preguntas</span><div id="popperianContainer" class="toggle-list"></div></div>
         <div class="form-field">
-          <span class="field-label">Criba Popperiana de Doble Rasero</span>
-          <div id="popperianContainer" class="toggle-list"></div>
-        </div>
-
-        <div class="form-field">
-          <label for="inputHechos" class="field-label">Relato Fáctico Verificable (Linter Anti-DARVO)</label>
-          <textarea id="inputHechos" class="apple-textarea" data-i18n-placeholder="factsPlaceholder" placeholder="Describe fecha, lugar, personas presentes y acciones físicas o documentales verificables..."></textarea>
+          <label for="inputHechos" class="field-label">Relato (Fechas y Personas)</label>
+          <textarea id="inputHechos" class="apple-textarea" autocomplete="off" data-i18n-placeholder="factsPlaceholder" placeholder="Fecha, lugar y pruebas..."></textarea>
           <div id="linterPill" class="linter-pill"></div>
+          <div id="redFlagBox" class="red-flag-box hidden"></div>
+          <div id="sheetCapacityWrap" class="capacity-wrap">
+            <div class="capacity-track"><div id="sheetCapacityBar" class="capacity-fill" style="width:45%"></div></div>
+            <span id="sheetCapacityLabel" class="field-hint"></span>
+          </div>
         </div>
       </section>
 
-      <!-- 3A. Puente de Oro Laboral (solo ámbito laboral MX_LISR_93) -->
       <section id="laboralBridgeSection" class="grouped-inset-card">
-        <div class="card-header-label">
-          <span>3. Puente de Oro y Arbitraje Fiscal</span>
-          <span>Art. 93/95 LISR</span>
-        </div>
-
+        <div class="card-header-label"><span>3. Acuerdo e ISR</span><span>Art.96</span></div>
         <div class="form-field form-row-2">
-          <div>
-            <label for="inputAntiguedad" class="field-label">Antigüedad (Años)</label>
-            <input type="number" id="inputAntiguedad" class="apple-input" min="0" max="60" step="0.1" value="3">
-          </div>
-          <div>
-            <label for="inputSalario" class="field-label">Salario Bruto (MXN)</label>
-            <input type="number" id="inputSalario" class="apple-input" min="0" step="500" value="30000">
-          </div>
+          <div><label for="inputAntiguedad" class="field-label">Años</label><input type="number" id="inputAntiguedad" class="apple-input" autocomplete="off" min="0" max="60" step="0.1" value="3"></div>
+          <div><label for="inputSalario" class="field-label">Sueldo</label><input type="number" id="inputSalario" class="apple-input" autocomplete="off" min="0" step="500" value="30000"></div>
         </div>
-
         <div class="form-field form-row-2">
-          <div>
-            <label for="inputFiniquito" class="field-label">Propuesta Convenio (MXN)</label>
-            <input type="number" id="inputFiniquito" class="apple-input" min="0" step="1000" value="180000">
-          </div>
-          <div>
-            <label for="inputUma" class="field-label">UMA Diaria (MXN)</label>
-            <input type="number" id="inputUma" class="apple-input" min="1" step="0.01" value="117.31">
-          </div>
+          <div><label for="inputFiniquito" class="field-label">Propuesta</label><input type="number" id="inputFiniquito" class="apple-input" autocomplete="off" min="0" step="1000" value="180000"></div>
+          <div><label for="inputUma" class="field-label">UMA</label><input type="number" id="inputUma" class="apple-input" autocomplete="off" min="1" step="0.01" value="117.31"></div>
         </div>
-
         <div class="fiscal-grid">
-          <div class="fiscal-item-box">
-            <span class="fiscal-item-label">Exento (90 UMAs/a)</span>
-            <div id="lblFiscalExempt" class="fiscal-item-val highlight">$31,673.70</div>
-          </div>
-          <div class="fiscal-item-box">
-            <span class="fiscal-item-label">Base Gravable</span>
-            <div id="lblFiscalTaxable" class="fiscal-item-val">$148,326.30</div>
-          </div>
+          <div class="fiscal-item-box"><span class="fiscal-item-label">Exento</span><div id="lblFiscalExempt" class="fiscal-item-val highlight"></div></div>
+          <div class="fiscal-item-box"><span class="fiscal-item-label">Base ISR</span><div id="lblFiscalTaxable" class="fiscal-item-val"></div></div>
         </div>
-
-        <div class="fiscal-item-box">
-          <span class="fiscal-item-label">Neto Estimado (en mano)</span>
-          <div id="lblFiscalNet" class="fiscal-item-val highlight">$159,234.32</div>
-        </div>
-
-        <div class="fiscal-bar-track" style="margin-top:8px;">
-          <div id="barExempt" class="fiscal-bar-exempt" style="width:18%;"></div>
-          <div id="barTaxable" class="fiscal-bar-taxable" style="width:82%;"></div>
-        </div>
-        <div class="fiscal-bar-legend">
-          <span>■ Exento Art. 93</span>
-          <span>■ Base Art. 95</span>
-        </div>
-        <p class="field-hint" id="lblTaxDisclaimer">Estimación orientativa Art. 93 Fracc. XIII y Art. 95 LISR; validar retención definitiva ante contador o CFCRL.</p>
+        <div class="fiscal-item-box"><span class="fiscal-item-label">Neto Mano</span><div id="lblFiscalNet" class="fiscal-item-val highlight"></div></div>
+        <div class="fiscal-bar-track"><div id="barExempt" class="fiscal-bar-exempt"></div><div id="barTaxable" class="fiscal-bar-taxable"></div></div>
+        <div class="fiscal-bar-legend"><span>■ Art. 93</span><span>■ Art. 95/96</span></div>
+        <p class="field-hint" id="lblTaxDisclaimer">Orientativo LISR 2026; valida en CFCRL.</p>
       </section>
 
-      <!-- 3B. Tutela Escolar (visible solo en ámbito escolar) -->
       <section id="escolarBridgeSection" class="grouped-inset-card hidden">
-        <div class="card-header-label">
-          <span>3. Medidas Cautelares Escolares K-12</span>
-          <span>Art. 1924 CCF</span>
-        </div>
-        <p class="field-hint">Apercibimiento pacífico de protección en 24h sin estigma para el menor, bajo legitimación originaria de Patria Potestad (Art. 425 CCF) y responsabilidad civil objetiva <em>in vigilando</em> (Art. 1924 CCF).</p>
+        <div class="card-header-label"><span>3. Resguardo 24h</span><span>CCF/SEP</span></div>
+        <p class="field-hint">Protección Art. 425/1924 CCF, LGDNNA y ley estatal.</p>
       </section>
 
-      <!-- 4. Fundamentación Colapsable y Kit de Ventanilla Eipen -->
-      <details class="legal-drawer">
-        <summary id="legalDrawerSummary">⚖️ Fundamentación fiduciaria vinculante</summary>
-        <ul id="legalDrawerContent" class="drawer-list"></ul>
-      </details>
+      <details class="legal-drawer"><summary id="legalDrawerSummary">⚖️ Leyes</summary><ul id="legalDrawerContent" class="drawer-list"></ul></details>
 
       <details class="kit-ventanilla no-print">
-        <summary>🗣️ Kit de Supervivencia en Ventanilla (Guion 45s y Contingencias)</summary>
+        <summary>🗣️ Ventanilla, 5 Reglas y Minuta</summary>
         <ul id="kitVentanillaList" class="drawer-list"></ul>
+        <div class="kit-sub">🛡️ 5 Reglas:</div><ul id="prebunkList" class="drawer-list"></ul>
+        <div class="kit-sub">💾 Respaldo:</div><ul id="itChecklist" class="drawer-list"></ul>
+        <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-secondary">📋 Copiar Minuta 15m</button><span id="minutaCopyStatus" class="field-hint"></span></div>
       </details>
 
       <section class="grouped-inset-card no-print">
-        <div class="card-header-label">
-          <span>Aprendizaje Local (Opt-In Anónimo)</span>
-          <span>C = 0 bits</span>
-        </div>
-        <button type="button" id="btnOpenFeedback" class="btn-apple btn-apple-secondary" style="width:100%;" data-i18n="btnOpenFeedback">💡 Registrar Resultado de este Caso</button>
+        <div class="card-header-label"><span>Historial</span><span>C=0</span></div>
+        <button type="button" id="btnOpenFeedback" class="btn-apple btn-apple-secondary" style="width:100%" data-i18n="btnOpenFeedback">💡 Registrar</button>
       </section>
 
-      <div id="integrityBadge" class="integrity-status-badge" data-i18n="integrityBadgeIncomplete">
-        ℹ️ Completa personalidad jurídica, fecha cierta, canal, 1 marcador LIPT y criba Popperiana.
-      </div>
+      <div id="integrityBadge" class="integrity-status-badge" data-i18n="integrityBadgeIncomplete"></div>
     </aside>
 
-    <!-- HEMISFERIO DERECHO: THE LIVING PARCHMENT -->
-    <section class="parchment-desk" aria-label="Lienzo Notarial de la Cédula">
+    <section class="parchment-desk" aria-label="Carta">
       <article class="notarial-sheet" id="cedulaDocument">
         <header class="sheet-header">
-          <div style="font-size:8px;font-weight:700;color:#475569;letter-spacing:0.8px;margin-bottom:3px;" data-i18n="sheetHeaderBadge">
-            OFICIALÍA DE PARTES / INSTRUMENTO ADMINISTRATIVO FIDUCIARIO
-          </div>
-          <h1 id="sheetTitle" class="sheet-title">CÉDULA FORMAL DE PRECLUSIÓN Y REQUERIMIENTO FIDUCIARIO</h1>
-          <div class="sheet-subtitle" data-i18n="sheetSubtitle">VÍA EXTRAJUDICIAL PACÍFICA — ESTÁNDAR PROCESAL EN PISO CERO</div>
-          <div class="sheet-metadata-row">
-            <span id="sheetDate">FECHA CIERTA: [Pendiente]</span>
-            <span id="sheetRegime">CLASIFICACIÓN: APERCIBIMIENTO PREVENTIVO</span>
-          </div>
+          <div class="sheet-badge-top" data-i18n="sheetHeaderBadge">OFICIALÍA DE PARTES / FIDUCIARIO</div>
+          <h1 id="sheetTitle" class="sheet-title"></h1>
+          <div class="sheet-subtitle" data-i18n="sheetSubtitle">VÍA EXTRAJUDICIAL PACÍFICA — PISO CERO</div>
+          <div class="sheet-metadata-row"><span id="sheetDate"></span><span id="sheetRegime"></span></div>
         </header>
-
-        <div class="sheet-section">
-          <div class="section-caption">AUTORIDAD DESTINATARIA:</div>
-          <div id="sheetDestinatario" style="font-size:10.5px;"></div>
-        </div>
-
-        <div class="sheet-section">
-          <div class="section-caption">PROMOVENTE / REPRESENTACIÓN:</div>
-          <div id="sheetPromovente" style="font-size:10.5px;font-weight:600;"></div>
-          <div style="font-size:9.5px;color:#475569;margin-top:2px;">Canal comprobable de verificación: <span id="sheetCanal"></span></div>
-        </div>
-
-        <div class="sheet-section" style="flex:1;">
-          <div class="section-caption">HECHOS OBSERVABLES Y TIPIFICACIÓN:</div>
-          <div id="sheetFacts" class="section-body ghost"></div>
-          <div id="sheetMarkersList" class="sheet-markers-line"></div>
-        </div>
-
+        <div class="sheet-section"><div class="section-caption">DESTINATARIO:</div><div id="sheetDestinatario" class="sheet-meta-val"></div></div>
+        <div class="sheet-section"><div class="section-caption">PROMOVENTE:</div><div id="sheetPromovente" class="sheet-meta-val fw6"></div><div class="sheet-canal-line">Prueba: <span id="sheetCanal"></span></div></div>
+        <div class="sheet-section" style="flex:1"><div class="section-caption">HECHOS:</div><div id="sheetFacts" class="section-body ghost"></div><div id="sheetMarkersList" class="sheet-markers-line"></div></div>
         <div id="sheetGoldenBridge" class="sheet-golden-bridge-box"></div>
-
         <footer class="sheet-footer">
           <div id="sheetQrContainer" class="sheet-qr-box"></div>
           <div class="footer-signing-side">
-            <div class="signing-clause" data-i18n="signingClause">"Bajo protesta de decir verdad y sin renuncia a derechos procesales o acciones civiles directas."</div>
-            <div style="font-size:10px;font-weight:700;margin-bottom:3px;">FIRMA DEL PROMOVENTE / TUTOR</div>
-            <div class="signing-hash-wrap">
-              <span class="hash-label">SELLO RFC 8785 (SHA-256):</span>
-              <div id="sheetSha256" class="hash-value">0000000000000000000000000000000000000000000000000000000000000000</div>
-            </div>
+            <div class="signing-clause" data-i18n="signingClause"></div>
+            <div class="signing-label">FIRMA</div>
+            <div class="signing-hash-wrap"><span class="hash-label">SHA-256:</span><div id="sheetSha256" class="hash-value">0</div></div>
           </div>
-          <div class="physical-stamp-box">
-            <span class="stamp-box-label" data-i18n="stampBoxTitle">ACUSE DE RECIBO</span>
-            <span class="stamp-box-sub" data-i18n="stampBoxSub">OFICIALÍA DE PARTES / DIRECCIÓN</span>
-            <span class="stamp-box-seal" data-i18n="stampBoxSeal">SELLO HÚMEDO, HORA Y FIRMA</span>
-          </div>
+          <div class="physical-stamp-box"><span class="stamp-box-label" data-i18n="stampBoxTitle"></span><span class="stamp-box-sub" data-i18n="stampBoxSub"></span><span class="stamp-box-seal" data-i18n="stampBoxSeal"></span></div>
         </footer>
       </article>
     </section>
   </main>
 
-  <!-- MODAL APPLE SHEET (Telemetría Anónima Local + Exportación) -->
-  <div id="feedbackModal" class="apple-modal-overlay no-print">
+  <dialog id="feedbackModal" class="apple-dialog no-print">
     <div class="apple-sheet-card">
-      <h3 style="font-size:16px;font-weight:700;margin-bottom:6px;">💡 Registro Anónimo de Precedentes</h3>
-      <p class="field-hint" style="margin-bottom:12px;">Se guarda solo en tu dispositivo sin nombres, empresa ni hechos.</p>
+      <h3 class="dlg-title">💡 Registro Local</h3>
       <div class="form-field">
-        <span class="field-label">1. ¿Pudiste radicar la Cédula?</span>
-        <label class="touch-check-card"><input type="radio" name="fbResultado" value="acuse_firmado" checked><span>Sí, sellaron acuse físico</span></label>
-        <label class="touch-check-card" style="margin-top:4px;"><input type="radio" name="fbResultado" value="en_proceso"><span>Enviado por Sepomex / en trámite</span></label>
-        <label class="touch-check-card" style="margin-top:4px;"><input type="radio" name="fbResultado" value="negativa_recibo"><span>Rechazaron recibirlo</span></label>
-      </div>
-      <div class="form-field">
-        <span class="field-label">2. Respuesta al Puente de Oro (72h)</span>
-        <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="aceptado" checked><span>Aceptaron convenio pacífico</span></label>
-        <label class="touch-check-card" style="margin-top:4px;"><input type="radio" name="fbRespuesta" value="contraoferta"><span>Contraoferta</span></label>
-        <label class="touch-check-card" style="margin-top:4px;"><input type="radio" name="fbRespuesta" value="silencio"><span>Silencio u hostilidad</span></label>
-      </div>
-      <label class="touch-check-card" style="margin-top:8px;">
-        <input type="checkbox" id="fbExencionCheck" checked>
-        <span>Se aplicó exención Art. 93 LISR (90 UMAs/año)</span>
-      </label>
-      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap;">
-        <button type="button" id="btnExportTelemetry" class="btn-apple btn-apple-secondary">⬇️ Exportar JSON</button>
-        <div style="display:flex;gap:8px;">
-          <button type="button" id="btnCloseFeedback" class="btn-apple btn-apple-secondary">Cerrar</button>
-          <button type="button" id="btnSubmitFeedback" class="btn-apple btn-apple-primary">Guardar</button>
+        <span class="field-label">1. Acuse</span>
+        <div class="toggle-list">
+          <label class="touch-check-card"><input type="radio" name="fbResultado" value="acuse_firmado" checked><span>Sellado</span></label>
+          <label class="touch-check-card"><input type="radio" name="fbResultado" value="en_proceso"><span>Sepomex</span></label>
+          <label class="touch-check-card"><input type="radio" name="fbResultado" value="negativa_recibo"><span>Rechazado</span></label>
         </div>
       </div>
+      <div class="form-field">
+        <span class="field-label">2. Respuesta 72h</span>
+        <div class="toggle-list">
+          <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="aceptado" checked><span>Acuerdo</span></label>
+          <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="contraoferta"><span>Contraoferta</span></label>
+          <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="silencio"><span>Sin acuerdo</span></label>
+        </div>
+      </div>
+      <label class="touch-check-card"><input type="checkbox" id="fbExencionCheck" checked><span>Exención 90 UMAs</span></label>
+      <div class="dlg-actions">
+        <button type="button" id="btnExportTelemetry" class="btn-apple btn-apple-secondary">⬇️ JSON</button>
+        <div class="dlg-btns"><button type="button" id="btnCloseFeedback" class="btn-apple btn-apple-secondary">Cerrar</button><button type="button" id="btnSubmitFeedback" class="btn-apple btn-apple-primary">Guardar</button></div>
+      </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- HUM-011: Overlay Técnico de Camuflaje (0 ms, NO borra datos en RAM) -->
-  <div id="stealthTerminalOverlay" class="stealth-overlay no-print" aria-hidden="true">
-    <div class="stealth-top-bar">
-      <span>workstation:~/opt/runtime/diagnostics $ tail -f node_cluster_metrics.log</span>
-      <button type="button" id="btnExitStealthOverlay" class="btn-apple btn-apple-secondary" style="background:#333;color:#fff;">☀️ Volver</button>
+  <dialog id="prePrintModal" class="apple-dialog no-print">
+    <div class="apple-sheet-card">
+      <h3 class="dlg-title">🖨️ Revisión 1 Hoja</h3>
+      <ul class="drawer-list" style="margin-bottom:12px">
+        <li>Imprime 2 juegos (original y acuse).</li>
+        <li>Confirma <strong>1 sola hoja Carta</strong>.</li>
+        <li>En PC pública, borra descargas y papelera.</li>
+      </ul>
+      <div class="dlg-btns" style="justify-content:flex-end"><button type="button" id="btnCancelPrint" class="btn-apple btn-apple-secondary">Volver</button><button type="button" id="btnConfirmPrint" class="btn-apple btn-apple-primary">🖨️ Imprimir</button></div>
     </div>
-    <pre class="stealth-log"><span class="stealth-comment">// Runtime Diagnostic Audit -- offline sandbox [127.0.0.1]</span>
-[UTC] INFO  Initializing deterministic state verifier... OK
-[UTC] DEBUG Bind interface: loopback only (connect-src 'none')
-[UTC] TRACE Parsing local configuration schema... 0 network sockets
-[UTC] INFO  Volatile memory buffer locked (state preserved in RAM)
-[UTC] READY Press [Esc] to resume session or [Shift+Esc] to purge buffer._</pre>
+  </dialog>
+
+  <div id="stealthTerminalOverlay" class="stealth-overlay no-print" aria-hidden="true">
+    <div class="stealth-top-bar"><span>diag:~ $ tail node.log</span><button type="button" id="btnExitStealthOverlay" class="btn-apple btn-apple-secondary" style="background:#333;color:#fff">☀️ Volver</button></div>
+    <pre class="stealth-log">[UTC] loopback OK | Esc:volver | Shift+Esc:borrar._</pre>
   </div>
 
   <script type="module" src="js/app.js"></script>

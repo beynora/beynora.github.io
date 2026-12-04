@@ -1,10 +1,10 @@
 // tests/golden_tests.rs
-// Sovereign Deterministic Golden Test Suite (N = 20 con 4 Controles Negativos) for Beynora v0.6
+// Sovereign Deterministic Golden Test Suite (N = 20 con 4 Controles Negativos + Art. 96 2026) for Beynora v0.7
 
-use beynora_core::dag::DagClassification;
+use beynora_core::dag::{DagClassification, DagNode};
 use beynora_core::{
-    calculate_fiduciary_tax_discrete, canonicalize_json, compute_canonical_sha256, evaluate_dag,
-    sanitize_facts, DagState, Profile,
+    calculate_fiduciary_tax_discrete, calculate_monthly_isr_art96_cents, canonicalize_json,
+    compute_canonical_sha256, detect_red_flags, evaluate_dag, sanitize_facts, DagState, Profile,
 };
 use serde_json::Value;
 use std::collections::HashMap;
@@ -96,22 +96,34 @@ fn test_twenty_golden_calibration_cases() {
             assert_eq!(tax_res.effective_years, expected["tenure_effective_years"].as_u64().unwrap(), "Caso {}", case_id);
             assert_eq!(tax_res.exempt_limit_cents, expected["exempt_limit_cents"].as_u64().unwrap(), "Caso {}", case_id);
             assert_eq!(tax_res.taxable_amount_cents, expected["taxable_cents"].as_u64().unwrap(), "Caso {}", case_id);
+            if let Some(exp_tax) = expected["estimated_tax_cents"].as_u64() {
+                assert_eq!(tax_res.estimated_tax_cents, exp_tax, "Caso {}: estimated_tax_cents", case_id);
+            }
+            if let Some(exp_net) = expected["net_settlement_cents"].as_u64() {
+                assert_eq!(tax_res.net_settlement_cents, exp_net, "Caso {}: net_settlement_cents", case_id);
+            }
         }
 
-        // 3. Grafo Acíclico Dirigido (DAG) sin hardcodes falsos
+        // 3. Grafo Acíclico Dirigido (DAG) sin hardcodes de harness
+        let claimant = inputs["claimant_name"]
+            .as_str()
+            .unwrap_or("Promovente Calibración");
+        let channel = inputs["evidence_channel"]
+            .as_str()
+            .unwrap_or("Correo y bitácora");
         let dag_state = DagState {
             profile_id: profile_id.to_string(),
-            claimant_name: "Promovente Calibración".to_string(),
+            claimant_name: claimant.to_string(),
             entity_name: inputs["authority_target"].as_str().unwrap_or("Entidad").to_string(),
-            evidence_channel: "Correo y bitácora".to_string(),
+            evidence_channel: channel.to_string(),
             has_certain_date: inputs["has_certain_date"].as_bool().unwrap_or(true),
             fact_description: sanitize_res.sanitized_text.clone(),
             selected_markers: vec![inputs["selected_marker"].as_str().unwrap().to_string()],
             leymann_weekly_freq: inputs["leymann_weekly_freq"].as_bool().unwrap_or(false),
             leymann_six_months: inputs["leymann_six_months"].as_bool().unwrap_or(false),
             popperian_passed: inputs["popperian_passed"].as_bool().unwrap_or(true),
-            fiduciary_gate_active: true,
-            golden_bridge_accepted: true,
+            fiduciary_gate_active: inputs["fiduciary_gate_active"].as_bool().unwrap_or(true),
+            golden_bridge_accepted: inputs["golden_bridge_accepted"].as_bool().unwrap_or(true),
             settlement_cents: inputs["settlement_cents"].as_u64().unwrap_or(0),
             monthly_salary_cents: inputs["monthly_salary_cents"].as_u64().unwrap_or(0),
             tenure_years: inputs["tenure_years"].as_f64().unwrap_or(1.0),
@@ -174,4 +186,23 @@ fn test_all_declarative_profiles_validation() {
             profile.validate().err()
         );
     }
+}
+
+#[test]
+fn test_v07_art96_red_flags_and_golden_bridge_invariants() {
+    assert_eq!(calculate_monthly_isr_art96_cents(2_000_000), 238_365);
+    assert_eq!(calculate_monthly_isr_art96_cents(5_000_000), 910_782);
+
+    let rf = detect_red_flags("El jefe siempre actúa como narcisista y eso es delito.");
+    assert_eq!(rf.len(), 3);
+
+    let mut d = DagState::default();
+    d.has_certain_date = true;
+    d.selected_markers = vec!["LIPT_12".to_string()];
+    d.fact_description = "ó".repeat(14);
+    assert_eq!(evaluate_dag(&d).current_unlocked_node, DagNode::Node0ObservableFact);
+
+    d.fact_description = "ó".repeat(15);
+    d.golden_bridge_accepted = false;
+    assert_eq!(evaluate_dag(&d).current_unlocked_node, DagNode::Node4GoldenBridge);
 }

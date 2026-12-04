@@ -1,7 +1,7 @@
-// web/js/app.js — Orquestador delgado Beynora v0.6 (Sistema 1 Puro · Apple HIG · C = 0 bits)
+// web/js/app.js — Orquestador delgado Beynora v0.7 (Sistema 1 Puro · Apple HIG · C = 0 bits)
 
 import { calculateFiduciaryTax, DEFAULT_UMA_DAILY_CENTS } from "./tax_calculator.js";
-import { sanitizeForensicText } from "./linter_forense.js";
+import { sanitizeForensicText, detectRedFlags } from "./linter_forense.js";
 import { evaluateDag } from "./dag_engine.js";
 import { canonicalizeAndHash, buildReceiptPayload } from "./crypto_ots.js";
 import { getPresetList, getPresetById } from "./presets.js";
@@ -9,6 +9,14 @@ import { initLanguageMeta, applyDomTranslations, t } from "./i18n.js";
 import { renderNotarialSheet, renderSheetSeal, formatMxnFromCents } from "./sheet_renderer.js";
 import { bindStealthAndPanic } from "./stealth_overlay.js";
 import { recordAnonymousOutcome, downloadAnonymousTelemetryJson, purgeAllLocalData } from "./telemetry.js";
+import {
+  isInAppBrowser,
+  estimateSheetCapacity,
+  applySheetCapacityUi,
+  bindPrePrintModal,
+  buildMinuta15m,
+  copyTextToClipboard
+} from "./print_guard.js";
 
 const IS_QUINE_BUILD = typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__;
 
@@ -28,10 +36,15 @@ const DEV_FALLBACK_PROFILES = IS_QUINE_BUILD ? {} : {
     popperian_questions: [
       "¿Se aplicaría esta medida a cualquier otro colaborador en igual puesto?",
       "¿Existen hechos verificables más allá de una diferencia ordinaria?",
-      "¿La afectación recae sobre tu empleo, ingreso, salud o dignidad?"
+      "¿La afectación recae sobre tu empleo, ingreso, salud o dignidad?",
+      "¿Tienes al menos una prueba que otra persona pueda verificar?"
     ],
-    legal_drawer: { summary_label: "Fundamentación Fiduciaria (LFT / LISR / D&O)", citations: ["Art. 51 y 53-I LFT", "Art. 93 Fracc. XIII LISR (90 UMAs/año)"] },
-    kit_ventanilla: { guion_45s: "Buenos días. Vengo a radicar formalmente esta comunicación fiduciaria y solicito sello de recibido en mi acuse. Gracias." }
+    legal_drawer: { summary_label: "Fundamentación Fiduciaria (LFT / LISR / D&O)", citations: ["Art. 51 y 53-I LFT", "Art. 93 Fracc. XIII, 95 y 96 LISR (90 UMAs/año)"] },
+    kit_ventanilla: {
+      guion_45s: "Buenos días. Entrego formalmente este escrito pacífico y solicito sello de recibido en mi copia. Gracias.",
+      prebunks: ["No firmes renuncia en caliente", "No devuelvas insultos", "Documenta en 15 min", "Exige DvP ante CFCRL", "No extraigas datos confidenciales"],
+      it_backup_checklist: ["Guarda recibos CFDI propios", "Anota folios/fechas", "Resguarda evidencia de bloqueo", "Cierra sesiones personales"]
+    }
   },
   k12_school_bullying: {
     id: "k12_school_bullying",
@@ -48,10 +61,15 @@ const DEV_FALLBACK_PROFILES = IS_QUINE_BUILD ? {} : {
     popperian_questions: [
       "¿Se toleraría esta omisión si afectara a otra familia del plantel?",
       "¿Existen pruebas verificables más allá de una nota pedagógica ordinaria?",
-      "¿Compromete la integridad física o emocional del menor?"
+      "¿Compromete la integridad física o emocional del menor?",
+      "¿Cuentas con al menos una evidencia verificable que respalde los hechos?"
     ],
-    legal_drawer: { summary_label: "Patria Potestad y Culpa in Vigilando", citations: ["Art. 425 CCF (Patria Potestad)", "Art. 1924 CCF (Responsabilidad in vigilando)"] },
-    kit_ventanilla: { guion_45s: "Buenos días. En ejercicio de la patria potestad radico esta Cédula escolar y solicito sello de recibido en mi copia. Gracias." }
+    legal_drawer: { summary_label: "Patria Potestad, CCF 1924 y Marco Estatal", citations: ["Art. 425 y 1924 CCF + correlativo estatal", "LGDNNA Arts. 57/59 y Ley de Educación estatal"] },
+    kit_ventanilla: {
+      guion_45s: "Buenos días. En ejercicio de la patria potestad presento esta Cédula escolar y solicito sello de recibido en mi copia. Gracias.",
+      prebunks: ["Pide acuse escrito", "Dirige gestiones a autoridad", "Documenta en 15 min", "Exige medidas sin estigma", "Conserva partes y capturas"],
+      it_backup_checklist: ["Guarda capturas con fecha", "Pide copia de bitácoras", "Anota fechas y responsables", "Protege identidad del menor"]
+    }
   }
 };
 
@@ -71,7 +89,7 @@ const state = {
   liptMarkers: [],
   leymannWeekly: false,
   leymannSixMonths: false,
-  popperianChecks: [true, true, true],
+  popperianChecks: [true, true, true, true],
   antiguedad: 3,
   salarioMensual: 30000,
   finiquitoPropuesto: 180000,
@@ -90,6 +108,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const meta = initLanguageMeta();
   state.lang = meta.code || "es";
   applyDomTranslations(state.lang);
+  if (isInAppBrowser()) {
+    const wb = $("webviewBanner");
+    if (wb) {
+      wb.textContent = `⚠️ ${t("webviewWarning")}`;
+      wb.classList.remove("hidden");
+    }
+  }
   renderPresetPills();
   bindEvents();
   bindStealthAndPanic({ onPanicPurge: executePanicPurge });
@@ -151,14 +176,19 @@ function renderProfileControls() {
   if (kitList && prof.kit_ventanilla) {
     const k = prof.kit_ventanilla;
     const rows = [
-      k.guion_45s && `<strong>Guion 45s en Ventanilla:</strong> ${k.guion_45s}`,
-      k.ruta_b_sepomex && `<strong>Ruta B (Si niegan sello):</strong> ${k.ruta_b_sepomex}`,
-      k.anti_emboscada_regla && `<strong>Anti-Emboscada:</strong> ${k.anti_emboscada_regla}`,
-      k.minuta_15m_plantilla && `<strong>Minuta 15 min:</strong> ${k.minuta_15m_plantilla}`,
-      k.aviso_opsec_impresion && `<strong>Higiene OPSEC Impresión:</strong> ${k.aviso_opsec_impresion}`
+      k.guion_45s && `<b>Guion 45s:</b> ${k.guion_45s}`,
+      k.ruta_b_sepomex && `<b>Ruta B:</b> ${k.ruta_b_sepomex}`,
+      k.anti_emboscada_regla && `<b>Anti-Emboscada:</b> ${k.anti_emboscada_regla}`,
+      k.minuta_15m_plantilla && `<b>Minuta 15m:</b> ${k.minuta_15m_plantilla}`,
+      k.aviso_opsec_impresion && `<b>OPSEC:</b> ${k.aviso_opsec_impresion}`
     ].filter(Boolean);
     kitList.innerHTML = rows.map((r) => `<li>${r}</li>`).join("");
   }
+
+  [["prebunkList", prof.kit_ventanilla?.prebunks], ["itChecklist", prof.kit_ventanilla?.it_backup_checklist]].forEach(([id, items]) => {
+    const el = $(id);
+    if (el) el.innerHTML = (items || []).map((x) => `<li>${x}</li>`).join("");
+  });
 }
 
 function loadPreset(id) {
@@ -174,7 +204,10 @@ function loadPreset(id) {
   state.liptMarkers = [...(p.liptMarkers || [])];
   state.leymannWeekly = Boolean(p.leymannWeekly);
   state.leymannSixMonths = Boolean(p.leymannSixMonths);
-  state.popperianChecks = [...(p.popperianChecks || [true, true, true])];
+  const qLen = activeProfile()?.popperian_questions?.length || 4;
+  const fallbackChecks = Array(qLen).fill(true);
+  state.popperianChecks = [...(p.popperianChecks || fallbackChecks)].slice(0, qLen);
+  while (state.popperianChecks.length < qLen) state.popperianChecks.push(true);
   state.antiguedad = p.antiguedad;
   state.salarioMensual = p.salarioMensual;
   state.finiquitoPropuesto = p.finiquitoPropuesto;
@@ -207,8 +240,8 @@ function updateScopeUi() {
 
   const lblProm = $("lblPromovente");
   const lblEnt = $("lblEntidad");
-  if (lblProm) lblProm.textContent = isLabor ? "Nombre del Promovente" : "Padre / Madre / Tutor (Patria Potestad)";
-  if (lblEnt) lblEnt.textContent = isLabor ? "Razón Social de la Empresa" : "Nombre del Plantel Escolar";
+  if (lblProm) lblProm.textContent = isLabor ? "Tu Nombre" : "Padre / Madre / Tutor";
+  if (lblEnt) lblEnt.textContent = isLabor ? "Empresa" : "Escuela";
 
   renderProfileControls();
 }
@@ -238,7 +271,26 @@ function bindEvents() {
     })
   );
 
-  $("btnSignAndPrint")?.addEventListener("click", () => { if (state.esValido) window.print(); });
+  $("btnSignAndPrint")?.addEventListener("click", () => {
+    if (!state.esValido) return;
+    const preDlg = $("prePrintModal");
+    if (preDlg && typeof preDlg.showModal === "function") preDlg.showModal();
+    else window.print();
+  });
+
+  bindPrePrintModal({
+    dialogEl: $("prePrintModal"),
+    btnConfirmEl: $("btnConfirmPrint"),
+    btnCancelEl: $("btnCancelPrint"),
+    onConfirmPrint: () => window.print()
+  });
+
+  $("btnCopyMinuta")?.addEventListener("click", async () => {
+    const txt = buildMinuta15m({ state, profile: activeProfile() });
+    const ok = await copyTextToClipboard(txt);
+    const status = $("minutaCopyStatus");
+    if (status) status.textContent = ok ? t("minutaCopied") : t("minutaCopyError");
+  });
 
   const setPane = (pane) => {
     document.body.setAttribute("data-mobile-pane", pane);
@@ -251,8 +303,10 @@ function bindEvents() {
   $("btnMobSheet")?.addEventListener("click", () => setPane("sheet"));
 
   const modal = $("feedbackModal");
-  $("btnOpenFeedback")?.addEventListener("click", () => modal?.classList.add("open"));
-  $("btnCloseFeedback")?.addEventListener("click", () => modal?.classList.remove("open"));
+  $("btnOpenFeedback")?.addEventListener("click", () => {
+    if (modal && typeof modal.showModal === "function") modal.showModal();
+  });
+  $("btnCloseFeedback")?.addEventListener("click", () => modal?.close?.());
   $("btnExportTelemetry")?.addEventListener("click", () => downloadAnonymousTelemetryJson());
   $("btnSubmitFeedback")?.addEventListener("click", () => {
     recordAnonymousOutcome({
@@ -262,8 +316,10 @@ function bindEvents() {
       respuestaPuenteOro: document.querySelector('input[name="fbRespuesta"]:checked')?.value,
       exencionArt93Aplicada: $("fbExencionCheck")?.checked ?? true
     });
-    modal?.classList.remove("open");
+    modal?.close?.();
   });
+
+  window.addEventListener("pagehide", () => executePanicPurge());
 }
 
 async function recalculateAll() {
@@ -274,10 +330,27 @@ async function recalculateAll() {
   const pill = $("linterPill");
   if (pill) {
     pill.classList.toggle("active", linterRes.replacementsCount > 0);
-    if (linterRes.replacementsCount > 0) {
-      pill.textContent = `✨ ${linterRes.replacementsCount} regla(s) forense(s) aplicada(s) en vivo`;
-    }
+    if (linterRes.replacementsCount > 0) pill.textContent = `✨ ${linterRes.replacementsCount} ajuste(s) forense(s)`;
   }
+
+  const redFlags = detectRedFlags(state.hechosSanitizados);
+  const rfBox = $("redFlagBox");
+  if (rfBox) {
+    rfBox.classList.toggle("hidden", !redFlags.length);
+    rfBox.innerHTML = redFlags.map((r) => `⚠️ <b>"${r.term}"</b>: ${r.guidance}`).join("<br>");
+  }
+
+  const capacity = estimateSheetCapacity({
+    hechos: state.hechosSanitizados,
+    markersCount: state.liptMarkers.length,
+    isLabor: state.ambito === "laboral"
+  });
+  applySheetCapacityUi({
+    capacity,
+    sheetEl: $("cedulaDocument"),
+    barEl: $("sheetCapacityBar"),
+    labelEl: $("sheetCapacityLabel")
+  });
 
   let tax = null;
   if (state.ambito === "laboral" && prof.tax_regime === "MX_LISR_93") {
@@ -311,7 +384,8 @@ async function recalculateAll() {
     leymannWeeklyFreq: state.leymannWeekly,
     leymannSixMonths: state.leymannSixMonths,
     popperianPassed: state.popperianChecks.every(Boolean),
-    fiduciaryGateActive: true
+    fiduciaryGateActive: true,
+    goldenBridgeAccepted: true
   });
 
   state.esValido = dagEval.canEmitCedula;
@@ -349,7 +423,7 @@ function executePanicPurge() {
   Object.assign(state, {
     promovente: "", entidad: "", rfc: "", fecha: "", canal: "",
     hechosOriginales: "", hechosSanitizados: "", liptMarkers: [],
-    leymannWeekly: false, leymannSixMonths: false, popperianChecks: [false, false, false],
+    leymannWeekly: false, leymannSixMonths: false, popperianChecks: [false, false, false, false],
     antiguedad: 0, salarioMensual: 0, finiquitoPropuesto: 0,
     digestSha256: "0".repeat(64), esValido: false
   });

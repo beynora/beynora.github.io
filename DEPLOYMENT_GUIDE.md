@@ -1,4 +1,4 @@
-# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v0.6
+# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v0.7
 ## Repositorio Público GitHub + GitHub Pages (`https://beynora.github.io/`) & Modo Portable `file://`
 
 > **Garantía Fiduciaria:** Producto sin fines de lucro ni monetización ($0.00 USD/mes de por vida).  
@@ -24,7 +24,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy_beynora.ps1 -DryRun
 
 El script ejecuta en secuencia única:
 1. `npm run build` (Vite empaqueta módulos JS/CSS con `modulePreload: false`, `assetsInlineLimit: 0` y tree-shaking `__BEYNORA_QUINE_BUILD__`).
-2. `cargo run --package beynora-core -j 1 -- --build-quine --lang es` (inyecta `profiles/*.json`, `forensic_rules.json` y `languages/<lang>/lang.toml` en `window.__BEYNORA_DATA__`, incrusta `print.css` inline y escribe `dist/index.html`, `dist/beynora.html` y `dist/.nojekyll`).
+2. `cargo run --package beynora-core -j 1 -- --build-quine --lang es` (inyecta `profiles/*.json`, `forensic_rules.json`, `languages/<lang>/lang.toml` y `strings.json` en `window.__BEYNORA_DATA__`, incrusta `print.css` inline y escribe `dist/index.html`, `dist/beynora.html` y `dist/.nojekyll`; falla explícitamente si el idioma carece de `strings.json`).
 3. `cargo run --package beynora-core -j 1 -- --audit-budget --lang es` (verifica `<= 65 KB`, `<= 350` nodos DOM reales y cero `http://`/`https://`/`fetch(`/`data:text/css`).
 4. `cargo test --package beynora-core -j 1 -- --test-threads=1` (suite unitaria + Golden Suite `N=20` con 4 controles negativos).
 5. `npm test` (paridad isomórfica + features S1 + compuerta E2E real en Edge Headless sobre `dist/index.html`, `file://` y PDF de 1 página Carta).

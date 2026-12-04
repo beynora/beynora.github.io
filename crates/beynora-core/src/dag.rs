@@ -82,12 +82,12 @@ pub fn evaluate_dag(state: &DagState) -> DagEvaluation {
         DagClassification::PreventiveEarlyWarning
     };
 
-    // Nodo 0: Personalidad jurídica mínima, fecha cierta, canal comprobable y hechos observables
+    // Nodo 0: Personalidad jurídica mínima, fecha cierta, canal comprobable y hechos observables (>= 15 chars UTF-8)
     if state.claimant_name.trim().is_empty()
         || state.entity_name.trim().is_empty()
         || state.evidence_channel.trim().is_empty()
         || !state.has_certain_date
-        || state.fact_description.trim().len() < 15
+        || state.fact_description.trim().chars().count() < 15
     {
         return DagEvaluation {
             current_unlocked_node: DagNode::Node0ObservableFact,
@@ -139,7 +139,20 @@ pub fn evaluate_dag(state: &DagState) -> DagEvaluation {
         };
     }
 
-    // Nodo 4 y 5: Puente de Oro / Medidas cautelares listos y Cédula desbloqueada
+    // Nodo 4: Puente de Oro / Medidas cautelares activadas
+    if !state.golden_bridge_accepted {
+        return DagEvaluation {
+            current_unlocked_node: DagNode::Node4GoldenBridge,
+            can_emit_cedula: false,
+            classification,
+            fail_fast_reason: Some(
+                "Activa la propuesta de salida pacífica (Puente de Oro / Medidas Cautelares) para emitir la Cédula."
+                    .to_string(),
+            ),
+        };
+    }
+
+    // Nodo 5: Cédula desbloqueada
     DagEvaluation {
         current_unlocked_node: DagNode::Node5PrintedCedula,
         can_emit_cedula: true,
@@ -244,5 +257,25 @@ mod tests {
         let accredited = evaluate_dag(&state);
         assert!(accredited.can_emit_cedula);
         assert_eq!(accredited.classification, DagClassification::SystematicLipt5dAccredited);
+    }
+
+    #[test]
+    fn test_utf8_char_count_and_golden_bridge_gate() {
+        let mut state = DagState::default();
+        state.has_certain_date = true;
+        state.selected_markers = vec!["LIPT_03".to_string()];
+
+        // 14 'ñ' = 28 bytes UTF-8 pero < 15 caracteres reales -> debe detenerse en Nodo 0
+        state.fact_description = "ñ".repeat(14);
+        let short_utf8 = evaluate_dag(&state);
+        assert_eq!(short_utf8.current_unlocked_node, DagNode::Node0ObservableFact);
+        assert!(!short_utf8.can_emit_cedula);
+
+        // 15 'ñ' -> pasa Nodo 0; con golden_bridge_accepted = false -> detiene en Nodo 4
+        state.fact_description = "ñ".repeat(15);
+        state.golden_bridge_accepted = false;
+        let no_bridge = evaluate_dag(&state);
+        assert_eq!(no_bridge.current_unlocked_node, DagNode::Node4GoldenBridge);
+        assert!(!no_bridge.can_emit_cedula);
     }
 }

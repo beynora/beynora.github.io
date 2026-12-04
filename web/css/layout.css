@@ -1,4 +1,4 @@
-/* BEYNORA v0.6 — Apple HIG, Controles Fitts >= 44px y Responsive Móvil */
+/* BEYNORA v0.7 — Apple HIG, Controles Fitts >= 48px y Top-Layer <dialog> */
 .apple-toolbar,.toolbar-leading,.toolbar-center,.toolbar-trailing,.suite-brand,.preset-pills{display:flex;align-items:center}
 .apple-toolbar{min-height:54px;background:var(--color-surface-translucent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--color-grouped-border);justify-content:space-between;gap:8px;padding:6px 14px;position:relative;z-index:100;flex-wrap:wrap}
 .toolbar-leading,.toolbar-center,.toolbar-trailing{gap:8px}
@@ -6,12 +6,12 @@
 .suite-badge{font-size:11px;font-weight:600;background:rgba(0,122,255,.12);color:var(--color-apple-blue);padding:2px 7px;border-radius:5px}
 .preset-pills{gap:4px;background:rgba(120,120,128,.1);padding:3px;border-radius:10px;flex-wrap:wrap}
 .preset-pill,.segmented-control-hig button{border:none;background:transparent;color:var(--color-text-secondary);cursor:pointer;font-family:inherit;font-weight:500}
-.preset-pill{padding:6px 10px;min-height:38px;font-size:12px;border-radius:7px}
+.preset-pill{padding:6px 10px;min-height:44px;font-size:12px;border-radius:7px}
 .preset-pill.active,.segmented-control-hig button.active{background:#fff;color:var(--color-text-primary);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.btn-apple{border:none;padding:8px 14px;border-radius:var(--radius-button);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;min-height:44px;transition:transform .15s var(--ease-apple)}
+.btn-apple{border:none;padding:8px 14px;border-radius:var(--radius-button);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;min-height:48px;transition:transform .15s var(--ease-apple)}
 .btn-apple:active{transform:scale(.97)}
 .btn-apple-secondary{background:rgba(0,0,0,.06);color:var(--color-text-primary)}
-.btn-apple-primary{background:var(--color-apple-blue);color:#fff;min-height:48px}
+.btn-apple-primary{background:var(--color-apple-blue);color:#fff;min-height:52px}
 .btn-apple-primary:disabled{background:#93C5FD;cursor:not-allowed}
 .btn-apple-danger{background:rgba(220,38,38,.1);color:var(--color-apple-red)}
 .mobile-view-bar{display:none;gap:6px;padding:8px 12px;background:var(--color-canvas-bg);border-bottom:1px solid var(--color-grouped-border)}
@@ -52,9 +52,22 @@
 .integrity-status-badge{font-size:12px;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.05);color:var(--color-text-secondary)}
 .integrity-status-badge.ready{font-weight:600}
 .hidden{display:none!important}
-.apple-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center;z-index:900}
-.apple-modal-overlay.open{display:flex}
-.apple-sheet-card{width:100%;max-width:540px;border-radius:18px 18px 0 0;padding:20px;box-shadow:var(--shadow-popover);max-height:85dvh;overflow-y:auto}
+.webview-banner{background:#FEF3C7;color:#92400E;border-bottom:1px solid #F59E0B;padding:8px 14px;font-size:12px;font-weight:600;text-align:center}
+.red-flag-box{margin-top:6px;padding:7px 9px;border-radius:6px;background:rgba(217,119,6,.12);color:#92400E;font-size:11px;line-height:1.35}
+.capacity-wrap{margin-top:6px;display:flex;flex-direction:column;gap:3px}
+.capacity-track{height:5px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden}
+.capacity-fill{height:100%;background:var(--color-apple-green);transition:width .15s}
+.capacity-fill.warn{background:var(--color-apple-amber)}
+.capacity-fill.over{background:var(--color-apple-red)}
+.kit-sub{margin-top:6px;font-weight:700;font-size:11px}
+.kit-actions{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dlg-title{font-size:16px;font-weight:700;margin-bottom:6px}
+.dlg-actions{display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap}
+.dlg-btns{display:flex;gap:8px}
+.fiscal-bar-track{margin-top:8px}
+dialog.apple-dialog{margin:auto;border:none;border-radius:16px;padding:0;width:calc(100% - 24px);max-width:520px;background:#fff;box-shadow:var(--shadow-popover);max-height:85dvh;overflow-y:auto}
+dialog.apple-dialog::backdrop{background:rgba(0,0,0,.4);backdrop-filter:blur(6px)}
+.apple-sheet-card{padding:20px}
 .stealth-overlay{position:fixed;inset:0;z-index:1000;background:#1E1E1E;color:#D4D4D4;font-family:var(--font-mono);font-size:12px;padding:18px;display:none;flex-direction:column;gap:10px;overflow-y:auto}
 .stealth-overlay.active{display:flex}
 .stealth-top-bar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #333;padding-bottom:10px}

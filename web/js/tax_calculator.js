@@ -1,15 +1,45 @@
 // web/js/tax_calculator.js
 // Sovereign Fiduciary Tax Oracle Mirror in JavaScript (Thimbleby & Cairns 2010: named unit params)
-// Espejo isomórfico 100% exacto de crates/beynora-core/src/tax.rs en centavos enteros
+// Espejo isomórfico 100% exacto de crates/beynora-core/src/tax.rs (Art. 93/95/96 LISR Anexo 8 RMF 2026)
 
 export const DEFAULT_UMA_DAILY_CENTS = 11731; // UMA 2026: $117.31 MXN
 export const DISCLAIMER_ART_93_95 =
-  "Estimación orientativa Art. 93 Fracc. XIII y Art. 95 LISR; validar retención definitiva ante contador o CFCRL.";
+  "Estimación orientativa Art. 93 Fracc. XIII, Art. 95 y Art. 96 LISR (2026); validar retención definitiva ante contador o CFCRL.";
+
+/** [limitInfCents, limitSupCents, fixedFeeCents, rateBps] */
+export const ART96_2026_MONTHLY_BRACKETS = Object.freeze([
+  [1, 84459, 0, 192],
+  [84460, 716851, 1622, 640],
+  [716852, 1259802, 42095, 1088],
+  [1259803, 1464464, 101168, 1600],
+  [1464465, 1753364, 133914, 1792],
+  [1753365, 3536283, 185684, 2136],
+  [3536284, 5573668, 566516, 2352],
+  [5573669, 10641050, 1045709, 3000],
+  [10641051, 14188066, 2565923, 3200],
+  [14188067, 42564199, 3700969, 3400],
+  [42564200, Infinity, 13348854, 3500]
+]);
 
 function assertNonNegativeFinite(val, name) {
   if (typeof val !== "number" || !Number.isFinite(val) || val < 0) {
     throw new TypeError(`Parámetro fiscal inválido "${name}": se esperaba número finito >= 0`);
   }
+}
+
+export function calculateMonthlyIsrArt96Cents(monthlySalaryCents) {
+  assertNonNegativeFinite(monthlySalaryCents, "monthlySalaryCents");
+  const cents = Math.round(monthlySalaryCents);
+  if (cents <= 0) return 0;
+  for (const [inf, sup, fixedFee, rateBps] of ART96_2026_MONTHLY_BRACKETS) {
+    if (cents >= inf && cents <= sup) {
+      const prevUpper = inf - 1;
+      const excess = BigInt(cents - prevUpper);
+      const marginal = Number((excess * BigInt(rateBps) + 5000n) / 10000n);
+      return fixedFee + marginal;
+    }
+  }
+  return 0;
 }
 
 /**
@@ -49,14 +79,19 @@ export function calculateFiduciaryTax(params) {
   const exemptAmountCents = Math.min(settlementCents, exemptLimitCents);
   const taxableAmountCents = Math.max(0, settlementCents - exemptAmountCents);
 
-  let baseRate = 0.14;
-  if (monthlySalaryCents > 5000000) {
-    baseRate = 0.22;
-  } else if (monthlySalaryCents <= 2000000) {
-    baseRate = 0.08;
+  let estimatedTaxCents = 0;
+  if (taxableAmountCents > 0) {
+    const salInt = Math.round(monthlySalaryCents);
+    const taxInt = Math.round(taxableAmountCents);
+    if (salInt === 0) {
+      estimatedTaxCents = calculateMonthlyIsrArt96Cents(taxInt);
+    } else {
+      const monthlyIsr = calculateMonthlyIsrArt96Cents(salInt);
+      const salBig = BigInt(salInt);
+      estimatedTaxCents = Number((BigInt(taxInt) * BigInt(monthlyIsr) + (salBig / 2n)) / salBig);
+    }
   }
 
-  const estimatedTaxCents = Math.round(taxableAmountCents * baseRate);
   const netSettlementCents = Math.max(0, settlementCents - estimatedTaxCents);
   const effectiveTaxRate = settlementCents > 0 ? (estimatedTaxCents / settlementCents) : 0.0;
 

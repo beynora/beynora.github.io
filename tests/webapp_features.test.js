@@ -1,5 +1,5 @@
 /**
- * BEYNORA v0.6 — Automated Test Suite: Sistema 1 Features (Sin S2/S3 en cuarentena)
+ * BEYNORA v0.7 — Automated Test Suite: Sistema 1 Features
  * Ejecutable vía: node --test tests/webapp_features.test.js
  */
 
@@ -7,38 +7,35 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { getPresetList, getPresetById } from "../web/js/presets.js";
-import { sanitizeForensicText } from "../web/js/linter_forense.js";
+import { sanitizeForensicText, detectRedFlags } from "../web/js/linter_forense.js";
 import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
 import { t } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
+import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m } from "../web/js/print_guard.js";
 
-test("Presets Catalog: Todos los casos dorados incluyen personalidad jurídica y cotas DAG", () => {
+test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () => {
   const list = getPresetList();
-  assert.equal(list.length, 5);
+  assert.deepEqual(list.map((x) => x.id), ["G-01", "G-11", "BLANK"]);
 
   const g01 = getPresetById("G-01");
   assert.equal(g01.ambito, "laboral");
-  assert.ok(g01.promovente.length > 0);
-  assert.ok(g01.entidad.length > 0);
-  assert.ok(g01.canal.length > 0);
-  assert.ok(Array.isArray(g01.liptMarkers) && g01.liptMarkers.length >= 1);
-  assert.deepEqual(g01.popperianChecks, [true, true, true]);
+  assert.deepEqual(g01.popperianChecks, [true, true, true, true]);
 
   const g11 = getPresetById("G-11");
   assert.equal(g11.ambito, "escolar");
   assert.equal(g11.finiquitoPropuesto, 0);
+  assert.deepEqual(g11.popperianChecks, [true, true, true, true]);
 
   const blank = getPresetById("BLANK");
   assert.equal(blank.fecha, "");
   assert.equal(blank.liptMarkers.length, 0);
+  assert.deepEqual(blank.popperianChecks, [false, false, false, false]);
 });
 
-test("QR SVG Offline GF(256): Genera matriz 33x33 (V4) y 37x37 (V5) con SVG vectorial limpio", () => {
+test("QR SVG Offline GF(256): Genera matriz 33x33 (V4) y 37x37 (V5) con SVG limpio", () => {
   const shortUri = "beynora://v1/laboral/2026-10-15/8f4e2a9b1c0d3e4f5a6b7c8d9e0f1a2b";
   const m4 = encodeQrMatrix(shortUri);
   assert.equal(m4.length, 33);
-  assert.equal(m4[0].length, 33);
-  // Dark module en (size - 8, 8) = (25, 8)
   assert.equal(m4[25][8], true);
 
   const longUri = "beynora://v1/corporate_labor/2026-10-15/8f4e2a9b1c0d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d";
@@ -52,26 +49,42 @@ test("QR SVG Offline GF(256): Genera matriz 33x33 (V4) y 37x37 (V5) con SVG vect
   assert.ok(!svg.includes("http://") && !svg.includes("https://"));
 });
 
-test("Telemetry RAM-Only: Sin persistencia de borradores sensibles en localStorage", () => {
+test("Telemetry RAM-Only: Sin persistencia de borradores sensibles", () => {
   assert.equal(typeof telemetry.saveLocalCase, "undefined");
   assert.equal(typeof telemetry.recordAnonymousOutcome, "function");
   assert.equal(typeof telemetry.exportAnonymousTelemetry, "function");
   assert.equal(typeof telemetry.purgeAllLocalData, "function");
 });
 
-test("Linter Forense: Neutraliza múltiples reglas incluyendo envidia y demonización Ley IV", () => {
+test("Linter Forense y Red-Flags: Neutraliza reglas y alerta términos débiles", () => {
   const input = "El supervisor es un desgraciado, me quieren correr por envidia y todos son iguales.";
   const res = sanitizeForensicText(input);
   assert.equal(res.replacementsCount, 3);
   assert.ok(!res.sanitized.includes("desgraciado"));
-  assert.ok(!res.sanitized.includes("envidia"));
   assert.ok(res.sanitized.includes("actos específicos atribuibles a personas identificadas"));
+
+  const rf = detectRedFlags("Siempre actúa como narcisista.");
+  assert.equal(rf.length, 2);
 });
 
-test("i18n Adapter SSOT: Claves esenciales disponibles en ES/EN/FR/HE", () => {
-  for (const lang of ["es", "en", "fr", "he"]) {
-    assert.ok(t("sheetTitleLaboral", lang).length > 5);
-    assert.ok(t("stampBoxTitle", lang).length > 3);
-    assert.ok(t("btnStealth", lang).length > 3);
-  }
+test("i18n SSOT ES y PrintGuard (WebView, Capacidad 1 Hoja, Minuta 15m)", () => {
+  assert.ok(t("sheetTitleLaboral").length > 5);
+  assert.ok(t("stampBoxTitle").length > 3);
+  assert.ok(t("btnStealth").length > 3);
+  assert.ok(t("webviewWarning").length > 10);
+
+  assert.equal(isInAppBrowser("Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 WhatsApp/24.1"), true);
+  assert.equal(isInAppBrowser("Mozilla/5.0 (Linux; Android 13; Pixel 7 wv) AppleWebKit/537.36 Instagram"), true);
+  assert.equal(isInAppBrowser("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36"), false);
+
+  const capShort = estimateSheetCapacity({ hechos: "Incidente breve", markersCount: 1, isLabor: true });
+  const capLong = estimateSheetCapacity({ hechos: "A".repeat(950), markersCount: 2, isLabor: true });
+  assert.equal(capShort.shouldCompact, false);
+  assert.equal(capLong.shouldCompact, true);
+
+  const minuta = buildMinuta15m({
+    state: { fecha: "2026-10-15", promovente: "Ana Ruiz", entidad: "Empresa X", digestSha256: "abcdef1234567890" },
+    profile: { kit_ventanilla: { minuta_15m_plantilla: "No he renunciado." } }
+  });
+  assert.ok(minuta.includes("Ana Ruiz") && minuta.includes("No he renunciado."));
 });

@@ -1,8 +1,18 @@
 // web/js/stealth_overlay.js
-// Treisman-Goffman HUM-011 & Sarter-Woods Anti-Capture-Slip (ARB-BEYNORA-24)
-// Desacopla ortogonalmente: `Esc` / doble toque oculta 100% del caso SIN borrar RAM; `Shift+Esc` / Purgar RAM borra datos.
+// Treisman-Goffman HUM-011 & Sarter-Woods Anti-Capture-Slip (ARB-BEYNORA-24 / D-19)
+// Si existe un <dialog open>, Esc cierra el modal antes de activar Stealth; Shift+Esc purga RAM siempre.
+
+import { t } from "./i18n.js";
 
 let isOverlayActive = false;
+
+function closeAnyOpenDialogs() {
+  if (typeof document === "undefined") return;
+  document.querySelectorAll("dialog[open]").forEach((dlg) => {
+    if (typeof dlg.close === "function") dlg.close();
+    else dlg.removeAttribute("open");
+  });
+}
 
 export function setStealthOverlay(active) {
   isOverlayActive = Boolean(active);
@@ -14,7 +24,7 @@ export function setStealthOverlay(active) {
     overlay.setAttribute("aria-hidden", String(!isOverlayActive));
   }
   if (btn) {
-    btn.textContent = isOverlayActive ? "☀️ Volver al Caso" : "🕶️ Sigilo (Esc)";
+    btn.textContent = isOverlayActive ? t("btnStealthNormal") : t("btnStealth");
   }
 }
 
@@ -39,6 +49,7 @@ export function bindStealthAndPanic({ onPanicPurge }) {
 
   if (btnPanic) {
     btnPanic.addEventListener("click", () => {
+      closeAnyOpenDialogs();
       if (typeof onPanicPurge === "function") onPanicPurge();
       setStealthOverlay(true);
     });
@@ -47,11 +58,19 @@ export function bindStealthAndPanic({ onPanicPurge }) {
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && e.shiftKey) {
       e.preventDefault();
+      closeAnyOpenDialogs();
       if (typeof onPanicPurge === "function") onPanicPurge();
       setStealthOverlay(true);
       return;
     }
     if (e.key === "Escape") {
+      const openDialog = document.querySelector("dialog[open]");
+      if (openDialog) {
+        if (!e.isTrusted && typeof openDialog.close === "function") {
+          openDialog.close();
+        }
+        return;
+      }
       toggleStealthOverlay();
     }
   });

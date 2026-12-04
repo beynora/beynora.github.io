@@ -8,10 +8,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { calculateFiduciaryTax, calculateFiduciaryTaxDiscrete } from "../web/js/tax_calculator.js";
+import {
+  calculateFiduciaryTax,
+  calculateFiduciaryTaxDiscrete,
+  calculateMonthlyIsrArt96Cents
+} from "../web/js/tax_calculator.js";
 import { canonicalizeJson, computeSha256, sha256Pure } from "../web/js/crypto_ots.js";
-import { sanitizeFacts } from "../web/js/linter_forense.js";
-import { evaluateDag, DagClassification } from "../web/js/dag_engine.js";
+import { sanitizeFacts, detectRedFlags } from "../web/js/linter_forense.js";
+import { evaluateDag, DagClassification, DagNode } from "../web/js/dag_engine.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,8 +41,12 @@ test("Isomorphic Fiduciary Tax Parity against Golden Cases (Named Parameters)", 
     assert.equal(res.effectiveYears, exp.tenure_effective_years, `Caso ${c.id}`);
     assert.equal(res.exemptLimitCents, exp.exempt_limit_cents, `Caso ${c.id}`);
     assert.equal(res.taxableAmountCents, exp.taxable_cents, `Caso ${c.id}`);
+    assert.equal(res.estimatedTaxCents, exp.estimated_tax_cents, `Caso ${c.id} estimated_tax`);
+    assert.equal(res.netSettlementCents, exp.net_settlement_cents, `Caso ${c.id} net_settlement`);
   }
 
+  assert.equal(calculateMonthlyIsrArt96Cents(2_000_000), 238_365);
+  assert.equal(calculateMonthlyIsrArt96Cents(5_000_000), 910_782);
   assert.throws(() => calculateFiduciaryTax(180000, 3, 30000), TypeError);
 });
 
@@ -51,6 +59,9 @@ test("Isomorphic Forensic Linter Parity (Global, Boundaries, Ley IV Demonization
 
   const safe = sanitizeFacts("Análisis de anticorrupto preventivo en acta.");
   assert.equal(safe.wasModified, false);
+
+  const rf = detectRedFlags("El director siempre es narcisista y comete delito.");
+  assert.deepEqual(rf.map((x) => x.id), ["RF_ABSOLUTE", "RF_DIAGNOSIS", "RF_LEGAL_LABEL"]);
 });
 
 test("Isomorphic DAG Engine Parity across Positive and Negative Controls", () => {
@@ -94,6 +105,29 @@ test("Isomorphic DAG Engine Parity across Positive and Negative Controls", () =>
     popperianPassed: true
   });
   assert.equal(acc.classification, DagClassification.SystematicLipt5dAccredited);
+
+  const shortUtf8 = evaluateDag({
+    claimantName: "Ana",
+    entityName: "Corp",
+    evidenceChannel: "Correo",
+    hasCertainDate: true,
+    factDescription: "ñ".repeat(14),
+    selectedMarkers: ["LIPT_12"]
+  });
+  assert.equal(shortUtf8.currentUnlockedNode, DagNode.Node0ObservableFact);
+  assert.equal(shortUtf8.canEmitCedula, false);
+
+  const noBridge = evaluateDag({
+    claimantName: "Ana",
+    entityName: "Corp",
+    evidenceChannel: "Correo",
+    hasCertainDate: true,
+    factDescription: "ñ".repeat(15),
+    selectedMarkers: ["LIPT_12"],
+    goldenBridgeAccepted: false
+  });
+  assert.equal(noBridge.currentUnlockedNode, DagNode.Node4GoldenBridge);
+  assert.equal(noBridge.canEmitCedula, false);
 });
 
 test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async () => {

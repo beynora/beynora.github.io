@@ -1,4 +1,4 @@
-# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v0.6)
+# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v0.7)
 ## Suite Local-First de Autodefensa Probatoria, Cédula de Preclusión y Puente de Oro ($WIP = 1$)
 
 > **Estado del Proyecto:** ✅ **Sistema 1 (Núcleo Bipolar: Laboral LFT/SOX + Escolar K-12) en Silicio**  
@@ -11,16 +11,16 @@
 
 ---
 
-## 🏛️ 1. Propósito y Alcance Verificado (v0.6)
+## 🏛️ 1. Propósito y Alcance Verificado (v0.7)
 
 Beynora interrumpe la conversión de la hostilidad laboral o escolar en daño material irreparable generando en $< 3\text{ minutos}$ una **Cédula Formal de Preclusión Fiduciaria** en exactamente **1 hoja Carta física**:
-1. **Personalidad Jurídica y Constatación (Nodo 0):** Promovente/Tutor en Patria Potestad (Art. 425 CCF), Razón Social o Plantel, Fecha Cierta y Canal comprobable.
-2. **Tipificación LIPT-5D + Cotas Leymann (Nodo 1):** Selección binaria de conductas observables más frecuencia semanal y duración $\ge 6$ meses para distinguir *Apercibimiento Preventivo* de *Hostigamiento Sistemático LIPT-5D Acreditado*.
-3. **Criba Popperiana (Nodo 2) y Linter Forense SSOT:** Sustitución global segura Unicode de insultos, amenazas y narrativas de culpa colectiva (`profiles/forensic_rules.json`) sin adjetivación difamatoria.
-4. **Puente de Oro y Optimización Fiscal (Nodos 3–5):** Convenio bilateral Art. 53-I LFT con exención Art. 93 Fracc. XIII LISR (90 UMAs/año, UMA configurable), *Garden Leave* y cláusula expresa *Eligible for Rehire* en ámbito Laboral; o medidas cautelares 24h bajo Art. 1924 CCF (*in vigilando*) en ámbito Escolar.
-5. **Seguridad Operacional HUM-011:** Tecla `Esc` (o doble toque superior derecho) despliega overlay de consola técnica en `0 ms` sin borrar RAM; `Shift+Esc` / `Purgar RAM` ejecuta el borrado destructivo.
+1. **Personalidad Jurídica y Constatación (Nodo 0):** Promovente/Tutor (Art. 425 CCF), Entidad, Fecha Cierta, Canal comprobable y umbral narrativo Unicode (`chars().count() >= 15`).
+2. **Tipificación LIPT-5D + Cotas Leymann (Nodo 1) + Red-Flags:** Selección binaria de conductas observables, frecuencia/duración y detector no destructivo de absolutos, etiquetas clínicas y calificaciones penales.
+3. **4 Preguntas Popperianas (Nodo 2) y Linter Forense SSOT:** Sustitución global segura Unicode (`profiles/forensic_rules.json`) + `red_flag_terms`.
+4. **Puente de Oro y Tarifa Art. 96 LISR 2026 (Nodos 3–5):** Tarifa mensual oficial completa de **11 tramos (Anexo 8 RMF 2026)** en centavos enteros con exención Art. 93-XIII (90 UMAs/año), Entrega contra Pago (DvP) ante CFCRL y *Eligible for Rehire* en Trabajo; o resguardo 24h bajo CCF Arts. 425/1924, LGDNNA y ley estatal en Escuela.
+5. **Ergonomía, WebView y Seguridad Operacional HUM-011:** `<dialog>` Top-Layer con guardia `Esc`, `autocomplete="off"`, purga volátil en `pagehide`, medidor de capacidad y auto-compactación `.sheet-compact` (`8pt`) a 1 hoja, alerta `isInAppBrowser()` (WhatsApp/FB/IG), 5 Prebunks, checklist IT y botón rápido para **Minuta de 15 min**.
 
-*(Los Sistemas 2 y 3, OpenTimestamps en red y los 3 perfiles stub de Fase 2 permanecen en Estacionamiento $WIP = 1$ hasta validar los primeros 10 casos reales.)*
+*(Los Sistemas 2 y 3, STT/audio, OCR pesado y cuentas en nube permanecen podados/fuera de alcance bajo $C = 0$ bits.)*
 
 ---
 
@@ -34,10 +34,10 @@ beynora/
 ├── deploy_beynora.ps1                  # Pre-flight unificado y push a GitHub Pages
 ├── .github/workflows/deploy_pages.yml  # CI/CD Ubuntu -> GitHub Pages (.nojekyll + CSP <meta>)
 ├── wrangler.toml                       # Alternativa opcional Cloudflare Pages (dist/_headers)
-├── crates/beynora-core/src/            # Oráculo fiscal, Linter SSOT, DAG, RFC 8785 UTF-16 y Compilador Quine
+├── crates/beynora-core/src/            # Oráculo fiscal Art. 96 (2026), Linter SSOT, DAG, JCS y compiler/{mod,minify,audit}.rs
 ├── profiles/                           # SSOT: corporate_labor.json, k12_school_bullying.json, forensic_rules.json
-├── languages/{es,en,fr,he}/lang.toml   # Metadatos por idioma/jurisdicción compilados en __BEYNORA_DATA__
-├── web/                                # UI Apple HIG modular (CSS tokens/layout/sheet/print + JS ESNext)
+├── languages/<lang>/                   # lang.toml + strings.json compilados en __BEYNORA_DATA__ (single-lang)
+├── web/                                # UI Apple HIG modular (CSS tokens/layout/sheet/print + JS incl. print_guard.js)
 ├── quarantine/s2_s3/                   # Módulos diferidos de Sistemas 2 y 3 (fuera del bundle S1)
 ├── tests/                              # Golden Suite N=20 (con 4 negativos), paridad JS y E2E Edge Headless
 └── dist/                               # index.html, beynora.html, .nojekyll, _headers y build_manifest.json

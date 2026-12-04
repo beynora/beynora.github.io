@@ -36,13 +36,14 @@ export function evaluateDag(state) {
   const leymannSixMonths = Boolean(s.leymannSixMonths ?? s.leymann_six_months);
   const popperianPassed = Boolean(s.popperianPassed ?? s.popperian_passed ?? true);
   const fiduciaryGateActive = Boolean(s.fiduciaryGateActive ?? s.fiduciary_gate_active ?? true);
+  const goldenBridgeAccepted = Boolean(s.goldenBridgeAccepted ?? s.golden_bridge_accepted ?? true);
 
   const classification =
     leymannWeekly && leymannSixMonths
       ? DagClassification.SystematicLipt5dAccredited
       : DagClassification.PreventiveEarlyWarning;
 
-  if (!claimantName || !entityName || !evidenceChannel || !hasCertainDate || factDescription.length < 15) {
+  if (!claimantName || !entityName || !evidenceChannel || !hasCertainDate || Array.from(factDescription).length < 15) {
     return {
       currentUnlockedNode: DagNode.Node0ObservableFact,
       canEmitCedula: false,
@@ -79,6 +80,16 @@ export function evaluateDag(state) {
       classification,
       failFastReason:
         "La compuerta fiduciaria del perfil debe permanecer activa para generar el apercibimiento."
+    };
+  }
+
+  if (!goldenBridgeAccepted) {
+    return {
+      currentUnlockedNode: DagNode.Node4GoldenBridge,
+      canEmitCedula: false,
+      classification,
+      failFastReason:
+        "Activa la propuesta de salida pacífica (Puente de Oro / Medidas Cautelares) para emitir la Cédula."
     };
   }
 

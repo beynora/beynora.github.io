@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.7.0",
   "uma_daily_cents": 10857,
   "cases": [
     {
@@ -27,7 +27,9 @@
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
         "garden_leave_suggested": false,
         "can_emit_cedula": true,
-        "classification": "PreventiveEarlyWarning"
+        "classification": "PreventiveEarlyWarning",
+        "estimated_tax_cents": 2270161,
+        "net_settlement_cents": 15729839
       }
     },
     {
@@ -55,7 +57,9 @@
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
         "garden_leave_suggested": true,
         "can_emit_cedula": true,
-        "classification": "SystematicLipt5dAccredited"
+        "classification": "SystematicLipt5dAccredited",
+        "estimated_tax_cents": 6218313,
+        "net_settlement_cents": 33781687
       }
     },
     {
@@ -77,7 +81,9 @@
         "taxable_cents": 10045740,
         "linter_triggered": false,
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
-        "garden_leave_suggested": false
+        "garden_leave_suggested": false,
+        "estimated_tax_cents": 1386975,
+        "net_settlement_cents": 10613025
       }
     },
     {
@@ -99,7 +105,9 @@
         "taxable_cents": 8022870,
         "linter_triggered": false,
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
-        "garden_leave_suggested": false
+        "garden_leave_suggested": false,
+        "estimated_tax_cents": 872019,
+        "net_settlement_cents": 8127981
       }
     },
     {
@@ -121,7 +129,9 @@
         "taxable_cents": 20114350,
         "linter_triggered": false,
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
-        "garden_leave_suggested": false
+        "garden_leave_suggested": false,
+        "estimated_tax_cents": 3545409,
+        "net_settlement_cents": 21454591
       }
     },
     {
@@ -143,7 +153,9 @@
         "taxable_cents": 16137220,
         "linter_triggered": false,
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
-        "garden_leave_suggested": false
+        "garden_leave_suggested": false,
+        "estimated_tax_cents": 2576261,
+        "net_settlement_cents": 19423739
       }
     },
     {
@@ -166,7 +178,9 @@
         "linter_triggered": true,
         "sanitized_facts_contains": "incurre en conducta asimétrica",
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
-        "garden_leave_suggested": false
+        "garden_leave_suggested": false,
+        "estimated_tax_cents": 1760592,
+        "net_settlement_cents": 12239408
       }
     },
     {
@@ -188,7 +202,9 @@
         "taxable_cents": 107297310,
         "linter_triggered": false,
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
-        "garden_leave_suggested": true
+        "garden_leave_suggested": true,
+        "estimated_tax_cents": 23787934,
+        "net_settlement_cents": 96212066
       }
     },
     {
@@ -216,7 +232,9 @@
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
         "garden_leave_suggested": true,
         "can_emit_cedula": false,
-        "classification": "PreventiveEarlyWarning"
+        "classification": "PreventiveEarlyWarning",
+        "estimated_tax_cents": 9420186,
+        "net_settlement_cents": 45579814
       }
     },
     {
@@ -244,7 +262,9 @@
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
         "garden_leave_suggested": true,
         "can_emit_cedula": false,
-        "classification": "PreventiveEarlyWarning"
+        "classification": "PreventiveEarlyWarning",
+        "estimated_tax_cents": 4068943,
+        "net_settlement_cents": 23931057
       }
     },
     {

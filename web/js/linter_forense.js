@@ -73,12 +73,38 @@ export const FALLBACK_FORENSIC_RULES = (typeof __BEYNORA_QUINE_BUILD__ !== "unde
   }
 ];
 
+export const FALLBACK_RED_FLAG_TERMS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? [] : [
+  {
+    id: "RF_ABSOLUTE",
+    pattern_terms: ["siempre", "nunca", "jamás", "jamas", "todo el tiempo"],
+    guidance: "Evita absolutos ('siempre/nunca'): indica cuántas veces y en qué fechas ocurrió."
+  },
+  {
+    id: "RF_DIAGNOSIS",
+    pattern_terms: ["narcisista", "tóxico", "toxico", "bipolar", "loco", "enfermo mental"],
+    guidance: "No uses etiquetas clínicas ni insultos: describe qué hizo o dijo exactamente."
+  },
+  {
+    id: "RF_LEGAL_LABEL",
+    pattern_terms: ["delito", "fraude", "robo", "extorsión", "extorsion"],
+    guidance: "Evita calificar delitos penales: narra el hecho concreto y deja la tipificación al juzgador."
+  }
+];
+
 function resolveRules(customRules) {
   if (Array.isArray(customRules) && customRules.length > 0) return customRules;
   if (typeof globalThis !== "undefined" && Array.isArray(globalThis.__BEYNORA_DATA__?.forensicRules) && globalThis.__BEYNORA_DATA__.forensicRules.length > 0) {
     return globalThis.__BEYNORA_DATA__.forensicRules;
   }
   return FALLBACK_FORENSIC_RULES;
+}
+
+function resolveRedFlagRules(customRedFlags) {
+  if (Array.isArray(customRedFlags) && customRedFlags.length > 0) return customRedFlags;
+  if (typeof globalThis !== "undefined" && Array.isArray(globalThis.__BEYNORA_DATA__?.redFlagTerms) && globalThis.__BEYNORA_DATA__.redFlagTerms.length > 0) {
+    return globalThis.__BEYNORA_DATA__.redFlagTerms;
+  }
+  return FALLBACK_RED_FLAG_TERMS;
 }
 
 const WORD_CHAR_RE = /[\p{L}\p{N}_]/u;
@@ -163,4 +189,25 @@ export function sanitizeForensicText(rawText, customRules = null) {
     rulesApplied: res.rulesApplied,
     wasModified: res.wasModified
   };
+}
+
+/**
+ * Detecta alertas blandas (absolutos, diagnósticos informales, etiquetas penales) sin alterar el relato.
+ */
+export function detectRedFlags(rawText, customRedFlags = null) {
+  const text = String(rawText || "");
+  if (!text.trim()) return [];
+  const rules = resolveRedFlagRules(customRedFlags);
+  const hits = [];
+
+  for (const rule of rules) {
+    const terms = rule.pattern_terms || rule.patternTerms || [];
+    for (const term of terms) {
+      if (replaceTermGlobalBoundary(text, term, "").replaced) {
+        hits.push({ id: rule.id, term, guidance: rule.guidance });
+        break;
+      }
+    }
+  }
+  return hits;
 }

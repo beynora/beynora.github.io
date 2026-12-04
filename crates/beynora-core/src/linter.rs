@@ -23,16 +23,43 @@ pub struct ForensicRuleOwned {
     pub statutory_basis: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RedFlagRuleOwned {
+    pub id: String,
+    pub pattern_terms: Vec<String>,
+    pub guidance: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RedFlagMatch {
+    pub id: String,
+    pub term: String,
+    pub guidance: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct ForensicRulesFile {
+    rules: Vec<ForensicRuleOwned>,
+    #[serde(default)]
+    red_flag_terms: Vec<RedFlagRuleOwned>,
+}
+
 const FORENSIC_RULES_JSON: &str = include_str!("../../../profiles/forensic_rules.json");
-static PARSED_RULES: OnceLock<Vec<ForensicRuleOwned>> = OnceLock::new();
+static PARSED_RULES_FILE: OnceLock<ForensicRulesFile> = OnceLock::new();
+
+fn rules_file() -> &'static ForensicRulesFile {
+    PARSED_RULES_FILE.get_or_init(|| {
+        serde_json::from_str(FORENSIC_RULES_JSON)
+            .expect("profiles/forensic_rules.json debe ser JSON válido")
+    })
+}
 
 pub fn forensic_rules() -> &'static [ForensicRuleOwned] {
-    PARSED_RULES
-        .get_or_init(|| {
-            serde_json::from_str(FORENSIC_RULES_JSON)
-                .expect("profiles/forensic_rules.json debe ser JSON válido")
-        })
-        .as_slice()
+    rules_file().rules.as_slice()
+}
+
+pub fn red_flag_rules() -> &'static [RedFlagRuleOwned] {
+    rules_file().red_flag_terms.as_slice()
 }
 
 pub const FORENSIC_RULES: &[ForensicRule] = &[
@@ -217,6 +244,29 @@ pub fn sanitize_facts(raw_text: &str) -> SanitizeResult {
     }
 }
 
+fn contains_term_with_word_boundary(text: &str, term: &str) -> bool {
+    let (_, found) = replace_term_global_boundary(text, term, "");
+    found
+}
+
+/// Detecta términos subjetivos, absolutos o calificaciones penales que debilitan un relato fáctico.
+pub fn detect_red_flags(raw_text: &str) -> Vec<RedFlagMatch> {
+    let mut matches = Vec::new();
+    for rule in red_flag_rules() {
+        for term in &rule.pattern_terms {
+            if contains_term_with_word_boundary(raw_text, term) {
+                matches.push(RedFlagMatch {
+                    id: rule.id.clone(),
+                    term: term.clone(),
+                    guidance: rule.guidance.clone(),
+                });
+                break;
+            }
+        }
+    }
+    matches
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -278,5 +328,15 @@ mod tests {
         let json_ids: Vec<&str> = forensic_rules().iter().map(|r| r.id.as_str()).collect();
         let static_ids: Vec<&str> = FORENSIC_RULES.iter().map(|r| r.id).collect();
         assert_eq!(json_ids, static_ids);
+    }
+
+    #[test]
+    fn test_detect_red_flags_detects_absolutes_diagnosis_and_legal_labels() {
+        let hits = detect_red_flags("El jefe siempre actúa como un narcisista y eso es delito.");
+        let ids: Vec<&str> = hits.iter().map(|h| h.id.as_str()).collect();
+        assert_eq!(ids, vec!["RF_ABSOLUTE", "RF_DIAGNOSIS", "RF_LEGAL_LABEL"]);
+
+        let clean = detect_red_flags("El 14 de octubre a las 09:00 hrs cerró acceso al sistema.");
+        assert!(clean.is_empty());
     }
 }

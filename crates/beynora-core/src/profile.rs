@@ -161,6 +161,10 @@ pub struct KitVentanilla {
     pub minuta_15m_plantilla: String,
     #[serde(default)]
     pub aviso_opsec_impresion: String,
+    #[serde(default)]
+    pub prebunks: Vec<String>,
+    #[serde(default)]
+    pub it_backup_checklist: Vec<String>,
 }
 
 fn default_tax_regime() -> String {
