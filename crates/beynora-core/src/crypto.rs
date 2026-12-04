@@ -59,14 +59,6 @@ pub fn compute_canonical_sha256(canonical_json: &str) -> String {
     hex::encode(hasher.finalize())
 }
 
-/// Helper para serializar, canonicalizar y hashear cualquier estructura de datos en un solo paso
-pub fn hash_record<T: serde::Serialize>(record: &T) -> Result<(String, String), String> {
-    let val = serde_json::to_value(record).map_err(|e| e.to_string())?;
-    let canonical = canonicalize_json(&val)?;
-    let hash = compute_canonical_sha256(&canonical);
-    Ok((canonical, hash))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,5 +1,5 @@
 /**
- * BEYNORA v0.7 — Automated Test Suite: Sistema 1 Features
+ * BEYNORA v0.8 — Automated Test Suite: Sistema 1 Features
  * Ejecutable vía: node --test tests/webapp_features.test.js
  */
 
@@ -11,7 +11,7 @@ import { sanitizeForensicText, detectRedFlags } from "../web/js/linter_forense.j
 import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
 import { t } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
-import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m } from "../web/js/print_guard.js";
+import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt } from "../web/js/print_guard.js";
 
 test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () => {
   const list = getPresetList();
@@ -32,18 +32,18 @@ test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () 
   assert.deepEqual(blank.popperianChecks, [false, false, false, false]);
 });
 
-test("QR SVG Offline GF(256): Genera matriz 33x33 (V4) y 37x37 (V5) con SVG limpio", () => {
-  const shortUri = "beynora://v1/laboral/2026-10-15/8f4e2a9b1c0d3e4f5a6b7c8d9e0f1a2b";
-  const m4 = encodeQrMatrix(shortUri);
+test("QR SVG Offline GF(256): Genera matriz V4/V5 limpia con payload texto plano auto-legible", () => {
+  const shortText = "BEYNORA v1 | 2026-10-15 | laboral | SHA256:8f4e2a9b1c0d3e4f5a6b7c8d9e0f1a2b";
+  const m4 = encodeQrMatrix(shortText);
   assert.equal(m4.length, 33);
   assert.equal(m4[25][8], true);
 
-  const longUri = "beynora://v1/corporate_labor/2026-10-15/8f4e2a9b1c0d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d";
-  const m5 = encodeQrMatrix(longUri);
+  const longText = "BEYNORA v1 | corporate_labor | 2026-10-15 | SHA256:8f4e2a9b1c0d3e4f5a6b7c8d9e0f1a2b";
+  const m5 = encodeQrMatrix(longText);
   assert.equal(m5.length, 37);
   assert.equal(m5[29][8], true);
 
-  const svg = renderQrSvg(shortUri);
+  const svg = renderQrSvg(shortText);
   assert.ok(svg.startsWith("<svg "));
   assert.ok(svg.includes('<path d="M'));
   assert.ok(!svg.includes("http://") && !svg.includes("https://"));
@@ -79,12 +79,20 @@ test("i18n SSOT ES y PrintGuard (WebView, Capacidad 1 Hoja, Minuta 15m)", () => 
 
   const capShort = estimateSheetCapacity({ hechos: "Incidente breve", markersCount: 1, isLabor: true });
   const capLong = estimateSheetCapacity({ hechos: "A".repeat(950), markersCount: 2, isLabor: true });
+  const capNewlines = estimateSheetCapacity({ hechos: "Hecho.\n".repeat(12), markersCount: 1, isLabor: true });
   assert.equal(capShort.shouldCompact, false);
   assert.equal(capLong.shouldCompact, true);
+  assert.equal(capNewlines.shouldCompact, true);
 
   const minuta = buildMinuta15m({
     state: { fecha: "2026-10-15", promovente: "Ana Ruiz", entidad: "Empresa X", digestSha256: "abcdef1234567890" },
     profile: { kit_ventanilla: { minuta_15m_plantilla: "No he renunciado." } }
   });
   assert.ok(minuta.includes("Ana Ruiz") && minuta.includes("No he renunciado."));
+
+  const actaIt = buildActaIt({
+    state: { fecha: "2026-10-15", promovente: "Ana Ruiz", entidad: "Empresa X", digestSha256: "abcdef1234567890" },
+    profile: {}
+  });
+  assert.ok(actaIt.includes("Ana Ruiz") && actaIt.includes("Empresa X") && actaIt.includes("Laptop"));
 });

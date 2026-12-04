@@ -14,7 +14,7 @@ function closeAnyOpenDialogs() {
   });
 }
 
-export function setStealthOverlay(active) {
+function setStealthOverlay(active) {
   isOverlayActive = Boolean(active);
   if (typeof document === "undefined") return;
   const overlay = document.getElementById("stealthTerminalOverlay");
@@ -28,12 +28,8 @@ export function setStealthOverlay(active) {
   }
 }
 
-export function toggleStealthOverlay() {
+function toggleStealthOverlay() {
   setStealthOverlay(!isOverlayActive);
-}
-
-export function isStealthActive() {
-  return isOverlayActive;
 }
 
 export function bindStealthAndPanic({ onPanicPurge }) {

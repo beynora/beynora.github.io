@@ -134,3 +134,39 @@ export async function canonicalizeAndHash(obj) {
   const canonical = canonicalizeJson(obj);
   return await computeSha256(canonical);
 }
+
+const MAX_LOCAL_FILE_BYTES = 25 * 1024 * 1024;
+
+export async function computeFileSha256(file) {
+  if (!file || typeof file.arrayBuffer !== "function") {
+    throw new TypeError("Se esperaba un archivo válido con arrayBuffer().");
+  }
+  const size = Number(file.size || 0);
+  if (size > MAX_LOCAL_FILE_BYTES) {
+    throw new RangeError("El archivo supera el límite de 25 MB para sellado local en RAM.");
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (typeof globalThis !== "undefined" && globalThis.crypto && globalThis.crypto.subtle) {
+    try {
+      const hashBuffer = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    } catch {
+      return sha256Pure(bytes);
+    }
+  }
+  return sha256Pure(bytes);
+}
+
+export function verifySealHash(docSha, candidate) {
+  const docHex = String(docSha || "").trim().toLowerCase();
+  const raw = String(candidate || "").trim();
+  const qrMatch = raw.match(/SHA256\s*:\s*([0-9a-f]+)/i);
+  const candHex = (qrMatch ? qrMatch[1] : raw).replace(/\s+/g, "").toLowerCase();
+  const validFormat = /^[0-9a-f]{12,64}$/.test(candHex) && /^[0-9a-f]{64}$/.test(docHex);
+  return {
+    valid: validFormat && docHex.startsWith(candHex),
+    normalizedCandidate: candHex
+  };
+}

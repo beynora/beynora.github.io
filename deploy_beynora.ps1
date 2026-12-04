@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
-    Pipeline soberano pre-flight y despliegue para Beynora v0.7 (Sistema 1 Puro).
-    Construye Vite + Quine Rust, audita presupuesto (<=65 KB, <=350 DOM, Cero-Red/CSP),
+    Pipeline soberano pre-flight y despliegue para Beynora v0.8 (Sistema 1 Puro).
+    Construye Vite + Quine Rust, audita presupuesto (<=80 KB, <=350 DOM, Cero-Red/CSP),
     ejecuta pruebas Rust + Paridad + E2E Edge Headless y publica en GitHub Pages.
 .PARAMETER DryRun
     Ejecuta todas las compuertas sin desplegar en la nube.
@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 Push-Location $PSScriptRoot
 try {
 
-Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v0.7 (lang=$Lang)" -ForegroundColor Cyan
+Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v0.8 (lang=$Lang)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 Write-Host "`n[Paso 1/6] Compilando WebApp modular con Vite..." -ForegroundColor Yellow
@@ -24,7 +24,7 @@ npm run build
 if ($LASTEXITCODE -ne 0) { throw "Fallo en npm run build." }
 Write-Host "✅ Bundle dist_webapp generado." -ForegroundColor Green
 
-Write-Host "`n[Paso 2/6] Compilando Quine HTML Monolítico (<=65 KB, 0 fetch, 0 data:text/css)..." -ForegroundColor Yellow
+Write-Host "`n[Paso 2/6] Compilando Quine HTML Monolítico (<=80 KB, <21 KB gzip, 0 fetch)..." -ForegroundColor Yellow
 cargo run --package beynora-core -j 1 -- --build-quine --lang $Lang
 if ($LASTEXITCODE -ne 0) { throw "Fallo al compilar el Quine HTML." }
 

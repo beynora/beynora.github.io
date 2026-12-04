@@ -1,7 +1,7 @@
 {
   "id": "corporate_labor",
-  "schema_version": "0.7.0",
-  "title": "Laboral (SOX / LFT)",
+  "schema_version": "0.8.0",
+  "title": "Laboral (LFT / NOM-035 / Sub-compuertas)",
   "jurisdiction_code": "MX-FED",
   "tax_regime": "MX_LISR_93",
   "uma_year": 2026,
@@ -27,6 +27,29 @@
     "rehire_clause_text": "Eligible for Rehire / Sin Estigma",
     "garden_leave_enabled": true
   },
+  "sub_gates": [
+    {
+      "id": "corporate_sox",
+      "label": "Corporativo SOX",
+      "primary_statute": "SOX 301/806, LFT Art. 51 y Gobierno Corporativo",
+      "cc_authority": "Comité de Auditoría y Aseguradora de Responsabilidad D&O",
+      "clause_text": "Resguardo fiduciario con copia a Comité de Auditoría y notificación preventiva de exposición a póliza D&O bajo reglas anti-represalia."
+    },
+    {
+      "id": "pyme_stps",
+      "label": "PyME / STPS",
+      "primary_statute": "LFT Art. 51, NOM-035-STPS-2018 (multas 250-5000 UMAs) y CFCRL",
+      "cc_authority": "Inspección Federal del Trabajo (STPS) y Centro Federal de Conciliación (CFCRL)",
+      "clause_text": "Exhorto de cumplimiento NOM-035-STPS-2018 y LFT Art. 51 ante riesgo de inspección laboral y conciliación prejudicial obligatoria en CFCRL."
+    },
+    {
+      "id": "public_oic",
+      "label": "Gobierno / OIC",
+      "primary_statute": "LGRA, LFTSE / LFT Art. 51, CONAPRED y Art. 1° Constitucional",
+      "cc_authority": "Órgano Interno de Control (OIC), Auditoría Superior y CONAPRED",
+      "clause_text": "Notificación preventiva de presunta falta administrativa conforme a la LGRA ante OIC/ASF y protección constitucional de no represalia."
+    }
+  ],
   "popperian_questions": [
     "¿Aplicaría igual a un par en tu puesto?",
     "¿Son hechos más allá de opinión?",
@@ -38,6 +61,7 @@
     "ruta_b_sepomex": "Si niegan sellar: envía hoy por Correo Certificado (Sepomex).",
     "anti_emboscada_regla": "Si piden renuncia en corto: NO firmes. Responderé por escrito en 24h.",
     "minuta_15m_plantilla": "Hoy solicitaron mi renuncia; consto que NO renuncié y sigo disponible.",
+    "acta_it_plantilla": "Entrego equipo propiedad de la empresa en buen estado para deslinde de adeudo IT: Laptop Marca/Serie [________], Teléfono/SIM [________], Credencial [________].",
     "aviso_opsec_impresion": "PC ajena: no abras cuentas; usa USB y borra descargas/papelera.",
     "prebunks": [
       "No firmes renuncia en caliente",

@@ -141,6 +141,16 @@ pub struct GoldenBridgeConfig {
     pub garden_leave_enabled: bool,     // Cláusula de dispensa con goce de sueldo íntegro
 }
 
+/// Sub-compuerta fiduciaria declarativa por tipo de institución (SOX / PyME STPS / Gobierno OIC)
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SubGateConfig {
+    pub id: String,
+    pub label: String,
+    pub primary_statute: String,
+    pub cc_authority: String,
+    pub clause_text: String,
+}
+
 /// Contenido jurídico colapsable para el Legal Drawer (<details>)
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct LegalDrawerContent {
@@ -159,6 +169,8 @@ pub struct KitVentanilla {
     pub anti_emboscada_regla: String,
     #[serde(default)]
     pub minuta_15m_plantilla: String,
+    #[serde(default)]
+    pub acta_it_plantilla: String,
     #[serde(default)]
     pub aviso_opsec_impresion: String,
     #[serde(default)]
@@ -194,6 +206,8 @@ pub struct Profile {
     pub legal_drawer: LegalDrawerContent,
     #[serde(default)]
     pub popperian_questions: Vec<String>,
+    #[serde(default)]
+    pub sub_gates: Vec<SubGateConfig>,
     #[serde(default)]
     pub kit_ventanilla: Option<KitVentanilla>,
 }

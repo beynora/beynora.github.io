@@ -1,9 +1,9 @@
-// web/js/app.js — Orquestador delgado Beynora v0.7 (Sistema 1 Puro · Apple HIG · C = 0 bits)
+// web/js/app.js — Orquestador delgado Beynora v0.8 (Sistema 1 Puro · Apple HIG · C = 0 bits)
 
 import { calculateFiduciaryTax, DEFAULT_UMA_DAILY_CENTS } from "./tax_calculator.js";
 import { sanitizeForensicText, detectRedFlags } from "./linter_forense.js";
-import { evaluateDag } from "./dag_engine.js";
-import { canonicalizeAndHash, buildReceiptPayload } from "./crypto_ots.js";
+import { evaluateDag, DagNode } from "./dag_engine.js";
+import { canonicalizeAndHash, buildReceiptPayload, computeFileSha256, verifySealHash } from "./crypto_ots.js";
 import { getPresetList, getPresetById } from "./presets.js";
 import { initLanguageMeta, applyDomTranslations, t } from "./i18n.js";
 import { renderNotarialSheet, renderSheetSeal, formatMxnFromCents } from "./sheet_renderer.js";
@@ -12,9 +12,11 @@ import { recordAnonymousOutcome, downloadAnonymousTelemetryJson, purgeAllLocalDa
 import {
   isInAppBrowser,
   estimateSheetCapacity,
+  measureSheetOverflow,
   applySheetCapacityUi,
   bindPrePrintModal,
   buildMinuta15m,
+  buildActaIt,
   copyTextToClipboard
 } from "./print_guard.js";
 
@@ -33,6 +35,11 @@ const DEV_FALLBACK_PROFILES = IS_QUINE_BUILD ? {} : {
       { id: "LIPT-07", marker: "LIPT_07", prompt: "¿Se instruye a colegas evitar comunicarse contigo?", legal_marker: "LIPT-07: Aislamiento Relacional" }
     ],
     golden_bridge: { uma_daily_cents: DEFAULT_UMA_DAILY_CENTS, rehire_clause_text: "Eligible for Rehire / Carta de Referencia Ejecutiva Sin Estigma" },
+    sub_gates: [
+      { id: "corporate_sox", label: "Corporativo SOX", primary_statute: "SOX 301/806, LFT Art. 51", cc_authority: "Comité de Auditoría y Aseguradora de Responsabilidad D&O", clause_text: "Resguardo fiduciario con notificación preventiva a póliza D&O." },
+      { id: "pyme_stps", label: "PyME / STPS", primary_statute: "LFT Art. 51, NOM-035-STPS-2018 (multas 250-5000 UMAs) y CFCRL", cc_authority: "Inspección Federal del Trabajo (STPS) y CFCRL", clause_text: "Exhorto de cumplimiento NOM-035 y conciliación ante CFCRL." },
+      { id: "public_oic", label: "Gobierno / OIC", primary_statute: "LGRA, LFTSE y Art. 1° Constitucional", cc_authority: "Órgano Interno de Control (OIC), ASF y CONAPRED", clause_text: "Notificación preventiva LGRA ante OIC." }
+    ],
     popperian_questions: [
       "¿Se aplicaría esta medida a cualquier otro colaborador en igual puesto?",
       "¿Existen hechos verificables más allá de una diferencia ordinaria?",
@@ -75,21 +82,28 @@ const DEV_FALLBACK_PROFILES = IS_QUINE_BUILD ? {} : {
 
 const $ = (id) => document.getElementById(id);
 
+let renderSeq = 0;
+
 const state = {
   ambito: "laboral",
+  subGate: "corporate_sox",
   lang: "es",
   presetId: "G-01",
   promovente: "",
   entidad: "",
   rfc: "",
+  domicilio: "",
   fecha: "",
   canal: "",
   hechosOriginales: "",
   hechosSanitizados: "",
   liptMarkers: [],
+  liptOtherEnabled: false,
+  liptOtherText: "",
   leymannWeekly: false,
   leymannSixMonths: false,
   popperianChecks: [true, true, true, true],
+  goldenBridgeAccepted: true,
   antiguedad: 3,
   salarioMensual: 30000,
   finiquitoPropuesto: 180000,
@@ -195,19 +209,24 @@ function loadPreset(id) {
   const p = getPresetById(id);
   state.presetId = p.id;
   state.ambito = p.ambito;
+  state.subGate = p.subGate || "corporate_sox";
   state.promovente = p.promovente;
   state.entidad = p.entidad;
   state.rfc = p.rfc;
+  state.domicilio = p.domicilio || "";
   state.fecha = p.fecha;
   state.canal = p.canal;
   state.hechosOriginales = p.hechos;
   state.liptMarkers = [...(p.liptMarkers || [])];
+  state.liptOtherEnabled = false;
+  state.liptOtherText = "";
   state.leymannWeekly = Boolean(p.leymannWeekly);
   state.leymannSixMonths = Boolean(p.leymannSixMonths);
   const qLen = activeProfile()?.popperian_questions?.length || 4;
   const fallbackChecks = Array(qLen).fill(true);
   state.popperianChecks = [...(p.popperianChecks || fallbackChecks)].slice(0, qLen);
   while (state.popperianChecks.length < qLen) state.popperianChecks.push(true);
+  state.goldenBridgeAccepted = true;
   state.antiguedad = p.antiguedad;
   state.salarioMensual = p.salarioMensual;
   state.finiquitoPropuesto = p.finiquitoPropuesto;
@@ -223,18 +242,24 @@ function syncInputsFromState() {
   const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };
   const setChk = (id, v) => { const el = $(id); if (el) { el.checked = v; el.closest(".touch-check-card")?.classList.toggle("checked", v); } };
   [["inputPromovente", state.promovente], ["inputEntidad", state.entidad], ["inputRfc", state.rfc],
-   ["inputFecha", state.fecha], ["inputCanal", state.canal], ["inputHechos", state.hechosOriginales],
+   ["inputDomicilio", state.domicilio], ["inputFecha", state.fecha], ["inputCanal", state.canal],
+   ["inputHechos", state.hechosOriginales], ["inputLiptOther", state.liptOtherText],
    ["inputAntiguedad", state.antiguedad], ["inputSalario", state.salarioMensual],
    ["inputFiniquito", state.finiquitoPropuesto], ["inputUma", state.umaDiariaPesos]]
     .forEach(([id, v]) => setVal(id, v));
+  $("inputLiptOther")?.classList.toggle("hidden", !state.liptOtherEnabled);
+  setChk("chkLiptOther", state.liptOtherEnabled);
   setChk("chkLeymannWeekly", state.leymannWeekly);
   setChk("chkLeymannSixMonths", state.leymannSixMonths);
+  setChk("chkGoldenBridge", state.goldenBridgeAccepted);
 }
 
 function updateScopeUi() {
   const isLabor = state.ambito === "laboral";
   $("btnScopeLaboral")?.classList.toggle("active", isLabor);
   $("btnScopeEscolar")?.classList.toggle("active", !isLabor);
+  $("laboralSubGate")?.classList.toggle("hidden", !isLabor);
+  document.querySelectorAll(".subgate-btn").forEach((b) => b.classList.toggle("active", b.dataset.subgate === state.subGate));
   $("laboralBridgeSection")?.classList.toggle("hidden", !isLabor);
   $("escolarBridgeSection")?.classList.toggle("hidden", isLabor);
 
@@ -246,13 +271,34 @@ function updateScopeUi() {
   renderProfileControls();
 }
 
+function updateVerifySealStatus() {
+  const input = $("inputVerifyHash")?.value || "";
+  const out = $("verifySealResult");
+  if (!out) return;
+  if (!input.trim()) {
+    out.textContent = "";
+    return;
+  }
+  const res = verifySealHash(state.digestSha256, input);
+  out.textContent = res.valid ? t("verifySealMatch") : t("verifySealMismatch");
+}
+
 function bindEvents() {
   [["btnScopeLaboral", "laboral"], ["btnScopeEscolar", "escolar"]].forEach(([id, scope]) =>
     $(id)?.addEventListener("click", () => { state.ambito = scope; state.liptMarkers = []; updateScopeUi(); recalculateAll(); })
   );
 
+  document.querySelectorAll(".subgate-btn").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      state.subGate = btn.dataset.subgate || "corporate_sox";
+      document.querySelectorAll(".subgate-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      recalculateAll();
+    })
+  );
+
   [["inputPromovente", "promovente"], ["inputEntidad", "entidad"], ["inputRfc", "rfc"],
-   ["inputFecha", "fecha"], ["inputCanal", "canal"], ["inputHechos", "hechosOriginales"]]
+   ["inputDomicilio", "domicilio"], ["inputFecha", "fecha"], ["inputCanal", "canal"],
+   ["inputHechos", "hechosOriginales"], ["inputLiptOther", "liptOtherText"]]
     .forEach(([id, key]) => $(id)?.addEventListener("input", (e) => { state[key] = e.target.value; recalculateAll(); }));
 
   [["inputAntiguedad", "antiguedad", 0], ["inputSalario", "salarioMensual", 0],
@@ -263,13 +309,40 @@ function bindEvents() {
       recalculateAll();
     }));
 
-  [["chkLeymannWeekly", "leymannWeekly"], ["chkLeymannSixMonths", "leymannSixMonths"]].forEach(([id, key]) =>
+  [["chkLeymannWeekly", "leymannWeekly"], ["chkLeymannSixMonths", "leymannSixMonths"], ["chkGoldenBridge", "goldenBridgeAccepted"]].forEach(([id, key]) =>
     $(id)?.addEventListener("change", (e) => {
       state[key] = e.target.checked;
       e.target.closest(".touch-check-card")?.classList.toggle("checked", e.target.checked);
       recalculateAll();
     })
   );
+
+  $("chkLiptOther")?.addEventListener("change", (e) => {
+    state.liptOtherEnabled = e.target.checked;
+    e.target.closest(".touch-check-card")?.classList.toggle("checked", e.target.checked);
+    $("inputLiptOther")?.classList.toggle("hidden", !state.liptOtherEnabled);
+    recalculateAll();
+  });
+
+  $("inputEvidenceFile")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    const status = $("evidenceFileHashStatus");
+    if (!file) return;
+    try {
+      const hex = await computeFileSha256(file);
+      const tag = `[SHA-256 archivo: ${hex.slice(0, 16)}]`;
+      state.canal = state.canal?.trim() ? `${state.canal.replace(/\s*\[SHA-256 archivo:[^\]]*\]/g, "").trim()} ${tag}` : tag;
+      if ($("inputCanal")) $("inputCanal").value = state.canal;
+      if (status) status.textContent = t("fileHashAttached");
+      recalculateAll();
+    } catch (err) {
+      if (status) status.textContent = `⚠️ ${err.message}`;
+    } finally {
+      e.target.value = "";
+    }
+  });
+
+  $("inputVerifyHash")?.addEventListener("input", updateVerifySealStatus);
 
   $("btnSignAndPrint")?.addEventListener("click", () => {
     if (!state.esValido) return;
@@ -285,12 +358,13 @@ function bindEvents() {
     onConfirmPrint: () => window.print()
   });
 
-  $("btnCopyMinuta")?.addEventListener("click", async () => {
-    const txt = buildMinuta15m({ state, profile: activeProfile() });
-    const ok = await copyTextToClipboard(txt);
-    const status = $("minutaCopyStatus");
-    if (status) status.textContent = ok ? t("minutaCopied") : t("minutaCopyError");
-  });
+  [["btnCopyMinuta", buildMinuta15m, "minutaCopied"], ["btnCopyActaIt", buildActaIt, "actaItCopied"]].forEach(([btnId, builder, okKey]) =>
+    $(btnId)?.addEventListener("click", async () => {
+      const ok = await copyTextToClipboard(builder({ state, profile: activeProfile() }));
+      const status = $("minutaCopyStatus");
+      if (status) status.textContent = ok ? t(okKey) : t("minutaCopyError");
+    })
+  );
 
   const setPane = (pane) => {
     document.body.setAttribute("data-mobile-pane", pane);
@@ -319,10 +393,11 @@ function bindEvents() {
     modal?.close?.();
   });
 
-  window.addEventListener("pagehide", () => executePanicPurge());
+  window.addEventListener("pagehide", clearVolatileState);
 }
 
 async function recalculateAll() {
+  const mySeq = ++renderSeq;
   const prof = activeProfile();
   const linterRes = sanitizeForensicText(state.hechosOriginales);
   state.hechosSanitizados = linterRes.sanitized;
@@ -340,17 +415,18 @@ async function recalculateAll() {
     rfBox.innerHTML = redFlags.map((r) => `⚠️ <b>"${r.term}"</b>: ${r.guidance}`).join("<br>");
   }
 
+  const allMarkers = [...state.liptMarkers];
+  if (state.liptOtherEnabled && state.liptOtherText?.trim()) {
+    allMarkers.push(`LIPT_OTHER:${state.liptOtherText.trim()}`);
+  }
+
   const capacity = estimateSheetCapacity({
     hechos: state.hechosSanitizados,
-    markersCount: state.liptMarkers.length,
+    markersCount: allMarkers.length,
     isLabor: state.ambito === "laboral"
   });
-  applySheetCapacityUi({
-    capacity,
-    sheetEl: $("cedulaDocument"),
-    barEl: $("sheetCapacityBar"),
-    labelEl: $("sheetCapacityLabel")
-  });
+  const sheetEl = $("cedulaDocument");
+  if (sheetEl) sheetEl.classList.toggle("sheet-compact", Boolean(capacity.shouldCompact));
 
   let tax = null;
   if (state.ambito === "laboral" && prof.tax_regime === "MX_LISR_93") {
@@ -380,13 +456,23 @@ async function recalculateAll() {
     evidenceChannel: state.canal,
     hasCertainDate: Boolean(state.fecha && state.fecha.trim().length >= 8),
     factDescription: state.hechosSanitizados,
-    selectedMarkers: state.liptMarkers,
+    selectedMarkers: allMarkers,
     leymannWeeklyFreq: state.leymannWeekly,
     leymannSixMonths: state.leymannSixMonths,
     popperianPassed: state.popperianChecks.every(Boolean),
     fiduciaryGateActive: true,
-    goldenBridgeAccepted: true
+    goldenBridgeAccepted: state.goldenBridgeAccepted
   });
+
+  const stepMap = {
+    [DagNode.Node0ObservableFact]: 1,
+    [DagNode.Node1Lipt5dMarkers]: 2,
+    [DagNode.Node2PopperianFilter]: 3,
+    [DagNode.Node3FiduciaryGate]: 4,
+    [DagNode.Node4GoldenBridge]: 4,
+    [DagNode.Node5PrintedCedula]: 5
+  };
+  if ($("dagProgress")) $("dagProgress").textContent = `Paso ${stepMap[dagEval.currentUnlockedNode] || 1}/5`;
 
   state.esValido = dagEval.canEmitCedula;
   const btnSign = $("btnSignAndPrint");
@@ -400,6 +486,21 @@ async function recalculateAll() {
 
   renderNotarialSheet({ state, profile: prof, dagEval, tax });
 
+  let isRealOverflow = measureSheetOverflow(sheetEl);
+  if (isRealOverflow && sheetEl && !sheetEl.classList.contains("sheet-compact")) {
+    sheetEl.classList.add("sheet-compact");
+    isRealOverflow = measureSheetOverflow(sheetEl);
+  }
+  applySheetCapacityUi({
+    capacity,
+    isRealOverflow,
+    sheetEl,
+    barEl: $("sheetCapacityBar"),
+    labelEl: $("sheetCapacityLabel"),
+    warnEl: $("prePrintOverflowWarn"),
+    confirmBtnEl: $("btnConfirmPrint")
+  });
+
   const payload = buildReceiptPayload({
     scope: state.ambito,
     date: state.fecha,
@@ -408,26 +509,36 @@ async function recalculateAll() {
     evidenceChannel: state.canal,
     factsDigest: state.hechosSanitizados,
     classification: dagEval.classification,
-    liptMarkers: state.liptMarkers,
+    liptMarkers: allMarkers,
     tenureYears: state.antiguedad,
     settlementProposedCents: tax ? tax.totalSettlementCents : 0,
     exemptCents: tax ? tax.exemptAmountCents : 0
   });
   const digest = await canonicalizeAndHash(payload);
+  if (mySeq !== renderSeq) return;
   state.digestSha256 = digest;
   renderSheetSeal({ digestSha256: digest, scope: state.ambito, fecha: state.fecha });
+  updateVerifySealStatus();
+}
+
+function clearVolatileState() {
+  renderSeq++;
+  Object.assign(state, {
+    promovente: "", entidad: "", rfc: "", domicilio: "", fecha: "", canal: "",
+    hechosOriginales: "", hechosSanitizados: "", liptMarkers: [],
+    liptOtherEnabled: false, liptOtherText: "",
+    leymannWeekly: false, leymannSixMonths: false, popperianChecks: [false, false, false, false],
+    goldenBridgeAccepted: true, antiguedad: 0, salarioMensual: 0, finiquitoPropuesto: 0,
+    digestSha256: "0".repeat(64), esValido: false
+  });
+  if ($("evidenceFileHashStatus")) $("evidenceFileHashStatus").textContent = "";
+  if ($("inputVerifyHash")) $("inputVerifyHash").value = "";
+  syncInputsFromState();
+  updateScopeUi();
+  recalculateAll();
 }
 
 function executePanicPurge() {
   purgeAllLocalData();
-  Object.assign(state, {
-    promovente: "", entidad: "", rfc: "", fecha: "", canal: "",
-    hechosOriginales: "", hechosSanitizados: "", liptMarkers: [],
-    leymannWeekly: false, leymannSixMonths: false, popperianChecks: [false, false, false, false],
-    antiguedad: 0, salarioMensual: 0, finiquitoPropuesto: 0,
-    digestSha256: "0".repeat(64), esValido: false
-  });
-  syncInputsFromState();
-  updateScopeUi();
-  recalculateAll();
+  clearVolatileState();
 }

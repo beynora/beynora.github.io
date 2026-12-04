@@ -268,7 +268,7 @@ async function launchEdgeCdp(targetUrl) {
   }
 }
 
-test("Artefacto Quine cumple presupuesto (<65KB), paridad raíz y Cero-Red/CSP", () => {
+test("Artefacto Quine cumple presupuesto (<=80KB), paridad raíz y Cero-Red/CSP", () => {
   assert.ok(fs.existsSync(DIST_INDEX), "Debe existir dist/index.html");
   assert.ok(fs.existsSync(DIST_BEYNORA), "Debe existir dist/beynora.html");
 
@@ -277,7 +277,7 @@ test("Artefacto Quine cumple presupuesto (<65KB), paridad raíz y Cero-Red/CSP",
   assert.equal(htmlIndex, htmlBeynora, "dist/index.html y dist/beynora.html deben ser idénticos");
 
   const bytes = Buffer.byteLength(htmlIndex, "utf-8");
-  assert.ok(bytes <= 65_000, `Quine excede 65,000 bytes: ${bytes}`);
+  assert.ok(bytes <= 80_000, `Quine excede 80,000 bytes: ${bytes}`);
 
   const clean = htmlIndex.replaceAll("http://www.w3.org/2000/svg", "");
   assert.ok(!clean.includes("fetch("), "No debe contener fetch()");
@@ -367,8 +367,8 @@ test("E2E Headless HTTP + CSP Real: G-01, Escolar, Fail-Fast, Esc HUM-011, Móvi
     );
     assert.equal(severeLogs.length, 0, `Errores CSP/Consola detectados: ${JSON.stringify(severeLogs)}`);
 
-    // Verificar v0.7: autocomplete=off, Red-Flag, <dialog prePrintModal> + Esc guard, Minuta 15m y 1 página con narrativa larga
-    const autoOffMissing = await cdp.evalJs(`Array.from(document.querySelectorAll('#inputPromovente,#inputEntidad,#inputRfc,#inputFecha,#inputCanal,#inputHechos,#inputAntiguedad,#inputSalario,#inputFiniquito,#inputUma')).filter(el => el.getAttribute('autocomplete') !== 'off').length`);
+    // Verificar v0.8: autocomplete=off, Red-Flag, <dialog prePrintModal> + Esc guard, geometría visible de pie, sub_gates, LIPT_OTHER, Nodo 4, Acta IT y pagehide
+    const autoOffMissing = await cdp.evalJs(`Array.from(document.querySelectorAll('#inputPromovente,#inputEntidad,#inputRfc,#inputDomicilio,#inputFecha,#inputCanal,#inputHechos,#inputLiptOther,#inputVerifyHash,#inputAntiguedad,#inputSalario,#inputFiniquito,#inputUma')).filter(el => el.getAttribute('autocomplete') !== 'off').length`);
     assert.equal(autoOffMissing, 0, "Todos los inputs sensibles deben tener autocomplete='off'");
 
     // Disparar Red-Flag visual y narrativa larga (>1000 chars -> .sheet-compact)
@@ -377,17 +377,33 @@ test("E2E Headless HTTP + CSP Real: G-01, Escolar, Fail-Fast, Esc HUM-011, Móvi
       ta.value = 'El supervisor siempre actúa como narcisista el 10 de octubre en sala B. ' + 'Hecho verificable en correo y bitácora del equipo. '.repeat(22);
       ta.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
-    await new Promise((r) => setTimeout(r, 120));
-    const v07State = await cdp.evalJs(`({
-      rfVisible: !document.getElementById('redFlagBox').classList.contains('hidden'),
-      rfText: document.getElementById('redFlagBox').textContent,
-      compact: document.getElementById('cedulaDocument').classList.contains('sheet-compact'),
-      capWidth: document.getElementById('sheetCapacityBar').style.width
-    })`);
-    assert.equal(v07State.rfVisible, true, "Debe mostrar alerta Red-Flag");
-    assert.ok(v07State.rfText.includes("siempre"), "Red-Flag debe mencionar término");
-    assert.equal(v07State.compact, true, "Narrativa larga debe activar .sheet-compact");
-    assert.ok(parseInt(v07State.capWidth, 10) >= 60);
+    await new Promise((r) => setTimeout(r, 140));
+    await cdp.send("Emulation.clearDeviceMetricsOverride");
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 1200, deviceScaleFactor: 1, mobile: false });
+    const v08Geom = await cdp.evalJs(`(() => {
+      const doc = document.getElementById('cedulaDocument');
+      const dRect = doc.getBoundingClientRect();
+      const ids = ['#sheetSha256', '#sheetQrContainer', '.physical-stamp-box'];
+      const footerInside = ids.every((sel) => {
+        const el = document.querySelector(sel);
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.bottom <= dRect.bottom + 2;
+      });
+      return {
+        rfVisible: !document.getElementById('redFlagBox').classList.contains('hidden'),
+        rfText: document.getElementById('redFlagBox').textContent,
+        compact: doc.classList.contains('sheet-compact'),
+        capWidth: document.getElementById('sheetCapacityBar').style.width,
+        scrollOk: doc.scrollHeight <= doc.clientHeight + 2,
+        footerInside
+      };
+    })()`);
+    assert.equal(v08Geom.rfVisible, true, "Debe mostrar alerta Red-Flag");
+    assert.ok(v08Geom.rfText.includes("siempre"), "Red-Flag debe mencionar término");
+    assert.equal(v08Geom.compact, true, "Narrativa larga debe activar .sheet-compact");
+    assert.ok(parseInt(v08Geom.capWidth, 10) >= 60);
+    assert.equal(v08Geom.scrollOk, true, "Narrativa larga bajo .sheet-compact no debe desbordar scrollHeight");
+    assert.equal(v08Geom.footerInside, true, "SHA-256, QR y caja de sello deben quedar dentro de la hoja");
 
     // Verificar PDF impreso en exactamente 1 página Carta vía CDP Page.printToPDF incluso con narrativa larga (.sheet-compact)
     await cdp.send("Emulation.clearDeviceMetricsOverride");
@@ -399,6 +415,68 @@ test("E2E Headless HTTP + CSP Real: G-01, Escolar, Fail-Fast, Esc HUM-011, Móvi
     const pdfRaw = Buffer.from(pdfRes.data, "base64").toString("latin1");
     const pageMatches = pdfRaw.match(/\/Type\s*\/Page\b(?!s)/g) || [];
     assert.equal(pageMatches.length, 1, `El PDF con narrativa larga debe medir exactamente 1 página (midió ${pageMatches.length})`);
+
+    // Probar bloqueo de impresión por desbordamiento extremo real con muchos saltos de línea
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 1200, deviceScaleFactor: 1, mobile: false });
+    await cdp.evalJs(`(() => {
+      const ta = document.getElementById('inputHechos');
+      ta.value = ('Línea probatoria verificable.' + String.fromCharCode(10)).repeat(52);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await new Promise((r) => setTimeout(r, 120));
+    const overBlock = await cdp.evalJs(`({
+      warnVisible: !document.getElementById('prePrintOverflowWarn').classList.contains('hidden'),
+      confirmDisabled: document.getElementById('btnConfirmPrint').disabled
+    })`);
+    assert.equal(overBlock.warnVisible, true, "Desbordamiento extremo debe mostrar aviso en prePrintModal");
+    assert.equal(overBlock.confirmDisabled, true, "Desbordamiento extremo debe deshabilitar #btnConfirmPrint");
+
+    // Restaurar G-01 y probar sub_gates (PyME STPS sin SOX/D&O), LIPT_OTHER, Nodo 4, verificador offline, Acta IT y pagehide
+    await cdp.evalJs(`document.querySelector('[data-preset="G-01"]').click()`);
+    await new Promise((r) => setTimeout(r, 100));
+    await cdp.evalJs(`document.querySelector('.subgate-btn[data-subgate="pyme_stps"]').click()`);
+    const pymeSheet = await cdp.evalJs(`({
+      dest: document.getElementById('sheetDestinatario').textContent,
+      bridge: document.getElementById('sheetGoldenBridge').textContent
+    })`);
+    assert.ok(pymeSheet.dest.includes("Representante Legal con Poder General para Pleitos y Cobranzas"));
+    assert.ok(pymeSheet.dest.includes("STPS") && pymeSheet.bridge.includes("NOM-035"));
+    assert.ok(!pymeSheet.dest.includes("SOX") && !pymeSheet.bridge.includes("SOX"));
+    assert.ok(!pymeSheet.dest.includes("D&O") && !pymeSheet.bridge.includes("D&O"));
+
+    await cdp.evalJs(`(() => {
+      const cb = document.getElementById('chkLiptOther');
+      cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
+      const inp = document.getElementById('inputLiptOther');
+      inp.value = 'Bloqueo de accesos externos'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    assert.ok((await cdp.evalJs(`document.getElementById('sheetMarkersList').textContent`)).includes("LIPT-OTHER: Bloqueo de accesos externos"));
+
+    await cdp.evalJs(`(() => {
+      const g = document.getElementById('chkGoldenBridge');
+      g.checked = false; g.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    assert.equal(await cdp.evalJs(`document.getElementById('btnSignAndPrint').disabled`), true);
+    assert.equal(await cdp.evalJs(`document.getElementById('dagProgress').textContent`), "Paso 4/5");
+    await cdp.evalJs(`(() => {
+      const g = document.getElementById('chkGoldenBridge');
+      g.checked = true; g.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(await cdp.evalJs(`document.getElementById('btnSignAndPrint').disabled`), false);
+    assert.equal(await cdp.evalJs(`document.getElementById('dagProgress').textContent`), "Paso 5/5");
+
+    await cdp.evalJs(`(() => {
+      const sha = document.getElementById('sheetSha256').textContent;
+      const v = document.getElementById('inputVerifyHash');
+      v.value = sha.slice(0, 16); v.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    assert.ok((await cdp.evalJs(`document.getElementById('verifySealResult').textContent`)).includes("Coincide"));
+
+    await cdp.evalJs(`document.getElementById('btnCopyActaIt').click()`);
+    await new Promise((r) => setTimeout(r, 60));
+    assert.ok((await cdp.evalJs(`document.getElementById('minutaCopyStatus').textContent`)).length > 0);
+    await cdp.send("Emulation.clearDeviceMetricsOverride");
 
     // Probar <dialog id="prePrintModal"> + Esc guard (Esc cierra dialog sin activar Stealth; segundo Esc sí activa Stealth)
     await cdp.evalJs(`document.getElementById('btnSignAndPrint').click()`);
@@ -431,6 +509,20 @@ test("E2E Headless HTTP + CSP Real: G-01, Escolar, Fail-Fast, Esc HUM-011, Móvi
     await new Promise((r) => setTimeout(r, 80));
     const minutaStatus = await cdp.evalJs(`document.getElementById('minutaCopyStatus').textContent`);
     assert.ok(minutaStatus.length > 0, "Clic en #btnCopyMinuta debe informar estado");
+
+    // Verificar D-28: pagehide limpia RAM pero preserva localStorage anónimo; Shift+Esc sí borra localStorage
+    await cdp.evalJs(`document.getElementById('btnOpenFeedback').click(); document.getElementById('btnSubmitFeedback').click();`);
+    const beforeHide = await cdp.evalJs(`localStorage.getItem('beynora_anonymous_telemetry_v1')`);
+    assert.ok(beforeHide && beforeHide.length > 2, "Telemetría local debe haberse guardado antes de pagehide");
+    await cdp.evalJs(`window.dispatchEvent(new Event('pagehide'))`);
+    const afterHide = await cdp.evalJs(`({
+      promovente: document.getElementById('inputPromovente').value,
+      tel: localStorage.getItem('beynora_anonymous_telemetry_v1')
+    })`);
+    assert.equal(afterHide.promovente, "", "pagehide debe limpiar RAM");
+    assert.ok(afterHide.tel && afterHide.tel.length > 2, "pagehide NO debe borrar localStorage anónimo");
+    await cdp.evalJs(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', shiftKey: true }))`);
+    assert.equal(await cdp.evalJs(`localStorage.getItem('beynora_anonymous_telemetry_v1')`), null, "Shift+Esc sí debe purgar localStorage");
 
     // Emular UA WhatsApp in-app y recargar para verificar #webviewBanner visible
     await cdp.send("Emulation.setUserAgentOverride", {

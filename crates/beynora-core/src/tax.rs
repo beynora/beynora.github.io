@@ -36,25 +36,8 @@ pub fn calculate_monthly_isr_art96_cents(monthly_salary_cents: u64) -> u64 {
     0
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct FiduciaryTaxInput {
-    pub settlement_cents: u64,
-    pub monthly_salary_cents: u64,
-    pub tenure_years: f64,
-    pub uma_daily_cents: u64,
-}
-
 pub const DISCLAIMER_ART_93_95: &str =
-    "Estimación orientativa Art. 93 Fracc. XIII y Art. 95 LISR; validar retención definitiva ante contador o CFCRL.";
-
-pub fn calculate_fiduciary_tax_input(input: &FiduciaryTaxInput) -> FiduciaryTaxResult {
-    calculate_fiduciary_tax(
-        input.settlement_cents,
-        input.monthly_salary_cents,
-        input.tenure_years,
-        input.uma_daily_cents,
-    )
-}
+    "Estimación orientativa Art. 93 Fracc. XIII y Art. 95 LISR sobre indemnización por separación (excluye aguinaldo/vacaciones proporcionales y subsidio al empleo); validar retención definitiva ante contador o CFCRL.";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FiduciaryTaxResult {
@@ -81,7 +64,7 @@ pub fn calculate_fiduciary_tax(
     let effective_years = if remainder_months >= 6.0 {
         whole_years + 1
     } else {
-        whole_years.max(1)
+        whole_years
     };
 
     // 90 veces la UMA diaria por cada año de servicio cumplido (Art. 93 Fracc. XIII LISR)
@@ -171,10 +154,15 @@ mod tests {
     }
 
     #[test]
-    fn test_tenure_under_six_months_defaults_to_one_year() {
+    fn test_tenure_under_six_months_has_zero_exempt_years() {
         let res = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 4, UMA_2024_CENTS);
-        assert_eq!(res.effective_years, 1);
-        assert_eq!(res.exempt_limit_cents, 977_130);
+        assert_eq!(res.effective_years, 0);
+        assert_eq!(res.exempt_limit_cents, 0);
+        assert_eq!(res.taxable_amount_cents, 10_000_000);
+
+        let boundary = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 6, UMA_2024_CENTS);
+        assert_eq!(boundary.effective_years, 1);
+        assert_eq!(boundary.exempt_limit_cents, 977_130);
     }
 
     #[test]

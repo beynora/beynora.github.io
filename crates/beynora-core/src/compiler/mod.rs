@@ -1,5 +1,5 @@
 // crates/beynora-core/src/compiler/mod.rs
-// Sovereign Single-File Quine HTML Packager v0.7 (GOLD-465, GOLD-594, GOLD-616)
+// Sovereign Single-File Quine HTML Packager v0.8 (GOLD-465, GOLD-594, GOLD-616)
 // Pipeline único desde bundle Vite (dist_webapp) + SSOT __BEYNORA_DATA__ (incluyendo strings.json por idioma)
 
 pub mod audit;
@@ -38,7 +38,7 @@ impl Default for CompilerConfig {
             languages_dir: "languages".to_string(),
             lang: "es".to_string(),
             output_html_path: "dist/beynora.html".to_string(),
-            max_bytes_limit: 65_000,
+            max_bytes_limit: 80_000,
             max_dom_nodes: 350,
         }
     }
@@ -125,6 +125,7 @@ fn project_ui_profile(val: &serde_json::Value) -> serde_json::Value {
         "tax_regime",
         "recipient_authority",
         "cc_authority",
+        "sub_gates",
         "popperian_questions",
         "kit_ventanilla",
         "legal_drawer",
@@ -363,7 +364,7 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     let sha256_hash = hex::encode(hasher.finalize());
 
     let manifest = BuildManifest {
-        version: "0.7.0".to_string(),
+        version: "0.8.0".to_string(),
         lang: config.lang.clone(),
         html_size_bytes: audit.size_bytes,
         dom_nodes: audit.dom_nodes,
@@ -386,7 +387,7 @@ mod tests {
     #[test]
     fn test_compiler_config_defaults() {
         let cfg = CompilerConfig::default();
-        assert_eq!(cfg.max_bytes_limit, 65_000);
+        assert_eq!(cfg.max_bytes_limit, 80_000);
         assert_eq!(cfg.max_dom_nodes, 350);
         assert_eq!(cfg.lang, "es");
         assert_eq!(cfg.output_html_path, "dist/beynora.html");

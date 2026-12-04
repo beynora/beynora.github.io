@@ -13,7 +13,7 @@ import {
   calculateFiduciaryTaxDiscrete,
   calculateMonthlyIsrArt96Cents
 } from "../web/js/tax_calculator.js";
-import { canonicalizeJson, computeSha256, sha256Pure } from "../web/js/crypto_ots.js";
+import { canonicalizeJson, computeSha256, sha256Pure, computeFileSha256, verifySealHash } from "../web/js/crypto_ots.js";
 import { sanitizeFacts, detectRedFlags } from "../web/js/linter_forense.js";
 import { evaluateDag, DagClassification, DagNode } from "../web/js/dag_engine.js";
 
@@ -48,6 +48,27 @@ test("Isomorphic Fiduciary Tax Parity against Golden Cases (Named Parameters)", 
   assert.equal(calculateMonthlyIsrArt96Cents(2_000_000), 238_365);
   assert.equal(calculateMonthlyIsrArt96Cents(5_000_000), 910_782);
   assert.throws(() => calculateFiduciaryTax(180000, 3, 30000), TypeError);
+
+  const underSix = calculateFiduciaryTaxDiscrete({
+    settlementCents: 10_000_000,
+    monthlySalaryCents: 2_000_000,
+    tenureYears: 0,
+    remainderMonths: 4,
+    umaDailyCents: 11_731
+  });
+  assert.equal(underSix.effectiveYears, 0);
+  assert.equal(underSix.exemptLimitCents, 0);
+  assert.equal(underSix.taxableAmountCents, 10_000_000);
+
+  const atSix = calculateFiduciaryTaxDiscrete({
+    settlementCents: 10_000_000,
+    monthlySalaryCents: 2_000_000,
+    tenureYears: 0,
+    remainderMonths: 6,
+    umaDailyCents: 11_731
+  });
+  assert.equal(atSix.effectiveYears, 1);
+  assert.equal(atSix.exemptLimitCents, 90 * 11_731);
 });
 
 test("Isomorphic Forensic Linter Parity (Global, Boundaries, Ley IV Demonization)", () => {
@@ -139,4 +160,16 @@ test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async (
   const web = await computeSha256("hello world");
   assert.equal(pure, "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9");
   assert.equal(web, pure);
+
+  const mockFile = { size: 11, arrayBuffer: async () => new TextEncoder().encode("hello world").buffer };
+  assert.equal(await computeFileSha256(mockFile), pure);
+  await assert.rejects(
+    computeFileSha256({ size: 26 * 1024 * 1024, arrayBuffer: async () => new ArrayBuffer(0) }),
+    RangeError
+  );
+
+  assert.equal(verifySealHash(pure, pure).valid, true);
+  assert.equal(verifySealHash(pure, `BEYNORA v1 | 2026-10-15 | laboral | SHA256:${pure.slice(0, 32)}`).valid, true);
+  assert.equal(verifySealHash(pure, "b94d27").valid, false);
+  assert.equal(verifySealHash(pure, "f".repeat(32)).valid, false);
 });

@@ -1,4 +1,4 @@
-# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v0.7
+# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v0.8
 ## Repositorio Público GitHub + GitHub Pages (`https://beynora.github.io/`) & Modo Portable `file://`
 
 > **Garantía Fiduciaria:** Producto sin fines de lucro ni monetización ($0.00 USD/mes de por vida).  
@@ -25,7 +25,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy_beynora.ps1 -DryRun
 El script ejecuta en secuencia única:
 1. `npm run build` (Vite empaqueta módulos JS/CSS con `modulePreload: false`, `assetsInlineLimit: 0` y tree-shaking `__BEYNORA_QUINE_BUILD__`).
 2. `cargo run --package beynora-core -j 1 -- --build-quine --lang es` (inyecta `profiles/*.json`, `forensic_rules.json`, `languages/<lang>/lang.toml` y `strings.json` en `window.__BEYNORA_DATA__`, incrusta `print.css` inline y escribe `dist/index.html`, `dist/beynora.html` y `dist/.nojekyll`; falla explícitamente si el idioma carece de `strings.json`).
-3. `cargo run --package beynora-core -j 1 -- --audit-budget --lang es` (verifica `<= 65 KB`, `<= 350` nodos DOM reales y cero `http://`/`https://`/`fetch(`/`data:text/css`).
+3. `cargo run --package beynora-core -j 1 -- --audit-budget --lang es` (verifica `<= 80 KB` —`< 21 KB` gzip—, `<= 350` nodos DOM reales y cero `http://`/`https://`/`fetch(`/`data:text/css`).
 4. `cargo test --package beynora-core -j 1 -- --test-threads=1` (suite unitaria + Golden Suite `N=20` con 4 controles negativos).
 5. `npm test` (paridad isomórfica + features S1 + compuerta E2E real en Edge Headless sobre `dist/index.html`, `file://` y PDF de 1 página Carta).
 6. Comprueba `dist/index.html`, `dist/beynora.html`, `dist/.nojekyll`, `dist/_headers` y `<meta http-equiv="Content-Security-Policy">` con `connect-src 'none'`.
@@ -54,4 +54,4 @@ Dado que GitHub Pages no procesa archivos `_headers`, el propio archivo Quine (`
 <meta name="referrer" content="no-referrer">
 ```
 
-La directiva `connect-src 'none'`, junto con la ausencia total de `fetch()`, `XMLHttpRequest`, `WebSocket`, URLs remotas y `localStorage` para borradores sensibles, garantiza `C = 0 bits` salientes tanto en GitHub Pages como abierto sin conexión por `file://`.
+5. **Política OPSEC Git (D-36):** Antes de hacer commit y push en `main`, confirma identidad colectiva (`git config user.name "Betsela Core"`, `git config user.email "core@beynora.invalid"`) y fecha en `UTC`.

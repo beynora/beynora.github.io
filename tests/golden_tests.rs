@@ -1,5 +1,5 @@
 // tests/golden_tests.rs
-// Sovereign Deterministic Golden Test Suite (N = 20 con 4 Controles Negativos + Art. 96 2026) for Beynora v0.7
+// Sovereign Deterministic Golden Test Suite (N = 20 con 4 Controles Negativos + Art. 96 2026) for Beynora v0.8
 
 use beynora_core::dag::{DagClassification, DagNode};
 use beynora_core::{
@@ -205,4 +205,27 @@ fn test_v07_art96_red_flags_and_golden_bridge_invariants() {
     d.fact_description = "ó".repeat(15);
     d.golden_bridge_accepted = false;
     assert_eq!(evaluate_dag(&d).current_unlocked_node, DagNode::Node4GoldenBridge);
+}
+
+#[test]
+fn test_v08_art93_under_six_months_and_sub_gates() {
+    let under_six = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 4, 11_731);
+    assert_eq!(under_six.effective_years, 0);
+    assert_eq!(under_six.exempt_limit_cents, 0);
+    assert_eq!(under_six.taxable_amount_cents, 10_000_000);
+
+    let at_six = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 6, 11_731);
+    assert_eq!(at_six.effective_years, 1);
+    assert_eq!(at_six.exempt_limit_cents, 90 * 11_731);
+
+    let labor: Profile = serde_json::from_str(&read_workspace_file("profiles/corporate_labor.json"))
+        .expect("Perfil corporate_labor.json válido");
+    assert_eq!(labor.sub_gates.len(), 3);
+    assert_eq!(labor.sub_gates[0].id, "corporate_sox");
+    assert_eq!(labor.sub_gates[1].id, "pyme_stps");
+    assert_eq!(labor.sub_gates[2].id, "public_oic");
+    assert!(!labor.sub_gates[1].clause_text.contains("SOX"));
+    assert!(!labor.sub_gates[1].clause_text.contains("D&O"));
+    let kit = labor.kit_ventanilla.expect("kit_ventanilla presente");
+    assert!(kit.acta_it_plantilla.contains("Laptop"));
 }

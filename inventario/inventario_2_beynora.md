@@ -1,6 +1,6 @@
-# Inventario Exhaustivo del Proyecto: Beynora (v0.7 Sistema 1 Bipolar)
+# Inventario Exhaustivo del Proyecto: Beynora (v0.8 Sistema 1 Bipolar)
 
-> **Propósito del Documento:** Inventario maestro SSOT actualizado tras la ejecución completa de la Ruta Crítica v0.6–v0.7 (`SLICE-01`..`SLICE-30`, Decisiones `D-01`..`D-26`). Registra la arquitectura activa de **Sistema 1 Puro** (`corporate_labor` y `k12_school_bullying`), sus motores isomórficos Rust/JS, compilador Quine modular (`<= 65,000 B`, `<= 350` DOM), pruebas y artefactos desplegables. STT/audio, OCR pesado y cloud están podados permanentemente ($C=0$ bits).
+> **Propósito del Documento:** Inventario maestro SSOT actualizado tras la ejecución completa de la Ruta Crítica v0.6–v0.8 (`SLICE-01`..`SLICE-41`, Decisiones `D-01`..`D-38`). Registra la arquitectura activa de **Sistema 1 Puro** (`corporate_labor` con 3 sub-compuertas + `k12_school_bullying`), sus motores isomórficos Rust/JS, compilador Quine modular (`<= 80,000 B`, `< 21 KB` gzip, `<= 350` DOM), pruebas y artefactos desplegables. STT/audio, OCR pesado y cloud están podados permanentemente ($C=0$ bits).
 
 ---
 
@@ -10,11 +10,11 @@
 * **`crates/beynora-core/src/lib.rs`**: Re-exportación pública del núcleo soberano (`profile`, `tax`, `crypto`, `linter`, `dag`, `compiler`).
 * **`crates/beynora-core/src/main.rs`**: CLI soberano (`--build-quine`, `--audit-budget`, `--lang <slug>`) con validación honesta contra `languages/<lang>/strings.json` y autodetección de rutas.
 * **`crates/beynora-core/src/compiler/{mod.rs,minify.rs,audit.rs}`**: Pipeline único modular Vite (`dist_webapp`) -> Quine HTML (`dist/beynora.html`, copia idéntica `dist/index.html`, `dist/.nojekyll` y `dist/build_manifest.json`). Implementa minificación HTML/CSS segura, alias CSS (`--a`..), proyección estricta de `window.__BEYNORA_DATA__` (`lang.toml`, `strings.json`, 2 perfiles S1, `forensicRules` y `redFlagTerms`), contador real DOM en `<body>` y compuerta Cero-Red/CSP.
-* **`crates/beynora-core/src/tax.rs`**: Motor fiscal fiduciario en centavos enteros `u64`/`u128` con tarifa mensual oficial Art. 96 LISR Anexo 8 RMF 2026 (11 tramos), Art. 93-XIII (90 UMAs/año, UMA 2026 `11,731` centavos) y Art. 95 LISR.
+* **`crates/beynora-core/src/tax.rs`**: Motor fiscal fiduciario en centavos enteros `u64`/`u128` con tarifa mensual oficial Art. 96 LISR Anexo 8 RMF 2026 (11 tramos), Art. 93-XIII estricto (`< 6` meses = `0` años exentos, 90 UMAs/año, UMA 2026 `11,731` centavos) y Art. 95 LISR.
 * **`crates/beynora-core/src/dag.rs`**: Máquina DAG Fail-Fast con umbral UTF-8 por caracteres (`chars().count() >= 15`), personalidad jurídica, fecha cierta, LIPT, criba Popperiana, puerta fiduciaria, puerta explícita `Node4GoldenBridge` y cotas Leymann.
 * **`crates/beynora-core/src/linter.rs`**: Linter forense Anti-DARVO (`sanitize_facts`) + detector no destructivo `detect_red_flags` desde `profiles/forensic_rules.json` (`rules` + `red_flag_terms`).
 * **`crates/beynora-core/src/crypto.rs`**: Serialización canónica JCS (RFC 8785 §3.2.3 con ordenamiento estricto por code units UTF-16) y digest SHA-256 determinista.
-* **`crates/beynora-core/src/profile.rs`**: Contrato declarativo de perfiles (`DomainProfile`, `LiptQuestion`, `FiduciaryGate`, `GoldenBridgeConfig`, `KitVentanilla`, `LegalDrawer`).
+* **`crates/beynora-core/src/profile.rs`**: Contrato declarativo de perfiles (`Profile`, `SubGateConfig`, `LiptQuestion`, `FiduciaryGateConfig`, `GoldenBridgeConfig`, `KitVentanilla` con `acta_it_plantilla`, `LegalDrawerContent`).
 
 ---
 
@@ -24,8 +24,8 @@
 * **`profiles/corporate_labor.json`**: Perfil `corporate_labor` (`MX_LISR_93`, UMA 2026 `11731` centavos, `Eligible for Rehire`, 4 preguntas LIPT-5D, 3 filtros popperianos, `kit_ventanilla` completo y `legal_drawer`).
 * **`profiles/k12_school_bullying.json`**: Perfil `k12_school_bullying` (`tax_regime: NONE`, Art. 425 y 1924 CCF *in vigilando*, 4 preguntas LIPT escolares, 3 filtros popperianos, `kit_ventanilla` y `legal_drawer`).
 * **`profiles/stubs/`**: Perfiles diferidos (`border_consular.json`, `commercial_gpa.json`, `hospital_residency.json`) excluidos de la compilación Quine S1.
-* **`languages/es/strings.json` & `languages/{es,en,fr,he}/lang.toml`**: Build single-language honesta compilada desde SSOT.
-* **`web/js/print_guard.js` & `web/js/app.js`**: Orquestación + detección `isInAppBrowser()`, medidor `#sheetCapacityBar` con `.sheet-compact`, `<dialog>` Top-Layer + guardia `Esc`, Minuta 15 min copiable y purga `pagehide`.
+* **`languages/es/strings.json` & `languages/stubs/{en,fr,he}/lang.toml`**: Build single-language honesta compilada desde SSOT (stubs incompletos aislados fuera de `languages/`).
+* **`web/js/print_guard.js` & `web/js/app.js`**: Orquestación con token `renderSeq` (`D-30`), `pagehide` solo en RAM (`D-28`), `isInAppBrowser()`, penalización `\n` + `measureSheetOverflow()` con bloqueo de impresión si rebasa 1 hoja, Minuta 15 min y Acta IT (`buildActaIt`).
 * **`web/js/presets.js` & `web/js/i18n.js`**: Catálogo esbelto de 3 presets (`G-01`, `G-11`, `BLANK`) con 4 checks Popperianos, y adaptador single-lang SSOT.
 
 ---
@@ -39,9 +39,9 @@
 * **`web/js/tax_calculator.js`**: Espejo isomórfico LISR Art. 93/95 con firma obligatoria por objeto nombrado (`{ settlementCents, monthlySalaryCents, tenureYears, umaDailyCents }`, ARB-BEYNORA-24).
 * **`web/js/dag_engine.js`**: Espejo isomórfico de `dag.rs` (`evaluateDag`, cotas Leymann y Fail-Fast).
 * **`web/js/linter_forense.js`**: Espejo isomórfico de `linter.rs` leyendo `__BEYNORA_DATA__.forensicRules`.
-* **`web/js/crypto_ots.js`**: JCS UTF-16 RFC 8785 + fallback FIPS 180-4 puro JS (`sha256Pure`) cuando `window.crypto.subtle` no está disponible (`file://`).
-* **`web/js/qr_svg.js`**: Codificador QR vectorial ISO/IEC 18004 autónomo ($GF(256)$ `0x11D`, versiones 4-L `33x33` y 5-L `37x37`).
-* **`web/js/sheet_renderer.js`**: Renderizador de Hoja Carta (`Eligible for Rehire` / `Garden Leave` en laboral; Patria Potestad Art. 425 / Art. 1924 CCF en escolar sin LISR), QR y sello SHA-256.
+* **`web/js/crypto_ots.js`**: JCS UTF-16 RFC 8785, fallback `sha256Pure`, sellado SHA-256 local en RAM para archivos $\le 25\text{ MB}$ (`computeFileSha256`) y verificador offline (`verifySealHash`).
+* **`web/js/qr_svg.js`**: Codificador QR vectorial ISO/IEC 18004 autónomo ($GF(256)$ `0x11D`) con payload texto plano auto-legible (`BEYNORA v1 | <fecha> | <ambito> | SHA256:<32hex>`).
+* **`web/js/sheet_renderer.js`**: Renderizador de Hoja Carta con `sub_gates` México, domicilio opcional, destinatario formal *Representante Legal con Poder General para Pleitos y Cobranzas*, `LIPT_OTHER`, QR y sello SHA-256.
 * **`web/js/stealth_overlay.js`**: Camuflaje HUM-011 (`Esc` no destructivo en 0 ms vs `Shift+Esc` / botón purga RAM).
 * **`web/js/presets.js`**: Casos modelo (`G-01`, `G-02`, `G-11`, `G-12`, `BLANK`) con campos DAG y Leymann completos.
 * **`web/js/i18n.js`**: Adaptador i18n (`ES`/`EN`/`FR`/`HE`, RTL para `he`).
@@ -53,9 +53,9 @@
 
 * **`tests/calibration_golden_cases.json` & `tests/golden_tests.rs`**: Suite dorada Rust de `20` casos (`16` positivos + `4` controles negativos `G-09`, `G-10`, `G-19`, `G-20`) y validación de perfiles.
 * **`tests/isomorphic_parity.js` & `tests/webapp_features.test.js`**: Paridad matemática/criptográfica/DAG/Linter entre Rust y JS (`node --test`).
-* **`tests/e2e_quine.test.js`**: Compuerta E2E Headless nativa sobre `Microsoft Edge` vía CDP (`DevToolsActivePort` + WebSocket + `Page.printToPDF`): valida presupuesto `<65 KB`, CSP real de `dist/_headers`, montos G-01 en DOM, Escolar sin LISR, Fail-Fast, `Esc` vs `Shift+Esc`, móvil `375px` sin overflow, modo `file://` con `sha256Pure` y PDF exacto de 1 hoja Carta.
-* **`deploy_beynora.ps1`, `.github/workflows/deploy_pages.yml`, `wrangler.toml`, `dist/.nojekyll` & `dist/_headers`**: Pipeline único de build, auditoría, pruebas, despliegue automático en **GitHub Pages** (con `<meta http-equiv="Content-Security-Policy">` `connect-src 'none'` en `web/index.html`) y soporte opcional de auto-hospedaje en Cloudflare Pages (`dist/_headers`).
-* **`dist/index.html`, `dist/beynora.html` & `dist/build_manifest.json`**: Artefactos finales compilados del Quine S1 v0.7 (`64,908 B`, `213` nodos DOM, `zero_network_verified: true`).
+* **`tests/e2e_quine.test.js`**: Compuerta E2E Headless nativa sobre `Microsoft Edge` vía CDP (`DevToolsActivePort` + WebSocket + `Page.printToPDF`): valida presupuesto `<= 80 KB`, CSP real, montos G-01 en DOM, Escolar sin LISR, `pyme_stps` sin SOX/D&O, `LIPT_OTHER`, toggle `Node4`, verificador QR offline, Acta IT, `pagehide` preservando `localStorage` vs `Shift+Esc`, móvil `375px`, geometría visible del pie + bloqueo overflow real y PDF exacto de 1 hoja Carta.
+* **`deploy_beynora.ps1`, `.github/workflows/deploy_pages.yml`, `wrangler.toml`, `dist/.nojekyll` & `dist/_headers`**: Pipeline único de build, auditoría, pruebas, despliegue automático en **GitHub Pages** y política git OPSEC (`Betsela Core` + UTC).
+* **`dist/index.html`, `dist/beynora.html` & `dist/build_manifest.json`**: Artefactos finales compilados del Quine S1 v0.8 (`<= 80,000 B`, `<= 350` nodos DOM, `zero_network_verified: true`).
 * **`quarantine/s2_s3/sistemas_expansion.js`**: Código diferido de Sistemas 2 y 3 retirado de `web/js/` (WIP = 1).
 
 ---
@@ -63,5 +63,5 @@
 ## 5. Documentación y Motores Estratégicos
 
 * **`README.md`**, **`DEPLOYMENT_GUIDE.md`**, **`prd_mvp_beynora_sistema_1.md`**, **`prd_beynora_sistemas_2_3_pendientes.md`**, **`sistemas_guia.md`**, **`start_beynora.bat`**.
-* **`ciencia/`**: Kernel epistémico completo (`00_INDICE_Y_MATRIZ_EPISTEMICA.md` .. `07_TRANSICION_DISCURSO_A_CONDUCTA_Y_MARCO_RIESGO.md`, incluyendo `04_ARBITRAJE_EPISTEMICO.md` con 24 arbitrajes).
+* **`ciencia/`**: Kernel epistémico completo (`00_INDICE_Y_MATRIZ_EPISTEMICA.md` .. `07_TRANSICION_DISCURSO_A_CONDUCTA_Y_MARCO_RIESGO.md`, incluyendo `04_ARBITRAJE_EPISTEMICO.md` con 28 arbitrajes).
 * **`moat/` & `pragma/`**: Estrategia asimétrica, análisis de incentivos y economía física de cero costo de servidor.

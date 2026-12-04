@@ -1,8 +1,8 @@
 // web/js/i18n.js
-// Sovereign Single-Language SSOT Adapter v0.7: lee strings de window.__BEYNORA_DATA__.strings (languages/<lang>/strings.json)
+// Sovereign Single-Language SSOT Adapter v0.8: lee strings de window.__BEYNORA_DATA__.strings (languages/<lang>/strings.json)
 
 const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? {} : {
-  suiteBadge: "v0.7 HIG · S1",
+  suiteBadge: "v0.8·S1",
   btnStealth: "🕶️ Ocultar (Esc)",
   btnStealthNormal: "☀️ Volver al Caso",
   btnPanic: "🗑️ Borrar Todo",
@@ -26,10 +26,15 @@ const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYN
   capacityCompact: "Auto-compactado a 8pt para caber en 1 hoja",
   capacityOver: "Texto muy largo: acorta el relato para asegurar 1 sola hoja",
   minutaCopied: "✅ Minuta de 15 min copiada al portapapeles.",
-  minutaCopyError: "⚠️ No se pudo copiar automático: selecciona el texto manualmente."
+  minutaCopyError: "⚠️ No se pudo copiar automático: selecciona el texto manualmente.",
+  overflowBlocked: "⛔ El texto rebasa 1 hoja aunque está compactado. Acorta los hechos o saltos de línea antes de imprimir para no cortar el QR ni el sello.",
+  verifySealMatch: "✅ Coincide con el sello SHA-256 de este documento.",
+  verifySealMismatch: "❌ No coincide con el sello SHA-256 actual (o faltan hexadecimales >= 12).",
+  actaItCopied: "✅ Acta entrega IT copiada.",
+  fileHashAttached: "✅ Hash SHA-256 calculado en RAM y añadido al canal probatorio."
 };
 
-export function getActiveLangMeta() {
+function getActiveLangMeta() {
   const compiled = typeof globalThis !== "undefined" ? globalThis.__BEYNORA_DATA__?.lang : null;
   if (compiled && compiled.code) return compiled;
   return { code: "es", direction: "ltr", locale: "es_MX" };

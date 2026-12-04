@@ -11,8 +11,10 @@ export function isInAppBrowser(ua = globalThis.navigator?.userAgent || "") {
 }
 
 export function estimateSheetCapacity({ hechos = "", markersCount = 0, isLabor = true } = {}) {
-  const textLen = Array.from(String(hechos || "").trim()).length;
-  const charLoad = textLen + (Number(markersCount) || 0) * 45 + (isLabor ? 320 : 280);
+  const text = String(hechos || "").trim();
+  const textLen = Array.from(text).length;
+  const lineBreaks = (text.match(/\n/g) || []).length;
+  const charLoad = textLen + lineBreaks * 65 + (Number(markersCount) || 0) * 45 + (isLabor ? 320 : 280);
   const maxChars = 1450;
   const compactAt = 820;
   const pct = Math.min(100, Math.round((charLoad / maxChars) * 100));
@@ -24,18 +26,31 @@ export function estimateSheetCapacity({ hechos = "", markersCount = 0, isLabor =
   };
 }
 
-export function applySheetCapacityUi({ capacity, sheetEl, barEl, labelEl }) {
+export function measureSheetOverflow(sheetEl) {
+  if (!sheetEl || !sheetEl.clientHeight) return false;
+  return sheetEl.scrollHeight > sheetEl.clientHeight + 2;
+}
+
+export function applySheetCapacityUi({ capacity, isRealOverflow = false, sheetEl, barEl, labelEl, warnEl, confirmBtnEl }) {
+  const hardOverflow = Boolean(isRealOverflow);
   if (sheetEl) {
-    sheetEl.classList.toggle("sheet-compact", Boolean(capacity?.shouldCompact));
+    sheetEl.classList.toggle("sheet-compact", Boolean(capacity?.shouldCompact || hardOverflow));
   }
   if (barEl && capacity) {
-    barEl.style.width = `${capacity.pct}%`;
-    barEl.classList.toggle("warn", capacity.shouldCompact && !capacity.isOver);
-    barEl.classList.toggle("over", capacity.isOver);
+    barEl.style.width = `${hardOverflow ? 100 : capacity.pct}%`;
+    barEl.classList.toggle("warn", Boolean(capacity.shouldCompact && !capacity.isOver && !hardOverflow));
+    barEl.classList.toggle("over", Boolean(capacity.isOver || hardOverflow));
   }
   if (labelEl && capacity) {
-    const key = capacity.isOver ? "capacityOver" : capacity.shouldCompact ? "capacityCompact" : "capacityOk";
-    labelEl.textContent = `${capacity.pct}% · ${t(key)}`;
+    const key = hardOverflow || capacity.isOver ? "capacityOver" : capacity.shouldCompact ? "capacityCompact" : "capacityOk";
+    labelEl.textContent = `${hardOverflow ? 100 : capacity.pct}% · ${t(key)}`;
+  }
+  if (warnEl) {
+    warnEl.textContent = hardOverflow ? t("overflowBlocked") : "";
+    warnEl.classList.toggle("hidden", !hardOverflow);
+  }
+  if (confirmBtnEl) {
+    confirmBtnEl.disabled = hardOverflow;
   }
 }
 
@@ -61,6 +76,17 @@ export function buildMinuta15m({ state, profile }) {
   const ent = state?.entidad?.trim() || "Institución";
   const hashPrefix = String(state?.digestSha256 || "").slice(0, 12);
   return `[Minuta 15 min · ${fecha}]\nPromovente: ${prom}\nEntidad: ${ent}\nReferencia Cédula SHA-256: ${hashPrefix}\n\n${base}\n`;
+}
+
+export function buildActaIt({ state, profile }) {
+  const base =
+    profile?.kit_ventanilla?.acta_it_plantilla ||
+    "Entrego equipo propiedad de la institución en buen estado para deslinde de adeudo IT: Laptop Marca/Serie [________], Teléfono/SIM [________], Credencial [________].";
+  const fecha = state?.fecha?.trim() || "Fecha de hoy";
+  const prom = state?.promovente?.trim() || "Promovente";
+  const ent = state?.entidad?.trim() || "Institución";
+  const hashPrefix = String(state?.digestSha256 || "").slice(0, 12);
+  return `[Acta de Entrega Equipo IT · ${fecha}]\nEntrega: ${prom}\nRecibe: ${ent}\nReferencia Cédula SHA-256: ${hashPrefix}\n\n${base}\nRecibido conforme (Nombre, Fecha y Firma): ____________________________\n`;
 }
 
 export async function copyTextToClipboard(text) {

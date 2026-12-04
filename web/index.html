@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:;">
   <meta name="referrer" content="no-referrer">
-  <title>Beynora v0.7</title>
+  <title>Beynora v0.8</title>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/sheet.css">
@@ -13,7 +13,7 @@
 </head>
 <body data-mobile-pane="inspector">
   <header class="apple-toolbar">
-    <div class="toolbar-leading"><div class="suite-brand"><span>🛡️ Beynora</span><span class="suite-badge" data-i18n="suiteBadge">v0.7</span></div></div>
+    <div class="toolbar-leading"><div class="suite-brand"><span>🛡️ Beynora</span><span class="suite-badge" data-i18n="suiteBadge">v0.8·S1</span></div></div>
     <div class="toolbar-center"><div id="presetPills" class="preset-pills" role="group" aria-label="Casos"></div></div>
     <div class="toolbar-trailing">
       <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth">🕶️ Ocultar</button>
@@ -35,6 +35,11 @@
         <button type="button" id="btnScopeLaboral" class="active" data-i18n="scopeLaboral">🏢 Trabajo</button>
         <button type="button" id="btnScopeEscolar" data-i18n="scopeEscolar">🏫 Escuela</button>
       </div>
+      <div id="laboralSubGate" class="segmented-control-hig subgate-control" role="group" aria-label="Vía institucional">
+        <button type="button" class="subgate-btn active" data-subgate="corporate_sox">Corporativo SOX</button>
+        <button type="button" class="subgate-btn" data-subgate="pyme_stps">PyME / STPS</button>
+        <button type="button" class="subgate-btn" data-subgate="public_oic">Gobierno / OIC</button>
+      </div>
 
       <section class="grouped-inset-card">
         <div class="card-header-label"><span>1. Datos</span><span>Paso 1</span></div>
@@ -43,15 +48,26 @@
           <div><label for="inputEntidad" class="field-label" id="lblEntidad">Empresa/Escuela</label><input type="text" id="inputEntidad" class="apple-input" autocomplete="off"></div>
           <div><label for="inputRfc" class="field-label">RFC/Folio</label><input type="text" id="inputRfc" class="apple-input" autocomplete="off"></div>
         </div>
+        <div class="form-field"><label for="inputDomicilio" class="field-label">Domicilio (opcional)</label><input type="text" id="inputDomicilio" class="apple-input" autocomplete="off" placeholder="Calle, número y colonia"></div>
         <div class="form-field form-row-2">
           <div><label for="inputFecha" class="field-label">Fecha</label><input type="date" id="inputFecha" class="apple-input" autocomplete="off" required></div>
           <div><label for="inputCanal" class="field-label">Prueba</label><input type="text" id="inputCanal" class="apple-input" autocomplete="off" placeholder="Correo/chat"></div>
         </div>
+        <div class="form-field">
+          <label for="inputEvidenceFile" class="field-label">Sellar archivo (solo hash local RAM, &le;25 MB)</label>
+          <input type="file" id="inputEvidenceFile" class="apple-input" accept="image/*,.pdf,.eml,.txt">
+          <span id="evidenceFileHashStatus" class="field-hint"></span>
+        </div>
       </section>
 
       <section class="grouped-inset-card">
-        <div class="card-header-label"><span>2. Hechos</span><span>Paso 2</span></div>
-        <div class="form-field"><span class="field-label">Conductas (mín. 1)</span><div id="liptContainer" class="toggle-list"></div></div>
+        <div class="card-header-label"><span>2. Hechos</span><span id="dagProgress" class="dag-progress">Paso 1/5</span></div>
+        <div class="form-field">
+          <span class="field-label">Conductas (mín. 1)</span>
+          <div id="liptContainer" class="toggle-list"></div>
+          <label class="touch-check-card" style="margin-top:6px"><input type="checkbox" id="chkLiptOther"><span>Otra conducta verificable</span></label>
+          <input type="text" id="inputLiptOther" class="apple-input hidden" style="margin-top:6px" autocomplete="off" maxlength="120" placeholder="Describe conducta observable breve...">
+        </div>
         <div class="form-field">
           <span class="field-label">Frecuencia</span>
           <div class="toggle-list">
@@ -60,9 +76,10 @@
           </div>
         </div>
         <div class="form-field"><span class="field-label">4 Preguntas</span><div id="popperianContainer" class="toggle-list"></div></div>
+        <div class="form-field"><label class="touch-check-card checked"><input type="checkbox" id="chkGoldenBridge" checked><span>Incluir propuesta pacífica / medidas 24h</span></label></div>
         <div class="form-field">
           <label for="inputHechos" class="field-label">Relato (Fechas y Personas)</label>
-          <textarea id="inputHechos" class="apple-textarea" autocomplete="off" data-i18n-placeholder="factsPlaceholder" placeholder="Fecha, lugar y pruebas..."></textarea>
+          <textarea id="inputHechos" class="apple-textarea" autocomplete="off" maxlength="1600" data-i18n-placeholder="factsPlaceholder" placeholder="Fecha, lugar y pruebas..."></textarea>
           <div id="linterPill" class="linter-pill"></div>
           <div id="redFlagBox" class="red-flag-box hidden"></div>
           <div id="sheetCapacityWrap" class="capacity-wrap">
@@ -99,12 +116,20 @@
 
       <details class="legal-drawer"><summary id="legalDrawerSummary">⚖️ Leyes</summary><ul id="legalDrawerContent" class="drawer-list"></ul></details>
 
+      <details id="verifySealDrawer" class="verify-drawer no-print">
+        <summary>🔎 Verificar Sello SHA-256 (Offline)</summary>
+        <div class="form-field" style="margin-top:8px">
+          <input type="text" id="inputVerifyHash" class="apple-input" autocomplete="off" placeholder="Pega QR o SHA-256 (&ge;12 hex)">
+          <div id="verifySealResult" class="field-hint"></div>
+        </div>
+      </details>
+
       <details class="kit-ventanilla no-print">
         <summary>🗣️ Ventanilla, 5 Reglas y Minuta</summary>
         <ul id="kitVentanillaList" class="drawer-list"></ul>
         <div class="kit-sub">🛡️ 5 Reglas:</div><ul id="prebunkList" class="drawer-list"></ul>
         <div class="kit-sub">💾 Respaldo:</div><ul id="itChecklist" class="drawer-list"></ul>
-        <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-secondary">📋 Copiar Minuta 15m</button><span id="minutaCopyStatus" class="field-hint"></span></div>
+        <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-secondary">📋 Copiar Minuta 15m</button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary">📋 Copiar Acta IT</button><span id="minutaCopyStatus" class="field-hint"></span></div>
       </details>
 
       <section class="grouped-inset-card no-print">
@@ -175,6 +200,7 @@
         <li>Confirma <strong>1 sola hoja Carta</strong>.</li>
         <li>En PC pública, borra descargas y papelera.</li>
       </ul>
+      <div id="prePrintOverflowWarn" class="red-flag-box hidden" style="margin-bottom:10px"></div>
       <div class="dlg-btns" style="justify-content:flex-end"><button type="button" id="btnCancelPrint" class="btn-apple btn-apple-secondary">Volver</button><button type="button" id="btnConfirmPrint" class="btn-apple btn-apple-primary">🖨️ Imprimir</button></div>
     </div>
   </dialog>

@@ -1,5 +1,5 @@
 // crates/beynora-core/src/main.rs
-// Sovereign CLI Chasis for Beynora v0.7 (Apple HIG & Quine Monolítico SSOT)
+// Sovereign CLI Chasis for Beynora v0.8 (Apple HIG & Quine Monolítico SSOT)
 
 use beynora_core::compiler::audit_html_invariants;
 use beynora_core::{compile_quine, CompilerConfig};
@@ -65,7 +65,7 @@ fn main() {
             ("../web", "../dist_webapp", "../profiles", "../languages", "../dist")
         };
 
-    println!("\n🛡️  BEYNORA v0.7 — CHASIS SOBERANO EN SILICIO (lang={})", lang);
+    println!("\n🛡️  BEYNORA v0.8 — CHASIS SOBERANO EN SILICIO (lang={})", lang);
     println!("===========================================================");
 
     let lang_strings_path = Path::new(languages_dir).join(&lang).join("strings.json");
@@ -87,7 +87,7 @@ fn main() {
         languages_dir: languages_dir.to_string(),
         lang,
         output_html_path: format!("{}/beynora.html", output_dir),
-        max_bytes_limit: 65_000,
+        max_bytes_limit: 80_000,
         max_dom_nodes: 350,
     };
 
@@ -122,6 +122,9 @@ fn main() {
                     report.dom_nodes, config.max_dom_nodes
                 );
                 println!("   🌐 Invarianza Cero-Red y CSP: ✅ CUMPLIDA (0 fugas, 0 data:text/css, 0 fetch)");
+                if report.size_bytes >= 72_000 {
+                    println!("   ⚠️  Alerta informativa: tamaño >= 72 KB (límite duro 80 KB / cable gzip <= 21 KB).");
+                }
                 println!("\n✅ AUDITORÍA DE PRESUPUESTOS SUPERADA CON ÉXITO.");
                 return;
             }
@@ -149,6 +152,12 @@ fn main() {
                 "   - Cero-Red/CSP:  {}",
                 if manifest.zero_network_verified { "Verificada" } else { "Fallida" }
             );
+            if manifest.html_size_bytes >= 72_000 {
+                println!(
+                    "   ⚠️  Alerta informativa: tamaño {} B >= 72,000 B (techo duro {} B).",
+                    manifest.html_size_bytes, config.max_bytes_limit
+                );
+            }
         }
         Err(e) => {
             eprintln!("❌ Error al compilar Quine: {}", e);

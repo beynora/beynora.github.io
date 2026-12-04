@@ -1,4 +1,4 @@
-/* BEYNORA v0.7 — Apple HIG, Controles Fitts >= 48px y Top-Layer <dialog> */
+/* BEYNORA v0.8 — Apple HIG, Controles Fitts >= 48px y Top-Layer <dialog> */
 .apple-toolbar,.toolbar-leading,.toolbar-center,.toolbar-trailing,.suite-brand,.preset-pills{display:flex;align-items:center}
 .apple-toolbar{min-height:54px;background:var(--color-surface-translucent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--color-grouped-border);justify-content:space-between;gap:8px;padding:6px 14px;position:relative;z-index:100;flex-wrap:wrap}
 .toolbar-leading,.toolbar-center,.toolbar-trailing{gap:8px}
@@ -26,7 +26,7 @@
 .form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .field-label{font-size:12px;font-weight:600;color:var(--color-text-primary);margin-bottom:4px;display:block}
 .field-hint{font-size:11px;color:var(--color-text-tertiary);margin-top:3px}
-.apple-input,.apple-textarea,.touch-check-card,.legal-drawer,.kit-ventanilla,.apple-sheet-card{background:#fff}
+.apple-input,.apple-textarea,.touch-check-card,.legal-drawer,.verify-drawer,.kit-ventanilla,.apple-sheet-card{background:#fff}
 .apple-input,.apple-textarea{width:100%;border:1px solid rgba(0,0,0,.14);border-radius:8px;padding:9px 11px;min-height:42px;font-family:inherit;font-size:13px;color:var(--color-text-primary)}
 .apple-textarea{resize:vertical;min-height:76px}
 .apple-input:focus,.apple-textarea:focus{border-color:var(--color-apple-blue);outline:none;box-shadow:0 0 0 3px rgba(0,122,255,.15)}
@@ -46,8 +46,11 @@
 .fiscal-bar-exempt{background:var(--color-apple-green);height:100%}
 .fiscal-bar-taxable{background:var(--color-apple-blue);height:100%}
 .fiscal-bar-legend{display:flex;justify-content:space-between;font-size:10px;color:var(--color-text-tertiary);margin-top:4px}
-.legal-drawer,.kit-ventanilla{border:1px solid var(--color-grouped-border);border-radius:10px;padding:10px 12px;font-size:12px}
-.legal-drawer summary,.kit-ventanilla summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+.legal-drawer,.verify-drawer,.kit-ventanilla{border:1px solid var(--color-grouped-border);border-radius:10px;padding:10px 12px;font-size:12px}
+.legal-drawer summary,.verify-drawer summary,.kit-ventanilla summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
+.subgate-control button{min-height:40px;font-size:11.5px;padding:6px}
+.dag-progress{font-size:11px;font-weight:700;color:var(--color-apple-blue)}
+.notarial-sheet .section-body{white-space:pre-line}
 .drawer-list{margin-top:8px;padding-left:16px;font-size:11.5px;color:var(--color-text-secondary)}
 .integrity-status-badge{font-size:12px;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.05);color:var(--color-text-secondary)}
 .integrity-status-badge.ready{font-weight:600}
@@ -73,6 +76,9 @@ dialog.apple-dialog::backdrop{background:rgba(0,0,0,.4);backdrop-filter:blur(6px
 .stealth-top-bar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #333;padding-bottom:10px}
 .stealth-comment{color:#6A9955}
 .stealth-log{line-height:1.6;white-space:pre-wrap}
+@media (min-width:769px){
+  .parchment-desk .notarial-sheet{height:279.4mm;max-height:279.4mm;overflow:hidden}
+}
 @media (max-width:768px){
   body{overflow-x:hidden}
   .apple-toolbar{padding:6px 10px}

@@ -2,7 +2,7 @@
 // Sovereign Forensic Lexicon Sanitizer Mirror in JavaScript (GOLD-467 & Ley IV Landry 2022)
 // Lee reglas desde window.__BEYNORA_DATA__.forensicRules (SSOT compilado por Rust) o parámetro inyectado.
 
-export const FALLBACK_FORENSIC_RULES = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? [] : [
+const FALLBACK_FORENSIC_RULES = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? [] : [
   {
     id: "RULE_INSULT_SUPERVISOR",
     lang: "es",
@@ -73,7 +73,7 @@ export const FALLBACK_FORENSIC_RULES = (typeof __BEYNORA_QUINE_BUILD__ !== "unde
   }
 ];
 
-export const FALLBACK_RED_FLAG_TERMS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? [] : [
+const FALLBACK_RED_FLAG_TERMS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? [] : [
   {
     id: "RF_ABSOLUTE",
     pattern_terms: ["siempre", "nunca", "jamás", "jamas", "todo el tiempo"],

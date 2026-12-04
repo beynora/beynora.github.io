@@ -3,11 +3,11 @@
 // Espejo isomórfico 100% exacto de crates/beynora-core/src/tax.rs (Art. 93/95/96 LISR Anexo 8 RMF 2026)
 
 export const DEFAULT_UMA_DAILY_CENTS = 11731; // UMA 2026: $117.31 MXN
-export const DISCLAIMER_ART_93_95 =
-  "Estimación orientativa Art. 93 Fracc. XIII, Art. 95 y Art. 96 LISR (2026); validar retención definitiva ante contador o CFCRL.";
+const DISCLAIMER_ART_93_95 =
+  "Estimación orientativa Art. 93 Fracc. XIII, Art. 95 y Art. 96 LISR (2026) solo sobre indemnización por separación (excluye aguinaldo/vacaciones proporcionales y subsidio al empleo); validar retención definitiva ante contador o CFCRL.";
 
 /** [limitInfCents, limitSupCents, fixedFeeCents, rateBps] */
-export const ART96_2026_MONTHLY_BRACKETS = Object.freeze([
+const ART96_2026_MONTHLY_BRACKETS = Object.freeze([
   [1, 84459, 0, 192],
   [84460, 716851, 1622, 640],
   [716852, 1259802, 42095, 1088],
@@ -71,7 +71,7 @@ export function calculateFiduciaryTax(params) {
 
   const wholeYears = Math.floor(tenureYears);
   const remainderMonths = Math.round((tenureYears - wholeYears) * 12.0);
-  const effectiveYears = remainderMonths >= 6.0 ? (wholeYears + 1) : Math.max(wholeYears, 1);
+  const effectiveYears = remainderMonths >= 6.0 ? (wholeYears + 1) : wholeYears;
 
   const annualExemptFactorCents = 90 * umaDailyCents;
   const exemptLimitCents = annualExemptFactorCents * effectiveYears;

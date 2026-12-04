@@ -55,9 +55,15 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
   if (sheetDestinatario) {
     const entidad = state.entidad?.trim() || "[Empresa / Escuela]";
     const rfcStr = state.rfc?.trim() ? ` · RFC: ${state.rfc.trim().toUpperCase()}` : "";
-    const auth = profile?.recipient_authority || (isLabor ? "RRHH / Legal" : "Dirección");
-    const cc = profile?.cc_authority || "";
-    sheetDestinatario.innerHTML = `<b>${escapeHtml(entidad)}${escapeHtml(rfcStr)}</b> — Atención: ${escapeHtml(auth)}${cc ? `<div style="font-size:9px;color:#475569">C.c.p.: ${escapeHtml(cc)}</div>` : ""}`;
+    const domStr = state.domicilio?.trim() ? ` · Domicilio: ${state.domicilio.trim()}` : "";
+    const subGateCfg = isLabor
+      ? (profile?.sub_gates || []).find((g) => g.id === state.subGate) || (profile?.sub_gates || [])[0] || null
+      : null;
+    const auth = isLabor
+      ? `Representante Legal con Poder General para Pleitos y Cobranzas (${subGateCfg?.label || profile?.recipient_authority || "RRHH / Legal"})`
+      : profile?.recipient_authority || "Dirección";
+    const cc = subGateCfg?.cc_authority || profile?.cc_authority || "";
+    sheetDestinatario.innerHTML = `<b>${escapeHtml(entidad)}${escapeHtml(rfcStr)}</b>${escapeHtml(domStr)} — Atención: ${escapeHtml(auth)}${cc ? `<div style="font-size:9px;color:#475569">C.c.p.: ${escapeHtml(cc)}</div>` : ""}`;
   }
 
   if (sheetPromovente) {
@@ -81,13 +87,20 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
   if (sheetMarkersList) {
     const qs = profile?.lipt_questions || [];
     const labels = (state.liptMarkers || []).map((m) => qs.find((q) => q.marker === m || q.id === m)?.legal_marker || m);
+    if (state.liptOtherEnabled && state.liptOtherText?.trim()) {
+      labels.push(`LIPT-OTHER: ${state.liptOtherText.trim()}`);
+    }
     sheetMarkersList.textContent = labels.length ? `LIPT-5D: ${labels.join(" · ")}` : "LIPT-5D: [Sin selección]";
   }
 
   if (sheetGoldenBridge) {
-    if (isLabor && tax) {
+    if (state.goldenBridgeAccepted === false) {
+      sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">NODO 4 — PUENTE DE ORO INACTIVO:</div><div class="golden-bridge-text">Activa la propuesta de solución pacífica / medidas 24h en el panel izquierdo para emitir la Cédula con valor extrajudicial pleno.</div>`;
+    } else if (isLabor && tax) {
+      const subGateCfg = (profile?.sub_gates || []).find((g) => g.id === state.subGate) || (profile?.sub_gates || [])[0] || null;
       const rehire = profile?.golden_bridge?.rehire_clause_text || "Eligible for Rehire";
-      sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">PUENTE DE ORO Y RESOLUCIÓN COOPERATIVA (ART. 53-I LFT):</div><div class="golden-bridge-text">Convenio Art. 93-XIII y 95/96 LISR: <b>${fmt(tax.exemptAmountCents)}</b> exentos de <b>${fmt(tax.totalSettlementCents)}</b> (neto: <b>${fmt(tax.projectedNetCents)}</b>), <b>Entrega contra Pago (DvP) ante CFCRL</b>, <em>Garden Leave</em>, no desprestigio y <b>${escapeHtml(rehire)}</b>. Plazo: 72h.</div>`;
+      const gateExtra = subGateCfg ? ` <b>${escapeHtml(subGateCfg.primary_statute)}:</b> ${escapeHtml(subGateCfg.clause_text)}` : "";
+      sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">PUENTE DE ORO Y RESOLUCIÓN COOPERATIVA (ART. 53-I LFT):</div><div class="golden-bridge-text">Convenio Art. 93-XIII y 95/96 LISR: <b>${fmt(tax.exemptAmountCents)}</b> exentos de <b>${fmt(tax.totalSettlementCents)}</b> (neto: <b>${fmt(tax.projectedNetCents)}</b>), <b>Entrega contra Pago (DvP) ante CFCRL</b>, <em>Garden Leave</em>, no desprestigio y <b>${escapeHtml(rehire)}</b>.${gateExtra} Plazo: 72h.</div>`;
     } else {
       sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">PUENTE DE ORO Y RESGUARDO (ART. 1924 CCF / LGDNNA):</div><div class="golden-bridge-text">Por Patria Potestad (Art. 425 CCF), LGDNNA (57/59), SEP y Código Civil / Ley de Educación estatal: resguardo en 24h, no aproximación, cambio sin estigma y resguardo académico. Aplica Art. 1924 CCF (<em>in vigilando</em>), RC Escolar y OIC SEP.</div>`;
     }
@@ -108,7 +121,7 @@ export function renderSheetSeal({ digestSha256, scope, fecha }) {
 
   const qrBox = document.getElementById("sheetQrContainer");
   if (qrBox) {
-    const uri = `beynora://v1/${scope}/${fecha || "0000-00-00"}/${String(digestSha256 || "").slice(0, 32)}`;
-    qrBox.innerHTML = renderQrSvg(uri, 2);
+    const qrPayload = `BEYNORA v1 | ${fecha || "0000-00-00"} | ${scope} | SHA256:${String(digestSha256 || "").slice(0, 32)}`;
+    qrBox.innerHTML = renderQrSvg(qrPayload, 2);
   }
 }
