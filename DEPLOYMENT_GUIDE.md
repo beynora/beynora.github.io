@@ -1,9 +1,9 @@
 # 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v0.6
-## Repositorio Público GitHub + GitHub Pages (`https://memoestefani.github.io/beynora/`) & Modo Portable `file://`
+## Repositorio Público GitHub + GitHub Pages (`https://beynora.github.io/`) & Modo Portable `file://`
 
 > **Garantía Fiduciaria:** Producto sin fines de lucro ni monetización ($0.00 USD/mes de por vida).  
-> **Repositorio Público Clonable:** [`https://github.com/memoestefani/beynora`](https://github.com/memoestefani/beynora)  
-> **Portal Web Público:** [`https://memoestefani.github.io/beynora/`](https://memoestefani.github.io/beynora/)  
+> **Repositorio Público Clonable:** [`https://github.com/beynora/beynora.github.io`](https://github.com/beynora/beynora.github.io)  
+> **Portal Web Público:** [`https://beynora.github.io/`](https://beynora.github.io/)  
 > **Salida Dual:** `dist/index.html` (para hosting web estático) y `dist/beynora.html` (idéntico, portable vía USB o correo sin servidor ni internet).
 
 ---
@@ -12,7 +12,7 @@
 
 1. Rust 2024 (`cargo 1.80+`) y Node.js 20+ (`npm install`).
 2. Microsoft Edge instalado en Windows para la compuerta E2E Headless local (`tests/e2e_quine.test.js`).
-3. Cuenta GitHub (`gh auth login`) con GitHub Actions / GitHub Pages habilitado en `memoestefani/beynora`.
+3. Cuenta GitHub (`gh auth login`) con GitHub Actions / GitHub Pages habilitado en `beynora/beynora.github.io`.
 
 ---
 

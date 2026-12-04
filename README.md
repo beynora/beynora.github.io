@@ -2,8 +2,8 @@
 ## Suite Local-First de Autodefensa Probatoria, Cédula de Preclusión y Puente de Oro ($WIP = 1$)
 
 > **Estado del Proyecto:** ✅ **Sistema 1 (Núcleo Bipolar: Laboral LFT/SOX + Escolar K-12) en Silicio**  
-> **Portal Web Público (GitHub Pages):** [`https://memoestefani.github.io/beynora/`](https://memoestefani.github.io/beynora/)  
-> **Repositorio Clonable:** `git clone https://github.com/memoestefani/beynora.git`  
+> **Portal Web Público (GitHub Pages):** [`https://beynora.github.io/`](https://beynora.github.io/)  
+> **Repositorio Clonable:** `git clone https://github.com/beynora/beynora.github.io.git`  
 > **Costo de Reposo y Monetización:** **Sin fines de lucro · \$0.00 USD/mes de por vida** (`dist/index.html` y `dist/beynora.html`)  
 > **Invarianza de Red:** **$C = 0\text{ bits}$** (CSP `connect-src 'none'`, `0` `fetch()`, `0` `data:text/css`)  
 > **Presupuesto de Silicio:** **$< 65\text{ KB}$** ($\le 350$ nodos DOM en `<body>`, compatible `file://` y móvil `<= 768px`)  

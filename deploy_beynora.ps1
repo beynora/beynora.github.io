@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Pipeline soberano pre-flight y despliegue para Beynora v0.6 (Sistema 1 Puro).
     Construye Vite + Quine Rust, audita presupuesto (<65 KB, <=350 DOM, Cero-Red/CSP),
@@ -70,7 +70,7 @@ if ($DryRun) {
 Write-Host "`nEmpujando rama main hacia GitHub para activar GitHub Pages (.github/workflows/deploy_pages.yml)..." -ForegroundColor Yellow
 git push origin main
 if ($LASTEXITCODE -ne 0) { throw "Fallo en git push origin main." }
-Write-Host "🎉 Push completado. GitHub Pages publicará en https://memoestefani.github.io/beynora/" -ForegroundColor Green
+Write-Host "🎉 Push completado. GitHub Pages publicará en https://beynora.github.io/" -ForegroundColor Green
 } finally {
     Pop-Location
 }
