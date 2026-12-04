@@ -1,5 +1,5 @@
 // crates/beynora-core/src/compiler/mod.rs
-// Sovereign Single-File Quine HTML Packager v0.8 (GOLD-465, GOLD-594, GOLD-616)
+// Sovereign Single-File Quine HTML Packager v0.9 (GOLD-465, GOLD-594, GOLD-616)
 // Pipeline único desde bundle Vite (dist_webapp) + SSOT __BEYNORA_DATA__ (incluyendo strings.json por idioma)
 
 pub mod audit;
@@ -193,9 +193,13 @@ fn project_red_flags_array(arr: &[serde_json::Value]) -> serde_json::Value {
     )
 }
 
-fn project_ui_forensic_rules(val: &serde_json::Value) -> (serde_json::Value, serde_json::Value) {
+fn project_ui_forensic_rules(val: &serde_json::Value) -> (serde_json::Value, serde_json::Value, serde_json::Value) {
     if let Some(arr) = val.as_array() {
-        return (project_rules_array(arr), serde_json::Value::Array(Vec::new()));
+        return (
+            project_rules_array(arr),
+            serde_json::Value::Array(Vec::new()),
+            serde_json::Value::Array(Vec::new()),
+        );
     }
     let rules = val
         .get("rules")
@@ -207,7 +211,12 @@ fn project_ui_forensic_rules(val: &serde_json::Value) -> (serde_json::Value, ser
         .and_then(|v| v.as_array())
         .map(|a| project_red_flags_array(a))
         .unwrap_or_else(|| serde_json::Value::Array(Vec::new()));
-    (rules, red_flags)
+    let emergency_triage = val
+        .get("emergency_triage_terms")
+        .and_then(|v| v.as_array())
+        .map(|a| project_red_flags_array(a))
+        .unwrap_or_else(|| serde_json::Value::Array(Vec::new()));
+    (rules, red_flags, emergency_triage)
 }
 
 /// Compila el bundle Vite + SSOT JSON/TOML en el Quine monolítico autosuficiente dist/beynora.html.
@@ -310,13 +319,14 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     }
 
     let rules_path = Path::new(&config.profiles_dir).join("forensic_rules.json");
-    let (forensic_rules, red_flag_terms) = if rules_path.exists() {
+    let (forensic_rules, red_flag_terms, emergency_triage_terms) = if rules_path.exists() {
         let content = fs::read_to_string(&rules_path).map_err(|e| e.to_string())?;
         let parsed: serde_json::Value =
             serde_json::from_str(&content).map_err(|e| e.to_string())?;
         project_ui_forensic_rules(&parsed)
     } else {
         (
+            serde_json::Value::Array(Vec::new()),
             serde_json::Value::Array(Vec::new()),
             serde_json::Value::Array(Vec::new()),
         )
@@ -337,7 +347,8 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         "strings": lang_strings,
         "profiles": serde_json::Value::Object(profiles_map),
         "forensicRules": forensic_rules,
-        "redFlagTerms": red_flag_terms
+        "redFlagTerms": red_flag_terms,
+        "emergencyTriageTerms": emergency_triage_terms
     });
     let ssot_json_str = serde_json::to_string(&ssot_data).map_err(|e| e.to_string())?;
 
@@ -364,7 +375,7 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     let sha256_hash = hex::encode(hasher.finalize());
 
     let manifest = BuildManifest {
-        version: "0.8.0".to_string(),
+        version: "0.9.0".to_string(),
         lang: config.lang.clone(),
         html_size_bytes: audit.size_bytes,
         dom_nodes: audit.dom_nodes,

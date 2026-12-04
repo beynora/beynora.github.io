@@ -207,6 +207,8 @@ fn test_v07_art96_red_flags_and_golden_bridge_invariants() {
     assert_eq!(evaluate_dag(&d).current_unlocked_node, DagNode::Node4GoldenBridge);
 }
 
+use beynora_core::linter::detect_emergency_triage;
+
 #[test]
 fn test_v08_art93_under_six_months_and_sub_gates() {
     let under_six = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 4, 11_731);
@@ -220,12 +222,23 @@ fn test_v08_art93_under_six_months_and_sub_gates() {
 
     let labor: Profile = serde_json::from_str(&read_workspace_file("profiles/corporate_labor.json"))
         .expect("Perfil corporate_labor.json válido");
+    assert_eq!(labor.schema_version, "0.9.0");
     assert_eq!(labor.sub_gates.len(), 3);
     assert_eq!(labor.sub_gates[0].id, "corporate_sox");
     assert_eq!(labor.sub_gates[1].id, "pyme_stps");
     assert_eq!(labor.sub_gates[2].id, "public_oic");
     assert!(!labor.sub_gates[1].clause_text.contains("SOX"));
     assert!(!labor.sub_gates[1].clause_text.contains("D&O"));
+    assert!(labor.sub_gates[1].legal_citations.iter().all(|c| !c.contains("SOX") && !c.contains("D&O")));
+    assert!(labor.sub_gates[2].legal_citations.iter().all(|c| !c.contains("SOX") && !c.contains("D&O")));
     let kit = labor.kit_ventanilla.expect("kit_ventanilla presente");
     assert!(kit.acta_it_plantilla.contains("Laptop"));
+}
+
+#[test]
+fn test_v09_emergency_triage_isolation() {
+    let em = detect_emergency_triage("Recibí una amenaza de muerte y agresión física en planta.");
+    assert!(!em.is_empty());
+    let clean = detect_emergency_triage("Me excluyeron de las minutas de seguimiento de noviembre.");
+    assert!(clean.is_empty());
 }

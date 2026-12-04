@@ -1,5 +1,5 @@
 {
-  "suiteBadge": "v0.8·S1",
+  "suiteBadge": "v0.9·S1",
   "btnStealth": "🕶️ Ocultar",
   "btnStealthNormal": "☀️ Volver",
   "btnPanic": "🗑️ Borrar",
@@ -24,9 +24,10 @@
   "capacityOver": "Texto largo: acorta",
   "minutaCopied": "✅ Minuta copiada.",
   "minutaCopyError": "⚠️ Copia manual.",
-  "overflowBlocked": "⛔ El texto rebasa 1 hoja aunque está compactado. Acorta los hechos o saltos de línea antes de imprimir para no cortar el QR ni el sello.",
-  "verifySealMatch": "✅ Coincide con el sello SHA-256 de este documento.",
-  "verifySealMismatch": "❌ No coincide con el sello SHA-256 actual (o faltan hexadecimales >= 12).",
-  "actaItCopied": "✅ Acta entrega IT copiada.",
-  "fileHashAttached": "✅ Hash SHA-256 calculado en RAM y añadido al canal probatorio."
+  "overflowBlocked": "⛔ Rebasa 1 hoja incluso compactado. Acorta hechos o saltos de línea.",
+  "verifySealMatch": "✅ Coincide con el sello SHA-256.",
+  "verifySealMismatch": "❌ No coincide con el sello SHA-256 (o < 12 hex).",
+  "actaItCopied": "✅ Acta IT copiada.",
+  "fileHashAttached": "✅ Hash SHA-256 añadido al campo Prueba.",
+  "iframeBlockedWarning": "No abrir dentro de otro sitio (iframe). Abre en pestaña propia."
 }

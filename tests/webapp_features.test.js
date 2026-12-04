@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { getPresetList, getPresetById } from "../web/js/presets.js";
-import { sanitizeForensicText, detectRedFlags } from "../web/js/linter_forense.js";
+import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert } from "../web/js/linter_forense.js";
 import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
 import { t } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
@@ -95,4 +95,47 @@ test("i18n SSOT ES y PrintGuard (WebView, Capacidad 1 Hoja, Minuta 15m)", () => 
     profile: {}
   });
   assert.ok(actaIt.includes("Ana Ruiz") && actaIt.includes("Empresa X") && actaIt.includes("Laptop"));
+});
+
+test("v0.9 Triage de Emergencia, Prescripción Art. 518 LFT y Guardia Monotónica renderSeq", () => {
+  const em = detectEmergencyTriage("Hubo amenaza de muerte ayer.", { selectedMarkers: ["LIPT_42"] });
+  assert.ok(em.some((e) => e.id === "EM_LIPT42_PHYSICAL"));
+  assert.ok(em.some((e) => e.id === "EM_SEVERE_THREAT"));
+  assert.ok(detectEmergencyTriage("Hubo golpeó y fractura grave.").some((e) => e.id === "EM_PHYSICAL_VIOLENCE"));
+  assert.equal(detectEmergencyTriage("Exclusión de juntas semanales.").length, 0);
+
+  const rxPast = evaluatePrescriptionAlert({
+    fechaStr: "2026-01-10",
+    isLabor: true,
+    now: new Date("2026-03-10T12:00:00Z")
+  });
+  assert.equal(rxPast?.type, "prescription_art518");
+  assert.ok(rxPast.daysElapsed >= 45);
+
+  const rxFuture = evaluatePrescriptionAlert({
+    fechaStr: "2027-01-10",
+    isLabor: true,
+    now: new Date("2026-12-04T12:00:00Z")
+  });
+  assert.equal(rxFuture?.type, "future");
+
+  const rxSchool = evaluatePrescriptionAlert({
+    fechaStr: "2026-01-10",
+    isLabor: false,
+    now: new Date("2026-12-04T12:00:00Z")
+  });
+  assert.equal(rxSchool, null);
+
+  let renderSeq = 0;
+  let committed = "";
+  const commitIfCurrent = (seq, digest) => {
+    if (seq !== renderSeq) return false;
+    committed = digest;
+    return true;
+  };
+  const s1 = ++renderSeq;
+  const s2 = ++renderSeq;
+  assert.equal(commitIfCurrent(s1, "stale_digest"), false);
+  assert.equal(commitIfCurrent(s2, "fresh_digest"), true);
+  assert.equal(committed, "fresh_digest");
 });

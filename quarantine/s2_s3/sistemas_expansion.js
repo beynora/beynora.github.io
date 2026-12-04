@@ -11,7 +11,7 @@
  * @param {number} tasaGrupoControl - Tasa del grupo mayoritario o de control (0 a 1).
  * @returns {object} { ratio, existeImpactoDispar, porcentajeDisparidad }
  */
-export function calculateDisparateImpact(tasaGrupoEnfocado, tasaGrupoControl) {
+function calculateDisparateImpact(tasaGrupoEnfocado, tasaGrupoControl) {
   if (!tasaGrupoControl || tasaGrupoControl <= 0) {
     return { ratio: 1.0, existeImpactoDispar: false, mensaje: 'Tasa de control inválida' };
   }
@@ -30,7 +30,7 @@ export function calculateDisparateImpact(tasaGrupoEnfocado, tasaGrupoControl) {
 /**
  * Catálogo fiduciario de aseguradoras y corredores de pólizas D&O.
  */
-export const DO_BROKER_REGISTRY = [
+const DO_BROKER_REGISTRY = [
   { id: 'chubb', nombre: 'Chubb Seguros México / Chubb Global', tipo: 'Aseguradora D&O Primaria', plazoAvisoHoras: 72 },
   { id: 'aig', nombre: 'AIG Insurance / American International', tipo: 'Reasegurador Corporativo', plazoAvisoHoras: 48 },
   { id: 'marsh', nombre: 'Marsh & McLennan Agente de Seguros', tipo: 'Corredor de Riesgos Fiduciarios', plazoAvisoHoras: 72 },
@@ -41,7 +41,7 @@ export const DO_BROKER_REGISTRY = [
 /**
  * Genera un borrador formal de notificación de siniestro para el corredor de póliza D&O.
  */
-export function generateDoNoticeDraft(empresa, promovente, fechaIncidente, sha256Digest) {
+function generateDoNoticeDraft(empresa, promovente, fechaIncidente, sha256Digest) {
   return `NOTIFICACIÓN FORMAL DE RIESGO FIDUCIARIO Y RESERVA DE COBERTURA D&O
 A: DEPARTAMENTO DE RIESGOS / CORREDOR DE SEGUROS DE ${empresa.toUpperCase()}
 ASUNTO: AVISO PREVENTIVO DE CONDUCTA DOLOSA INHABILITANTE DE PÓLIZA D&O
@@ -55,7 +55,7 @@ Se formula reserva expresa de derechos: en caso de negativa al Puente de Oro en 
  * Calcula el Coeficiente de Parasitismo Intermediario (CPI) de Charlie Munger.
  * CPI = (Donación Bruta / Entregable Directo a la Víctima)
  */
-export function calculateParasiticCpi(donacionBruta, entregableDirecto) {
+function calculateParasiticCpi(donacionBruta, entregableDirecto) {
   if (!entregableDirecto || entregableDirecto <= 0) return { cpi: 0, nivel: 'Indefinido' };
   const cpi = Math.round((donacionBruta / entregableDirecto) * 10) / 10;
   return {
@@ -70,7 +70,7 @@ export function calculateParasiticCpi(donacionBruta, entregableDirecto) {
 /**
  * Nodos demostrativos del Grafo de Dinero Upstream (Sistema 3).
  */
-export const SAMPLE_MONEY_GRAPH = [
+const SAMPLE_MONEY_GRAPH = [
   { id: 'fund_01', entidad: 'Tides Foundation / Sponsor 501(c)(3)', rol: 'Fondo Sombrilla Fiscal', montoAnualUSD: '$420,000,000' },
   { id: 'fund_02', entidad: 'Open Society Initiatives / DAF Pool', rol: 'Patrocinador Upstream', montoAnualUSD: '$310,000,000' },
   { id: 'fund_03', entidad: 'WESP Colectivo Operativo Universitario', rol: 'Célula Receptora en Campus', montoAnualUSD: '$12,500,000' }
@@ -79,7 +79,7 @@ export const SAMPLE_MONEY_GRAPH = [
 /**
  * Genera el borrador formal de la Denuncia Tributaria Formulario IRS 13909.
  */
-export function generateIrs13909Draft(entidadSombrilla, montoDesvio, descripcion) {
+function generateIrs13909Draft(entidadSombrilla, montoDesvio, descripcion) {
   return `FORM 13909 — TAX-EXEMPT ORGANIZATION COMPLAINT (IRS REFERRAL)
 TARGET EXEMPT ENTITY: ${entidadSombrilla.toUpperCase()}
 VIOLATION CODE: IRC § 501(c)(3) — DIVERSION OF CHARITABLE ASSETS & MATERIAL MISREPRESENTATION

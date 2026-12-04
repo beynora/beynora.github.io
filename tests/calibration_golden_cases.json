@@ -1,6 +1,7 @@
 {
-  "version": "0.8.0",
+  "version": "0.9.0",
   "uma_daily_cents": 10857,
+  "uma_reference_note": "Fixture golden calibrado a UMA 2024 (10857 centavos); el runtime SSOT en profiles/corporate_labor.json utiliza UMA 2026 (11731 centavos).",
   "cases": [
     {
       "id": "G-01",

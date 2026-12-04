@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:;">
   <meta name="referrer" content="no-referrer">
-  <title>Beynora v0.8</title>
+  <title>Beynora v0.9</title>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/sheet.css">
@@ -13,7 +13,7 @@
 </head>
 <body data-mobile-pane="inspector">
   <header class="apple-toolbar">
-    <div class="toolbar-leading"><div class="suite-brand"><span>🛡️ Beynora</span><span class="suite-badge" data-i18n="suiteBadge">v0.8·S1</span></div></div>
+    <div class="toolbar-leading"><div class="suite-brand"><span>🛡️ Beynora</span><span class="suite-badge" data-i18n="suiteBadge">v0.9·S1</span></div></div>
     <div class="toolbar-center"><div id="presetPills" class="preset-pills" role="group" aria-label="Casos"></div></div>
     <div class="toolbar-trailing">
       <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth">🕶️ Ocultar</button>
@@ -22,6 +22,7 @@
     </div>
   </header>
 
+  <div id="iframeBlockBanner" class="webview-banner hidden no-print" role="alert"></div>
   <div id="webviewBanner" class="webview-banner hidden no-print" role="alert">⚠️ Abre en Safari, Chrome o Edge para imprimir PDF.</div>
 
   <div class="mobile-view-bar no-print" role="tablist">
@@ -48,13 +49,14 @@
           <div><label for="inputEntidad" class="field-label" id="lblEntidad">Empresa/Escuela</label><input type="text" id="inputEntidad" class="apple-input" autocomplete="off"></div>
           <div><label for="inputRfc" class="field-label">RFC/Folio</label><input type="text" id="inputRfc" class="apple-input" autocomplete="off"></div>
         </div>
-        <div class="form-field"><label for="inputDomicilio" class="field-label">Domicilio (opcional)</label><input type="text" id="inputDomicilio" class="apple-input" autocomplete="off" placeholder="Calle, número y colonia"></div>
+        <div class="form-field"><label for="inputDomicilio" class="field-label">Domicilio (opcional)</label><input type="text" id="inputDomicilio" class="apple-input" autocomplete="off" placeholder="Calle y colonia"></div>
         <div class="form-field form-row-2">
           <div><label for="inputFecha" class="field-label">Fecha</label><input type="date" id="inputFecha" class="apple-input" autocomplete="off" required></div>
           <div><label for="inputCanal" class="field-label">Prueba</label><input type="text" id="inputCanal" class="apple-input" autocomplete="off" placeholder="Correo/chat"></div>
         </div>
+        <div id="dateAlertBox" class="red-flag-box hidden"></div>
         <div class="form-field">
-          <label for="inputEvidenceFile" class="field-label">Sellar archivo (solo hash local RAM, &le;25 MB)</label>
+          <label for="inputEvidenceFile" class="field-label">Sellar archivo (hash local &le;25 MB)</label>
           <input type="file" id="inputEvidenceFile" class="apple-input" accept="image/*,.pdf,.eml,.txt">
           <span id="evidenceFileHashStatus" class="field-hint"></span>
         </div>
@@ -81,6 +83,7 @@
           <label for="inputHechos" class="field-label">Relato (Fechas y Personas)</label>
           <textarea id="inputHechos" class="apple-textarea" autocomplete="off" maxlength="1600" data-i18n-placeholder="factsPlaceholder" placeholder="Fecha, lugar y pruebas..."></textarea>
           <div id="linterPill" class="linter-pill"></div>
+          <div id="emergencyTriageBox" class="emergency-triage-box hidden" role="alert"></div>
           <div id="redFlagBox" class="red-flag-box hidden"></div>
           <div id="sheetCapacityWrap" class="capacity-wrap">
             <div class="capacity-track"><div id="sheetCapacityBar" class="capacity-fill" style="width:45%"></div></div>
@@ -117,9 +120,9 @@
       <details class="legal-drawer"><summary id="legalDrawerSummary">⚖️ Leyes</summary><ul id="legalDrawerContent" class="drawer-list"></ul></details>
 
       <details id="verifySealDrawer" class="verify-drawer no-print">
-        <summary>🔎 Verificar Sello SHA-256 (Offline)</summary>
+        <summary>🔎 Verificar Sello SHA-256</summary>
         <div class="form-field" style="margin-top:8px">
-          <input type="text" id="inputVerifyHash" class="apple-input" autocomplete="off" placeholder="Pega QR o SHA-256 (&ge;12 hex)">
+          <input type="text" id="inputVerifyHash" class="apple-input" autocomplete="off" placeholder="QR o SHA-256 (&ge;12 hex)">
           <div id="verifySealResult" class="field-hint"></div>
         </div>
       </details>

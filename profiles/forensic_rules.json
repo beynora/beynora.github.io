@@ -95,5 +95,22 @@
       "pattern_terms": ["delito", "fraude", "robo", "extorsión", "extorsion"],
       "guidance": "No califiques delitos: narra el hecho exacto."
     }
+  ],
+  "emergency_triage_terms": [
+    {
+      "id": "EM_PHYSICAL_VIOLENCE",
+      "pattern_terms": ["golpeó", "golpeo", "golpiza", "fractura", "lesión física", "lesion fisica", "sangre", "arma", "cuchillo", "navaja"],
+      "guidance": "Riesgo físico detectado: acude de inmediato a emergencias (911) o atención médica y solicita parte de lesiones."
+    },
+    {
+      "id": "EM_SEXUAL_ABUSE",
+      "pattern_terms": ["abuso sexual", "acoso sexual", "tocamientos", "violación", "violacion", "agresión sexual", "agresion sexual"],
+      "guidance": "Posible violencia sexual: denuncia ante Ministerio Público / Fiscalía (911) y solicita apoyo (Línea de la Vida 800-911-2000)."
+    },
+    {
+      "id": "EM_SEVERE_THREAT",
+      "pattern_terms": ["amenaza de muerte", "me va a matar", "te voy a matar", "secuestro", "extorsión armada"],
+      "guidance": "Amenaza grave detectada: prioriza tu integridad física al 911 / Fiscalía y asesórate gratis en PROFEDET (800-911-7877)."
+    }
   ]
 }

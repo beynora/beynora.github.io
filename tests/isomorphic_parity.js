@@ -13,7 +13,7 @@ import {
   calculateFiduciaryTaxDiscrete,
   calculateMonthlyIsrArt96Cents
 } from "../web/js/tax_calculator.js";
-import { canonicalizeJson, computeSha256, sha256Pure, computeFileSha256, verifySealHash } from "../web/js/crypto_ots.js";
+import { canonicalizeJson, computeSha256, sha256Pure, computeFileSha256, verifySealHash, buildReceiptPayload } from "../web/js/crypto_ots.js";
 import { sanitizeFacts, detectRedFlags } from "../web/js/linter_forense.js";
 import { evaluateDag, DagClassification, DagNode } from "../web/js/dag_engine.js";
 
@@ -172,4 +172,25 @@ test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async (
   assert.equal(verifySealHash(pure, `BEYNORA v1 | 2026-10-15 | laboral | SHA256:${pure.slice(0, 32)}`).valid, true);
   assert.equal(verifySealHash(pure, "b94d27").valid, false);
   assert.equal(verifySealHash(pure, "f".repeat(32)).valid, false);
+
+  const pBase = buildReceiptPayload({
+    scope: "laboral",
+    subGate: "corporate_sox",
+    date: "2026-10-15",
+    claimantName: "Ana",
+    entityName: "Corp",
+    rfc: "ABC010101AA1",
+    domicilio: "Reforma 10",
+    evidenceChannel: "Correo",
+    factsDigest: pure,
+    classification: "SystematicLipt5dAccredited",
+    liptMarkers: ["LIPT_12"],
+    tenureYears: 3,
+    settlementProposedCents: 18000000,
+    exemptCents: 3167370,
+    goldenBridgeAccepted: true
+  });
+  assert.equal(pBase.schema, "beynora.receipt.v2");
+  const pOtherGate = buildReceiptPayload({ ...pBase, scope: "laboral", subGate: "public_oic", date: "2026-10-15", claimantName: "Ana", entityName: "Corp", rfc: "XYZ990101BB2", domicilio: "Centro 20", evidenceChannel: "Correo", factsDigest: pure, classification: "SystematicLipt5dAccredited", liptMarkers: ["LIPT_12"], tenureYears: 3, settlementProposedCents: 18000000, exemptCents: 3167370, goldenBridgeAccepted: true });
+  assert.notEqual(canonicalizeJson(pBase), canonicalizeJson(pOtherGate));
 });

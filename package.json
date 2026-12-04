@@ -1,8 +1,8 @@
 {
   "name": "beynora",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "type": "module",
-  "description": "Beynora v0.8: El Escudo Soberano en Piso Cero — Apple HIG, Art. 96 2026 & Quine Monolítico",
+  "description": "Beynora v0.9: El Escudo Soberano en Piso Cero — Apple HIG, Art. 96 2026 & Quine Monolítico",
   "scripts": {
     "dev": "vite web --port 5174",
     "build": "vite build",

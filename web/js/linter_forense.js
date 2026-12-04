@@ -91,20 +91,29 @@ const FALLBACK_RED_FLAG_TERMS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" 
   }
 ];
 
-function resolveRules(customRules) {
-  if (Array.isArray(customRules) && customRules.length > 0) return customRules;
-  if (typeof globalThis !== "undefined" && Array.isArray(globalThis.__BEYNORA_DATA__?.forensicRules) && globalThis.__BEYNORA_DATA__.forensicRules.length > 0) {
-    return globalThis.__BEYNORA_DATA__.forensicRules;
+const FALLBACK_EMERGENCY_TRIAGE = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? [] : [
+  {
+    id: "EM_PHYSICAL_VIOLENCE",
+    pattern_terms: ["golpeó", "golpeo", "golpiza", "fractura", "lesión física", "lesion fisica", "sangre", "arma", "cuchillo", "navaja"],
+    guidance: "Riesgo físico detectado: acude de inmediato a emergencias (911) o atención médica y solicita parte de lesiones."
+  },
+  {
+    id: "EM_SEXUAL_ABUSE",
+    pattern_terms: ["abuso sexual", "acoso sexual", "tocamientos", "violación", "violacion", "agresión sexual", "agresion sexual"],
+    guidance: "Posible violencia sexual: denuncia ante Ministerio Público / Fiscalía (911) y solicita apoyo (Línea de la Vida 800-911-2000)."
+  },
+  {
+    id: "EM_SEVERE_THREAT",
+    pattern_terms: ["amenaza de muerte", "me va a matar", "te voy a matar", "secuestro", "extorsión armada"],
+    guidance: "Amenaza grave detectada: prioriza tu integridad física al 911 / Fiscalía y asesórate gratis en PROFEDET (800-911-7877)."
   }
-  return FALLBACK_FORENSIC_RULES;
-}
+];
 
-function resolveRedFlagRules(customRedFlags) {
-  if (Array.isArray(customRedFlags) && customRedFlags.length > 0) return customRedFlags;
-  if (typeof globalThis !== "undefined" && Array.isArray(globalThis.__BEYNORA_DATA__?.redFlagTerms) && globalThis.__BEYNORA_DATA__.redFlagTerms.length > 0) {
-    return globalThis.__BEYNORA_DATA__.redFlagTerms;
-  }
-  return FALLBACK_RED_FLAG_TERMS;
+function resolveSsotList(customList, dataKey, fallback) {
+  if (Array.isArray(customList) && customList.length > 0) return customList;
+  const compiled = typeof globalThis !== "undefined" ? globalThis.__BEYNORA_DATA__?.[dataKey] : null;
+  if (Array.isArray(compiled) && compiled.length > 0) return compiled;
+  return fallback;
 }
 
 const WORD_CHAR_RE = /[\p{L}\p{N}_]/u;
@@ -151,7 +160,7 @@ function replaceTermGlobalBoundary(text, term, replacement) {
  */
 export function sanitizeFacts(rawText, customRules = null) {
   const text = String(rawText || "");
-  const rules = resolveRules(customRules);
+  const rules = resolveSsotList(customRules, "forensicRules", FALLBACK_FORENSIC_RULES);
   let currentText = text;
   const applied = [];
 
@@ -191,15 +200,10 @@ export function sanitizeForensicText(rawText, customRules = null) {
   };
 }
 
-/**
- * Detecta alertas blandas (absolutos, diagnósticos informales, etiquetas penales) sin alterar el relato.
- */
-export function detectRedFlags(rawText, customRedFlags = null) {
+function scanTermRules(rawText, rules) {
   const text = String(rawText || "");
   if (!text.trim()) return [];
-  const rules = resolveRedFlagRules(customRedFlags);
   const hits = [];
-
   for (const rule of rules) {
     const terms = rule.pattern_terms || rule.patternTerms || [];
     for (const term of terms) {
@@ -210,4 +214,49 @@ export function detectRedFlags(rawText, customRedFlags = null) {
     }
   }
   return hits;
+}
+
+/**
+ * Detecta alertas blandas (absolutos, diagnósticos informales, etiquetas penales) sin alterar el relato.
+ */
+export function detectRedFlags(rawText, customRedFlags = null) {
+  return scanTermRules(rawText, resolveSsotList(customRedFlags, "redFlagTerms", FALLBACK_RED_FLAG_TERMS));
+}
+
+/**
+ * Detecta riesgo físico grave, violencia sexual o amenazas para triaje de emergencia (Arbitraje 26).
+ */
+export function detectEmergencyTriage(rawText, { selectedMarkers = [], customRules = null } = {}) {
+  const hits = scanTermRules(rawText, resolveSsotList(customRules, "emergencyTriageTerms", FALLBACK_EMERGENCY_TRIAGE));
+  if (Array.isArray(selectedMarkers) && selectedMarkers.includes("LIPT_42") && !hits.some((h) => h.id === "EM_PHYSICAL_VIOLENCE")) {
+    hits.push({
+      id: "EM_LIPT42_PHYSICAL",
+      term: "LIPT-42",
+      guidance: "Agresión física (LIPT-42): ante riesgo o lesiones llama al 911, pide parte médico y notifica a MP/SEP."
+    });
+  }
+  return hits;
+}
+
+/**
+ * Valida fechas futuras inválidas y alerta cercanía al plazo perentorio de prescripción laboral (Art. 518 LFT: 2 meses).
+ */
+export function evaluatePrescriptionAlert({ fechaStr = "", isLabor = true, now = new Date() } = {}) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fechaStr || "").trim());
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  const diffDays = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - dt.getTime()) / 86_400_000);
+  if (diffDays < -1) {
+    return { type: "future", daysElapsed: diffDays, message: "⚠️ Fecha futura: verifica el día exacto antes de sellar." };
+  }
+  if (isLabor && diffDays >= 45) {
+    return {
+      type: "prescription_art518",
+      daysElapsed: diffDays,
+      message: `⏳ Alerta Art. 518 LFT (${diffDays}d): prescribe a 2 meses. Acude a CFCRL / PROFEDET (800-911-7877).`
+    };
+  }
+  return null;
 }

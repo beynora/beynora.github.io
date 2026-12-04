@@ -1,4 +1,4 @@
-name: Beynora v0.8 CI & GitHub Pages Deploy
+name: Beynora v0.9 CI & GitHub Pages Deploy
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Quine (<=80 KB), Audit & Verify Parity
+    name: Build Quine (<=80 KB / <=27 KB gzip), Audit & Verify Parity
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -25,10 +25,10 @@ jobs:
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
 
       - name: Cache Cargo registry and target
@@ -51,8 +51,10 @@ jobs:
       - name: Build Quine HTML (<=80 KB, C=0 bits)
         run: cargo run --package beynora-core -- --build-quine --lang es
 
-      - name: Audit Quine Silicon Budget & Zero-Network CSP
-        run: cargo run --package beynora-core -- --audit-budget --lang es
+      - name: Audit Quine Silicon Budget (Raw + Gzip) & Zero-Network CSP
+        run: |
+          cargo run --package beynora-core -- --audit-budget --lang es
+          node -e "const fs=require('fs'),z=require('zlib'); const g=z.gzipSync(fs.readFileSync('dist/beynora.html'),{level:9}).length; console.log('gzip_bytes='+g); if(g>27000) process.exit(1);"
 
       - name: Run Rust Unit & Golden Suite (N=20)
         run: cargo test --package beynora-core

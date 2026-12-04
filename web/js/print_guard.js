@@ -27,14 +27,27 @@ export function estimateSheetCapacity({ hechos = "", markersCount = 0, isLabor =
 }
 
 export function measureSheetOverflow(sheetEl) {
-  if (!sheetEl || !sheetEl.clientHeight) return false;
-  return sheetEl.scrollHeight > sheetEl.clientHeight + 2;
+  if (!sheetEl) return false;
+  if (typeof window !== "undefined" && window.innerWidth > 768 && sheetEl.clientHeight > 0) {
+    return sheetEl.scrollHeight > sheetEl.clientHeight + 2;
+  }
+  if (typeof document === "undefined" || !document.body) return false;
+  const clone = sheetEl.cloneNode(true);
+  clone.removeAttribute("id");
+  clone.classList.add("sheet-measure-host");
+  document.body.appendChild(clone);
+  try {
+    return clone.clientHeight > 0 && clone.scrollHeight > clone.clientHeight + 2;
+  } finally {
+    document.body.removeChild(clone);
+  }
 }
 
-export function applySheetCapacityUi({ capacity, isRealOverflow = false, sheetEl, barEl, labelEl, warnEl, confirmBtnEl }) {
+export function applySheetCapacityUi({ capacity, forceCompact = false, isRealOverflow = false, sheetEl, barEl, labelEl, warnEl, confirmBtnEl }) {
   const hardOverflow = Boolean(isRealOverflow);
+  const compactActive = Boolean(forceCompact || capacity?.shouldCompact || hardOverflow);
   if (sheetEl) {
-    sheetEl.classList.toggle("sheet-compact", Boolean(capacity?.shouldCompact || hardOverflow));
+    sheetEl.classList.toggle("sheet-compact", compactActive);
   }
   if (barEl && capacity) {
     barEl.style.width = `${hardOverflow ? 100 : capacity.pct}%`;

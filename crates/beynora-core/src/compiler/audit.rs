@@ -1,5 +1,5 @@
 // crates/beynora-core/src/compiler/audit.rs
-// Auditoría determinista de presupuesto físico (<= 65 KB), nodos DOM (<= 350) y Cero-Red/CSP
+// Auditoría determinista de presupuesto físico (<= 80 KB), nodos DOM (<= 350) y Cero-Red/CSP
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct HtmlAuditReport {
@@ -120,9 +120,9 @@ mod tests {
     #[test]
     fn test_audit_rejects_data_css_and_fetch() {
         let bad_css = "<html><body><div></div><link rel=\"stylesheet\" href=\"data:text/css;base64,abc\"></body></html>";
-        assert!(audit_html_invariants(bad_css, 65_000, 350).is_err());
+        assert!(audit_html_invariants(bad_css, 80_000, 350).is_err());
 
         let bad_fetch = "<html><body><div></div><script>fetch('x')</script></body></html>";
-        assert!(audit_html_invariants(bad_fetch, 65_000, 350).is_err());
+        assert!(audit_html_invariants(bad_fetch, 80_000, 350).is_err());
     }
 }

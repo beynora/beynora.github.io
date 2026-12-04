@@ -4,14 +4,7 @@
 import { t } from "./i18n.js";
 import { renderQrSvg } from "./qr_svg.js";
 import { DagClassification } from "./dag_engine.js";
-
-function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+import { escapeHtml } from "./inspector_ui.js";
 
 export function formatMxnFromCents(cents, lang = "es") {
   const locale = lang === "en" ? "en-US" : lang === "fr" ? "fr-FR" : lang === "he" ? "he-IL" : "es-MX";
@@ -22,6 +15,9 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
   const lang = state.lang || "es";
   const fmt = (c) => formatMxnFromCents(c, lang);
   const isLabor = state.ambito === "laboral";
+  const subGateCfg = isLabor
+    ? (profile?.sub_gates || []).find((g) => g.id === state.subGate) || (profile?.sub_gates || [])[0] || null
+    : null;
 
   const sheetTitle = document.getElementById("sheetTitle");
   const sheetRegime = document.getElementById("sheetRegime");
@@ -56,9 +52,6 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
     const entidad = state.entidad?.trim() || "[Empresa / Escuela]";
     const rfcStr = state.rfc?.trim() ? ` · RFC: ${state.rfc.trim().toUpperCase()}` : "";
     const domStr = state.domicilio?.trim() ? ` · Domicilio: ${state.domicilio.trim()}` : "";
-    const subGateCfg = isLabor
-      ? (profile?.sub_gates || []).find((g) => g.id === state.subGate) || (profile?.sub_gates || [])[0] || null
-      : null;
     const auth = isLabor
       ? `Representante Legal con Poder General para Pleitos y Cobranzas (${subGateCfg?.label || profile?.recipient_authority || "RRHH / Legal"})`
       : profile?.recipient_authority || "Dirección";
@@ -97,7 +90,6 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
     if (state.goldenBridgeAccepted === false) {
       sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">NODO 4 — PUENTE DE ORO INACTIVO:</div><div class="golden-bridge-text">Activa la propuesta de solución pacífica / medidas 24h en el panel izquierdo para emitir la Cédula con valor extrajudicial pleno.</div>`;
     } else if (isLabor && tax) {
-      const subGateCfg = (profile?.sub_gates || []).find((g) => g.id === state.subGate) || (profile?.sub_gates || [])[0] || null;
       const rehire = profile?.golden_bridge?.rehire_clause_text || "Eligible for Rehire";
       const gateExtra = subGateCfg ? ` <b>${escapeHtml(subGateCfg.primary_statute)}:</b> ${escapeHtml(subGateCfg.clause_text)}` : "";
       sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">PUENTE DE ORO Y RESOLUCIÓN COOPERATIVA (ART. 53-I LFT):</div><div class="golden-bridge-text">Convenio Art. 93-XIII y 95/96 LISR: <b>${fmt(tax.exemptAmountCents)}</b> exentos de <b>${fmt(tax.totalSettlementCents)}</b> (neto: <b>${fmt(tax.projectedNetCents)}</b>), <b>Entrega contra Pago (DvP) ante CFCRL</b>, <em>Garden Leave</em>, no desprestigio y <b>${escapeHtml(rehire)}</b>.${gateExtra} Plazo: 72h.</div>`;
@@ -106,11 +98,14 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
     }
   }
 
-  if (drawerSummary && profile?.legal_drawer?.summary_label) {
-    drawerSummary.textContent = `⚖️ ${profile.legal_drawer.summary_label}`;
+  if (drawerSummary) {
+    const label = isLabor && subGateCfg ? `${subGateCfg.label} (${subGateCfg.primary_statute})` : profile?.legal_drawer?.summary_label;
+    if (label) drawerSummary.textContent = `⚖️ ${label}`;
   }
   if (drawerBody) {
-    const citations = profile?.legal_drawer?.citations || [];
+    const citations = (isLabor && Array.isArray(subGateCfg?.legal_citations) && subGateCfg.legal_citations.length)
+      ? subGateCfg.legal_citations
+      : (profile?.legal_drawer?.citations || []);
     drawerBody.innerHTML = citations.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
   }
 }

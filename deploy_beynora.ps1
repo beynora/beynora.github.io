@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
-    Pipeline soberano pre-flight y despliegue para Beynora v0.8 (Sistema 1 Puro).
-    Construye Vite + Quine Rust, audita presupuesto (<=80 KB, <=350 DOM, Cero-Red/CSP),
+    Pipeline soberano pre-flight y despliegue para Beynora v0.9 (Sistema 1 Puro).
+    Construye Vite + Quine Rust, audita presupuesto (<=80 KB raw / <=27 KB gzip, <=350 DOM, Cero-Red/CSP),
     ejecuta pruebas Rust + Paridad + E2E Edge Headless y publica en GitHub Pages.
 .PARAMETER DryRun
     Ejecuta todas las compuertas sin desplegar en la nube.
@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 Push-Location $PSScriptRoot
 try {
 
-Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v0.8 (lang=$Lang)" -ForegroundColor Cyan
+Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v0.9 (lang=$Lang)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 Write-Host "`n[Paso 1/6] Compilando WebApp modular con Vite..." -ForegroundColor Yellow
@@ -24,13 +24,21 @@ npm run build
 if ($LASTEXITCODE -ne 0) { throw "Fallo en npm run build." }
 Write-Host "✅ Bundle dist_webapp generado." -ForegroundColor Green
 
-Write-Host "`n[Paso 2/6] Compilando Quine HTML Monolítico (<=80 KB, <21 KB gzip, 0 fetch)..." -ForegroundColor Yellow
+Write-Host "`n[Paso 2/6] Compilando Quine HTML Monolítico (<=80 KB raw, <=27 KB gzip, 0 fetch)..." -ForegroundColor Yellow
 cargo run --package beynora-core -j 1 -- --build-quine --lang $Lang
 if ($LASTEXITCODE -ne 0) { throw "Fallo al compilar el Quine HTML." }
 
-Write-Host "`n[Paso 3/6] Auditando presupuesto físico, nodos DOM y Cero-Red..." -ForegroundColor Yellow
+Write-Host "`n[Paso 3/6] Auditando presupuesto físico (raw + gzip), nodos DOM y Cero-Red..." -ForegroundColor Yellow
 cargo run --package beynora-core -j 1 -- --audit-budget --lang $Lang
 if ($LASTEXITCODE -ne 0) { throw "Auditoría de presupuesto/DOM/Cero-Red fallida." }
+$rawBytes = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot "dist/beynora.html"))
+$gzStream = New-Object IO.MemoryStream
+$gzCodec = New-Object IO.Compression.GzipStream($gzStream, [IO.Compression.CompressionLevel]::Optimal, $true)
+$gzCodec.Write($rawBytes, 0, $rawBytes.Length)
+$gzCodec.Dispose()
+$gzipLen = $gzStream.Length
+Write-Host ("   🗜️  Peso comprimido Gzip Optimal: {0} bytes ({1:N2} KB / 27,000 B máx)" -f $gzipLen, ($gzipLen / 1024)) -ForegroundColor Cyan
+if ($gzipLen -gt 27000) { throw "Presupuesto gzip superado: $gzipLen > 27000 bytes." }
 
 Write-Host "`n[Paso 4/6] Ejecutando suite Rust (unit + Golden Suite N=20 con controles negativos)..." -ForegroundColor Yellow
 cargo test --package beynora-core -j 1 -- --test-threads=1

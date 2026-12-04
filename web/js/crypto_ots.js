@@ -103,30 +103,38 @@ export async function computeSha256(canonicalString) {
 
 export function buildReceiptPayload({
   scope,
+  subGate = "",
   date,
   claimantName,
   entityName,
+  rfc = "",
+  domicilio = "",
   evidenceChannel,
   factsDigest,
   classification,
   liptMarkers,
   tenureYears,
   settlementProposedCents,
-  exemptCents
+  exemptCents,
+  goldenBridgeAccepted = true
 }) {
   return {
-    schema: "beynora.receipt.v1",
+    schema: "beynora.receipt.v2",
     scope,
+    sub_gate: subGate || "",
     date,
     claimant_name: claimantName,
     entity_name: entityName,
+    rfc: String(rfc || "").trim().toUpperCase(),
+    domicilio: String(domicilio || "").trim(),
     evidence_channel: evidenceChannel,
     facts_digest: factsDigest,
     classification,
     lipt_markers: liptMarkers,
     tenure_years: tenureYears,
     settlement_proposed_cents: settlementProposedCents,
-    exempt_cents: exemptCents
+    exempt_cents: exemptCents,
+    golden_bridge_accepted: Boolean(goldenBridgeAccepted)
   };
 }
 

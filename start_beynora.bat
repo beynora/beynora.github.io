@@ -1,11 +1,11 @@
 @echo off
-title BEYNORA v0.6 — Suite Soberana (Apple HIG)
+title BEYNORA v0.9 — Suite Soberana (Apple HIG)
 color 0a
 
 echo ===================================================================
-echo   BEYNORA v0.6 — SUITE SOBERANA EN PISO CERO ^| APPLE HIG
+echo   BEYNORA v0.9 — SUITE SOBERANA EN PISO CERO ^| APPLE HIG
 echo   Modo Dual: WebApp Local-First ^& Quine Monolitico ($0.00/mes)
-echo   Calculo Fiduciario Art. 93/95 LISR ^| Linter Forense ^| Trilogia
+echo   Calculo Fiduciario Art. 93/95/96 LISR ^| Linter Forense ^| S1
 echo ===================================================================
 echo.
 
@@ -17,7 +17,7 @@ if "%1"=="--dev" goto dev_mode
 if not exist "dist\beynora.html" (
     echo [COMPILANDO] Generando bundle WebApp y Quine monolitico...
     call npm run build
-    cargo run -p beynora-core -- --build-quine
+    cargo run --package beynora-core -j 1 -- --build-quine --lang es
     if errorlevel 1 (
         echo [ERROR] No se pudo compilar el Quine.
         pause

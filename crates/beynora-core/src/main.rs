@@ -1,5 +1,5 @@
 // crates/beynora-core/src/main.rs
-// Sovereign CLI Chasis for Beynora v0.8 (Apple HIG & Quine Monolítico SSOT)
+// Sovereign CLI Chasis for Beynora v0.9 (Apple HIG & Quine Monolítico SSOT)
 
 use beynora_core::compiler::audit_html_invariants;
 use beynora_core::{compile_quine, CompilerConfig};
@@ -65,7 +65,7 @@ fn main() {
             ("../web", "../dist_webapp", "../profiles", "../languages", "../dist")
         };
 
-    println!("\n🛡️  BEYNORA v0.8 — CHASIS SOBERANO EN SILICIO (lang={})", lang);
+    println!("\n🛡️  BEYNORA v0.9 — CHASIS SOBERANO EN SILICIO (lang={})", lang);
     println!("===========================================================");
 
     let lang_strings_path = Path::new(languages_dir).join(&lang).join("strings.json");
@@ -123,7 +123,7 @@ fn main() {
                 );
                 println!("   🌐 Invarianza Cero-Red y CSP: ✅ CUMPLIDA (0 fugas, 0 data:text/css, 0 fetch)");
                 if report.size_bytes >= 72_000 {
-                    println!("   ⚠️  Alerta informativa: tamaño >= 72 KB (límite duro 80 KB / cable gzip <= 21 KB).");
+                    println!("   ⚠️  Alerta informativa: tamaño >= 72 KB (límite duro 80 KB / cable gzip <= 27 KB).");
                 }
                 println!("\n✅ AUDITORÍA DE PRESUPUESTOS SUPERADA CON ÉXITO.");
                 return;

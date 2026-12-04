@@ -1,12 +1,13 @@
-// web/js/app.js — Orquestador delgado Beynora v0.8 (Sistema 1 Puro · Apple HIG · C = 0 bits)
+// web/js/app.js — Orquestador delgado Beynora v0.9 (Sistema 1 Puro · Apple HIG · C = 0 bits)
 
 import { calculateFiduciaryTax, DEFAULT_UMA_DAILY_CENTS } from "./tax_calculator.js";
-import { sanitizeForensicText, detectRedFlags } from "./linter_forense.js";
+import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert } from "./linter_forense.js";
 import { evaluateDag, DagNode } from "./dag_engine.js";
 import { canonicalizeAndHash, buildReceiptPayload, computeFileSha256, verifySealHash } from "./crypto_ots.js";
-import { getPresetList, getPresetById } from "./presets.js";
+import { getPresetById } from "./presets.js";
 import { initLanguageMeta, applyDomTranslations, t } from "./i18n.js";
 import { renderNotarialSheet, renderSheetSeal, formatMxnFromCents } from "./sheet_renderer.js";
+import { escapeHtml, activeProfileForScope, renderPresetPills, renderProfileControls } from "./inspector_ui.js";
 import { bindStealthAndPanic } from "./stealth_overlay.js";
 import { recordAnonymousOutcome, downloadAnonymousTelemetryJson, purgeAllLocalData } from "./telemetry.js";
 import {
@@ -19,66 +20,6 @@ import {
   buildActaIt,
   copyTextToClipboard
 } from "./print_guard.js";
-
-const IS_QUINE_BUILD = typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__;
-
-const DEV_FALLBACK_PROFILES = IS_QUINE_BUILD ? {} : {
-  corporate_labor: {
-    id: "corporate_labor",
-    tax_regime: "MX_LISR_93",
-    recipient_authority: "Dirección General de Recursos Humanos y Mesa de Partes",
-    cc_authority: "Comité de Auditoría y Aseguradora D&O",
-    lipt_questions: [
-      { id: "LIPT-12", marker: "LIPT_12", prompt: "¿Fuiste excluido de canales o reuniones indispensables?", legal_marker: "LIPT-12: Exclusión de Canales" },
-      { id: "LIPT-13", marker: "LIPT_13", prompt: "¿Recibiste represalias o cambios unilaterales tras reportar?", legal_marker: "LIPT-13: Represalia Asimétrica" },
-      { id: "LIPT-03", marker: "LIPT_03", prompt: "¿Recibes directivas verbales contradictorias sin respaldo escrito?", legal_marker: "LIPT-03: Directivas Contradictorias" },
-      { id: "LIPT-07", marker: "LIPT_07", prompt: "¿Se instruye a colegas evitar comunicarse contigo?", legal_marker: "LIPT-07: Aislamiento Relacional" }
-    ],
-    golden_bridge: { uma_daily_cents: DEFAULT_UMA_DAILY_CENTS, rehire_clause_text: "Eligible for Rehire / Carta de Referencia Ejecutiva Sin Estigma" },
-    sub_gates: [
-      { id: "corporate_sox", label: "Corporativo SOX", primary_statute: "SOX 301/806, LFT Art. 51", cc_authority: "Comité de Auditoría y Aseguradora de Responsabilidad D&O", clause_text: "Resguardo fiduciario con notificación preventiva a póliza D&O." },
-      { id: "pyme_stps", label: "PyME / STPS", primary_statute: "LFT Art. 51, NOM-035-STPS-2018 (multas 250-5000 UMAs) y CFCRL", cc_authority: "Inspección Federal del Trabajo (STPS) y CFCRL", clause_text: "Exhorto de cumplimiento NOM-035 y conciliación ante CFCRL." },
-      { id: "public_oic", label: "Gobierno / OIC", primary_statute: "LGRA, LFTSE y Art. 1° Constitucional", cc_authority: "Órgano Interno de Control (OIC), ASF y CONAPRED", clause_text: "Notificación preventiva LGRA ante OIC." }
-    ],
-    popperian_questions: [
-      "¿Se aplicaría esta medida a cualquier otro colaborador en igual puesto?",
-      "¿Existen hechos verificables más allá de una diferencia ordinaria?",
-      "¿La afectación recae sobre tu empleo, ingreso, salud o dignidad?",
-      "¿Tienes al menos una prueba que otra persona pueda verificar?"
-    ],
-    legal_drawer: { summary_label: "Fundamentación Fiduciaria (LFT / LISR / D&O)", citations: ["Art. 51 y 53-I LFT", "Art. 93 Fracc. XIII, 95 y 96 LISR (90 UMAs/año)"] },
-    kit_ventanilla: {
-      guion_45s: "Buenos días. Entrego formalmente este escrito pacífico y solicito sello de recibido en mi copia. Gracias.",
-      prebunks: ["No firmes renuncia en caliente", "No devuelvas insultos", "Documenta en 15 min", "Exige DvP ante CFCRL", "No extraigas datos confidenciales"],
-      it_backup_checklist: ["Guarda recibos CFDI propios", "Anota folios/fechas", "Resguarda evidencia de bloqueo", "Cierra sesiones personales"]
-    }
-  },
-  k12_school_bullying: {
-    id: "k12_school_bullying",
-    tax_regime: "NONE",
-    recipient_authority: "Dirección del Plantel y Supervisión de Zona Escolar",
-    cc_authority: "OIC / SEP y Aseguradora de Responsabilidad Civil Escolar",
-    lipt_questions: [
-      { id: "LIPT-42", marker: "LIPT_42", prompt: "¿Sufrió el alumno agresiones físicas en el plantel?", legal_marker: "LIPT-42: Agresión Física Reiterada" },
-      { id: "LIPT-17", marker: "LIPT_17", prompt: "¿Se difundieron burlas o rumores en chats escolares?", legal_marker: "LIPT-17: Ciberacoso y Difamación" },
-      { id: "LIPT-11", marker: "LIPT_11", prompt: "¿Omitió la dirección activar protocolos o recibir quejas?", legal_marker: "LIPT-11: Omisión de Deber de Cuidado" },
-      { id: "LIPT-39", marker: "LIPT_39", prompt: "¿Se dañaron o sustrajeron útiles o pertenencias del menor?", legal_marker: "LIPT-39: Daño a Pertenencias" }
-    ],
-    golden_bridge: { uma_daily_cents: DEFAULT_UMA_DAILY_CENTS, rehire_clause_text: "Medidas Cautelares Inmediatas sin Estigma" },
-    popperian_questions: [
-      "¿Se toleraría esta omisión si afectara a otra familia del plantel?",
-      "¿Existen pruebas verificables más allá de una nota pedagógica ordinaria?",
-      "¿Compromete la integridad física o emocional del menor?",
-      "¿Cuentas con al menos una evidencia verificable que respalde los hechos?"
-    ],
-    legal_drawer: { summary_label: "Patria Potestad, CCF 1924 y Marco Estatal", citations: ["Art. 425 y 1924 CCF + correlativo estatal", "LGDNNA Arts. 57/59 y Ley de Educación estatal"] },
-    kit_ventanilla: {
-      guion_45s: "Buenos días. En ejercicio de la patria potestad presento esta Cédula escolar y solicito sello de recibido en mi copia. Gracias.",
-      prebunks: ["Pide acuse escrito", "Dirige gestiones a autoridad", "Documenta en 15 min", "Exige medidas sin estigma", "Conserva partes y capturas"],
-      it_backup_checklist: ["Guarda capturas con fecha", "Pide copia de bitácoras", "Anota fechas y responsables", "Protege identidad del menor"]
-    }
-  }
-};
 
 const $ = (id) => document.getElementById(id);
 
@@ -113,15 +54,22 @@ const state = {
 };
 
 function activeProfile() {
-  const pid = state.ambito === "laboral" ? "corporate_labor" : "k12_school_bullying";
-  const compiled = globalThis.__BEYNORA_DATA__?.profiles?.[pid];
-  return compiled || DEV_FALLBACK_PROFILES[pid];
+  return activeProfileForScope(state.ambito);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   const meta = initLanguageMeta();
   state.lang = meta.code || "es";
   applyDomTranslations(state.lang);
+  if (window.self !== window.top) {
+    const ib = $("iframeBlockBanner");
+    if (ib) {
+      ib.textContent = `⛔ ${t("iframeBlockedWarning")}`;
+      ib.classList.remove("hidden");
+    }
+    $("workspaceS1")?.classList.add("hidden");
+    return;
+  }
   if (isInAppBrowser()) {
     const wb = $("webviewBanner");
     if (wb) {
@@ -129,81 +77,11 @@ document.addEventListener("DOMContentLoaded", () => {
       wb.classList.remove("hidden");
     }
   }
-  renderPresetPills();
+  renderPresetPills({ wrap: $("presetPills"), presetId: state.presetId, onSelect: loadPreset });
   bindEvents();
   bindStealthAndPanic({ onPanicPurge: executePanicPurge });
   loadPreset("G-01");
 });
-
-function renderPresetPills() {
-  const wrap = $("presetPills");
-  if (!wrap) return;
-  wrap.innerHTML = getPresetList()
-    .map((p) => `<button type="button" class="preset-pill${p.id === state.presetId ? " active" : ""}" data-preset="${p.id}">${p.shortLabel}</button>`)
-    .join("");
-  wrap.querySelectorAll(".preset-pill").forEach((btn) => {
-    btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
-  });
-}
-
-function renderProfileControls() {
-  const prof = activeProfile();
-  const liptWrap = $("liptContainer");
-  if (liptWrap) {
-    liptWrap.innerHTML = (prof.lipt_questions || [])
-      .map((q) => {
-        const checked = state.liptMarkers.includes(q.marker);
-        return `<label class="touch-check-card${checked ? " checked" : ""}"><input type="checkbox" data-lipt="${q.marker}" ${checked ? "checked" : ""}><span>${q.prompt}</span></label>`;
-      })
-      .join("");
-    liptWrap.querySelectorAll("input[data-lipt]").forEach((cb) => {
-      cb.addEventListener("change", () => {
-        const m = cb.dataset.lipt;
-        if (cb.checked && !state.liptMarkers.includes(m)) state.liptMarkers.push(m);
-        if (!cb.checked) state.liptMarkers = state.liptMarkers.filter((x) => x !== m);
-        cb.closest(".touch-check-card")?.classList.toggle("checked", cb.checked);
-        recalculateAll();
-      });
-    });
-  }
-
-  const popWrap = $("popperianContainer");
-  if (popWrap) {
-    const qs = prof.popperian_questions || [];
-    popWrap.innerHTML = qs
-      .map((q, idx) => {
-        const checked = Boolean(state.popperianChecks[idx]);
-        return `<label class="touch-check-card${checked ? " checked" : ""}"><input type="checkbox" data-pop="${idx}" ${checked ? "checked" : ""}><span>${q}</span></label>`;
-      })
-      .join("");
-    popWrap.querySelectorAll("input[data-pop]").forEach((cb) => {
-      cb.addEventListener("change", () => {
-        const i = Number(cb.dataset.pop);
-        state.popperianChecks[i] = cb.checked;
-        cb.closest(".touch-check-card")?.classList.toggle("checked", cb.checked);
-        recalculateAll();
-      });
-    });
-  }
-
-  const kitList = $("kitVentanillaList");
-  if (kitList && prof.kit_ventanilla) {
-    const k = prof.kit_ventanilla;
-    const rows = [
-      k.guion_45s && `<b>Guion 45s:</b> ${k.guion_45s}`,
-      k.ruta_b_sepomex && `<b>Ruta B:</b> ${k.ruta_b_sepomex}`,
-      k.anti_emboscada_regla && `<b>Anti-Emboscada:</b> ${k.anti_emboscada_regla}`,
-      k.minuta_15m_plantilla && `<b>Minuta 15m:</b> ${k.minuta_15m_plantilla}`,
-      k.aviso_opsec_impresion && `<b>OPSEC:</b> ${k.aviso_opsec_impresion}`
-    ].filter(Boolean);
-    kitList.innerHTML = rows.map((r) => `<li>${r}</li>`).join("");
-  }
-
-  [["prebunkList", prof.kit_ventanilla?.prebunks], ["itChecklist", prof.kit_ventanilla?.it_backup_checklist]].forEach(([id, items]) => {
-    const el = $(id);
-    if (el) el.innerHTML = (items || []).map((x) => `<li>${x}</li>`).join("");
-  });
-}
 
 function loadPreset(id) {
   const p = getPresetById(id);
@@ -268,7 +146,7 @@ function updateScopeUi() {
   if (lblProm) lblProm.textContent = isLabor ? "Tu Nombre" : "Padre / Madre / Tutor";
   if (lblEnt) lblEnt.textContent = isLabor ? "Empresa" : "Escuela";
 
-  renderProfileControls();
+  renderProfileControls({ profile: activeProfile(), state, onChange: recalculateAll });
 }
 
 function updateVerifySealStatus() {
@@ -285,7 +163,15 @@ function updateVerifySealStatus() {
 
 function bindEvents() {
   [["btnScopeLaboral", "laboral"], ["btnScopeEscolar", "escolar"]].forEach(([id, scope]) =>
-    $(id)?.addEventListener("click", () => { state.ambito = scope; state.liptMarkers = []; updateScopeUi(); recalculateAll(); })
+    $(id)?.addEventListener("click", () => {
+      state.ambito = scope;
+      state.liptMarkers = [];
+      state.liptOtherEnabled = false;
+      state.liptOtherText = "";
+      syncInputsFromState();
+      updateScopeUi();
+      recalculateAll();
+    })
   );
 
   document.querySelectorAll(".subgate-btn").forEach((btn) =>
@@ -393,12 +279,15 @@ function bindEvents() {
     modal?.close?.();
   });
 
-  window.addEventListener("pagehide", clearVolatileState);
+  window.addEventListener("pagehide", (e) => {
+    if (!e.persisted) clearVolatileStateSync();
+  });
 }
 
 async function recalculateAll() {
   const mySeq = ++renderSeq;
   const prof = activeProfile();
+  const isLabor = state.ambito === "laboral";
   const linterRes = sanitizeForensicText(state.hechosOriginales);
   state.hechosSanitizados = linterRes.sanitized;
 
@@ -408,25 +297,40 @@ async function recalculateAll() {
     if (linterRes.replacementsCount > 0) pill.textContent = `✨ ${linterRes.replacementsCount} ajuste(s) forense(s)`;
   }
 
-  const redFlags = detectRedFlags(state.hechosSanitizados);
-  const rfBox = $("redFlagBox");
-  if (rfBox) {
-    rfBox.classList.toggle("hidden", !redFlags.length);
-    rfBox.innerHTML = redFlags.map((r) => `⚠️ <b>"${r.term}"</b>: ${r.guidance}`).join("<br>");
-  }
-
   const allMarkers = [...state.liptMarkers];
   if (state.liptOtherEnabled && state.liptOtherText?.trim()) {
     allMarkers.push(`LIPT_OTHER:${state.liptOtherText.trim()}`);
   }
 
+  const dateAlert = evaluatePrescriptionAlert({ fechaStr: state.fecha, isLabor });
+  const dateBox = $("dateAlertBox");
+  if (dateBox) {
+    dateBox.classList.toggle("hidden", !dateAlert);
+    dateBox.textContent = dateAlert ? dateAlert.message : "";
+  }
+
+  const emergencyHits = detectEmergencyTriage(state.hechosSanitizados, { selectedMarkers: allMarkers });
+  const emBox = $("emergencyTriageBox");
+  if (emBox) {
+    emBox.classList.toggle("hidden", !emergencyHits.length);
+    emBox.innerHTML = emergencyHits.map((r) => `🚨 <b>[${escapeHtml(r.term)}]</b> ${escapeHtml(r.guidance)}`).join("<br>");
+  }
+
+  const redFlags = detectRedFlags(state.hechosSanitizados);
+  const rfBox = $("redFlagBox");
+  if (rfBox) {
+    rfBox.classList.toggle("hidden", !redFlags.length);
+    rfBox.innerHTML = redFlags.map((r) => `⚠️ <b>"${escapeHtml(r.term)}"</b>: ${escapeHtml(r.guidance)}`).join("<br>");
+  }
+
   const capacity = estimateSheetCapacity({
     hechos: state.hechosSanitizados,
     markersCount: allMarkers.length,
-    isLabor: state.ambito === "laboral"
+    isLabor
   });
   const sheetEl = $("cedulaDocument");
-  if (sheetEl) sheetEl.classList.toggle("sheet-compact", Boolean(capacity.shouldCompact));
+  let forceCompact = Boolean(capacity.shouldCompact);
+  if (sheetEl) sheetEl.classList.toggle("sheet-compact", forceCompact);
 
   let tax = null;
   if (state.ambito === "laboral" && prof.tax_regime === "MX_LISR_93") {
@@ -487,12 +391,14 @@ async function recalculateAll() {
   renderNotarialSheet({ state, profile: prof, dagEval, tax });
 
   let isRealOverflow = measureSheetOverflow(sheetEl);
-  if (isRealOverflow && sheetEl && !sheetEl.classList.contains("sheet-compact")) {
-    sheetEl.classList.add("sheet-compact");
+  if (isRealOverflow && !forceCompact) {
+    forceCompact = true;
+    if (sheetEl) sheetEl.classList.add("sheet-compact");
     isRealOverflow = measureSheetOverflow(sheetEl);
   }
   applySheetCapacityUi({
     capacity,
+    forceCompact,
     isRealOverflow,
     sheetEl,
     barEl: $("sheetCapacityBar"),
@@ -503,16 +409,20 @@ async function recalculateAll() {
 
   const payload = buildReceiptPayload({
     scope: state.ambito,
+    subGate: isLabor ? state.subGate : "",
     date: state.fecha,
     claimantName: state.promovente,
     entityName: state.entidad,
+    rfc: state.rfc,
+    domicilio: state.domicilio,
     evidenceChannel: state.canal,
     factsDigest: state.hechosSanitizados,
     classification: dagEval.classification,
     liptMarkers: allMarkers,
     tenureYears: state.antiguedad,
     settlementProposedCents: tax ? tax.totalSettlementCents : 0,
-    exemptCents: tax ? tax.exemptAmountCents : 0
+    exemptCents: tax ? tax.exemptAmountCents : 0,
+    goldenBridgeAccepted: state.goldenBridgeAccepted
   });
   const digest = await canonicalizeAndHash(payload);
   if (mySeq !== renderSeq) return;
@@ -521,7 +431,7 @@ async function recalculateAll() {
   updateVerifySealStatus();
 }
 
-function clearVolatileState() {
+function clearVolatileStateSync() {
   renderSeq++;
   Object.assign(state, {
     promovente: "", entidad: "", rfc: "", domicilio: "", fecha: "", canal: "",
@@ -534,11 +444,11 @@ function clearVolatileState() {
   if ($("evidenceFileHashStatus")) $("evidenceFileHashStatus").textContent = "";
   if ($("inputVerifyHash")) $("inputVerifyHash").value = "";
   syncInputsFromState();
-  updateScopeUi();
-  recalculateAll();
 }
 
 function executePanicPurge() {
   purgeAllLocalData();
-  clearVolatileState();
+  clearVolatileStateSync();
+  updateScopeUi();
+  recalculateAll();
 }

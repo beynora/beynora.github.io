@@ -1,0 +1,29 @@
+# Beynora — SPEC S1 v0.9 (Fuente Operativa Canónica de Sistema 1)
+
+> **Estado:** Sistema 1 Bipolar Verificado End-to-End (`v0.9.0`) · GitHub Pages (`https://beynora.github.io/`) + Modo Portable `file://`.
+> **Propiedad Fiduciaria:** Sin fines de lucro · Costo de reposo `$0.00 USD/mes` · Red `C = 0 bits` (`connect-src 'none'`).
+> **Congelamiento PRD:** `prd_mvp_beynora_sistema_1.md` permanece congelado como documento histórico de diseño; esta especificación refleja el contrato operativo vigente en código y perfiles.
+
+---
+
+## 1. Alcance y Frontera Operativa ($WIP = 1$)
+- **Ámbitos activos:** `corporate_labor` (con 3 sub-compuertas México: `corporate_sox`, `pyme_stps`, `public_oic`) y `k12_school_bullying` (`tax_regime: NONE`).
+- **Triage de seguridad física (no destructivo):** `detectEmergencyTriage` (`profiles/forensic_rules.json` -> `emergency_triage_terms`) detecta amenaza grave/violencia física/abuso sexual (`LIPT_42` o términos explícitos) y muestra protocolo de emergencia (`911`, PROFEDET / SIPINNA / Fiscalía) sin bloquear la emisión documental ni exfiltrar datos.
+- **Alertas temporales Art. 518 LFT:** `evaluatePrescriptionAlert` advierte fechas futuras o hechos con antigüedad `>= 45` días naturales en laboral (plazo de 2 meses de prescripción en separación).
+- **Cuarentena y poda permanente (§20):** Sistemas 2/3 permanecen aislados en `quarantine/s2_s3/`. Se descartan permanentemente STT/audio, OCR pesado, EXIF binario, nube y reloj automático Día 30.
+
+## 2. Presupuestos Invariantes de Ingeniería
+| Métrica | Límite Duro | Verificación Mecánica |
+| :--- | :--- | :--- |
+| Quine Raw (`dist/index.html` = `dist/beynora.html`) | `<= 80,000 B` | `beynora-core --audit-budget` + CI |
+| Quine Gzip (`zlib level 9`) | `<= 27,000 B` | Node CI + `deploy_beynora.ps1` + E2E |
+| Nodos DOM reales en `<body>` | `<= 350` | `beynora-core --audit-budget` + `build_manifest.json` |
+| Red y Superficie CSP | `C = 0 bits` (`0` `fetch()`, `0` `<select>`) | `--audit-budget` + Edge CDP `Log.entryAdded` |
+| Estabilidad / Triage offline | `0` errores consola + `1` página Carta (`215.9 x 279.4 mm`) | `tests/e2e_quine.test.js` (`Page.printToPDF`) |
+
+## 3. Motores Isomórficos Rust (`crates/beynora-core`) ↔ JS (`web/js/`)
+- **Fiscal (`tax.rs` ↔ `tax_calculator.js`):** Centavos enteros `u64`/`u128` vs `BigInt`; tarifa mensual oficial Art. 96 LISR Anexo 8 RMF 2026 (11 tramos), Art. 93-XIII estricto (`< 6` meses = `0` años exentos, 90 UMAs por año sobre separación) y Art. 95 LISR. Firma JS por objeto nombrado.
+- **DAG (`dag.rs` ↔ `dag_engine.js`):** Fail-Fast por personalidad jurídica, fecha cierta, prueba/hash, narrative length UTF-8 `chars().count() >= 15`, tipificación LIPT-5D + `LIPT_OTHER`, 4 preguntas Popperianas, toggle explícito `Node4GoldenBridge` y cotas Leymann (`>= 1/sem` y `>= 6m`). Reapertura de ámbito limpia `LIPT_OTHER`.
+- **Linter Forense (`linter.rs` ↔ `linter_forense.js`):** Fuente única `profiles/forensic_rules.json` (`rules`, `red_flag_terms`, `emergency_triage_terms`). Sanitización Unicode global no destructiva + triage y alertas sin reemplazos silenciosos en riesgos físicos.
+- **Criptografía JCS (`crypto.rs` ↔ `crypto_ots.js`):** Canonicalización RFC 8785 UTF-16 (`beynora.receipt.v2` incluyendo `sub_gate`, `rfc`, `domicilio`, `golden_bridge_accepted`) + SHA-256 WebCrypto/puro (`file://` compatible) + hash local en RAM para archivos `<= 25 MB` (`#inputEvidenceFile`) + QR ISO/IEC 18004 verificable offline.
+- **Guardia de Impresión y Sigilo (`print_guard.js`, `stealth_overlay.js`, `app.js`):** `renderSeq` monotónico anti-race, `.sheet-compact` sin reversión automática, medición offscreen `.sheet-measure-host` cuando el viewport móvil oculta la hoja, `<dialog>` Top-Layer con guardia `Esc`, `pagehide` solo en RAM (`!e.persisted`), telemetría anónima local hasta `Shift+Esc` y bloqueo visual si corre en `iframe`.

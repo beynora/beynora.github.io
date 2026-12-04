@@ -149,6 +149,8 @@ pub struct SubGateConfig {
     pub primary_statute: String,
     pub cc_authority: String,
     pub clause_text: String,
+    #[serde(default)]
+    pub legal_citations: Vec<String>,
 }
 
 /// Contenido jurídico colapsable para el Legal Drawer (<details>)

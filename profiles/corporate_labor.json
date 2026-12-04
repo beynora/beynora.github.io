@@ -1,6 +1,6 @@
 {
   "id": "corporate_labor",
-  "schema_version": "0.8.0",
+  "schema_version": "0.9.0",
   "title": "Laboral (LFT / NOM-035 / Sub-compuertas)",
   "jurisdiction_code": "MX-FED",
   "tax_regime": "MX_LISR_93",
@@ -33,21 +33,36 @@
       "label": "Corporativo SOX",
       "primary_statute": "SOX 301/806, LFT Art. 51 y Gobierno Corporativo",
       "cc_authority": "Comité de Auditoría y Aseguradora de Responsabilidad D&O",
-      "clause_text": "Resguardo fiduciario con copia a Comité de Auditoría y notificación preventiva de exposición a póliza D&O bajo reglas anti-represalia."
+      "clause_text": "Resguardo fiduciario con copia a Comité de Auditoría y notificación preventiva de exposición a póliza D&O bajo reglas anti-represalia.",
+      "legal_citations": [
+        "LFT Arts. 51, 53-I y 133-XII.",
+        "LISR Arts. 93-XIII (90 UMAs/a), 95 y 96 (Anexo 8 RMF 2026).",
+        "SOX Sec. 301/806 y notificación preventiva a póliza D&O."
+      ]
     },
     {
       "id": "pyme_stps",
       "label": "PyME / STPS",
       "primary_statute": "LFT Art. 51, NOM-035-STPS-2018 (multas 250-5000 UMAs) y CFCRL",
       "cc_authority": "Inspección Federal del Trabajo (STPS) y Centro Federal de Conciliación (CFCRL)",
-      "clause_text": "Exhorto de cumplimiento NOM-035-STPS-2018 y LFT Art. 51 ante riesgo de inspección laboral y conciliación prejudicial obligatoria en CFCRL."
+      "clause_text": "Exhorto de cumplimiento NOM-035-STPS-2018 y LFT Art. 51 ante riesgo de inspección laboral y conciliación prejudicial obligatoria en CFCRL.",
+      "legal_citations": [
+        "LFT Arts. 51, 53-I y 133-XII.",
+        "LISR Arts. 93-XIII (90 UMAs/a), 95 y 96 (Anexo 8 RMF 2026).",
+        "NOM-035-STPS-2018 (multas 250-5000 UMAs) y conciliación CFCRL."
+      ]
     },
     {
       "id": "public_oic",
       "label": "Gobierno / OIC",
       "primary_statute": "LGRA, LFTSE / LFT Art. 51, CONAPRED y Art. 1° Constitucional",
       "cc_authority": "Órgano Interno de Control (OIC), Auditoría Superior y CONAPRED",
-      "clause_text": "Notificación preventiva de presunta falta administrativa conforme a la LGRA ante OIC/ASF y protección constitucional de no represalia."
+      "clause_text": "Notificación preventiva de presunta falta administrativa conforme a la LGRA ante OIC/ASF y protección constitucional de no represalia.",
+      "legal_citations": [
+        "LGRA (faltas administrativas), LFTSE y LFT Art. 51.",
+        "LISR Arts. 93-XIII (90 UMAs/a), 95 y 96 (Anexo 8 RMF 2026).",
+        "Órgano Interno de Control (OIC), ASF, CONAPRED y Art. 1° Const."
+      ]
     }
   ],
   "popperian_questions": [

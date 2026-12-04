@@ -42,6 +42,8 @@ struct ForensicRulesFile {
     rules: Vec<ForensicRuleOwned>,
     #[serde(default)]
     red_flag_terms: Vec<RedFlagRuleOwned>,
+    #[serde(default)]
+    emergency_triage_terms: Vec<RedFlagRuleOwned>,
 }
 
 const FORENSIC_RULES_JSON: &str = include_str!("../../../profiles/forensic_rules.json");
@@ -60,6 +62,10 @@ pub fn forensic_rules() -> &'static [ForensicRuleOwned] {
 
 pub fn red_flag_rules() -> &'static [RedFlagRuleOwned] {
     rules_file().red_flag_terms.as_slice()
+}
+
+pub fn emergency_triage_rules() -> &'static [RedFlagRuleOwned] {
+    rules_file().emergency_triage_terms.as_slice()
 }
 
 pub const FORENSIC_RULES: &[ForensicRule] = &[
@@ -249,10 +255,9 @@ fn contains_term_with_word_boundary(text: &str, term: &str) -> bool {
     found
 }
 
-/// Detecta términos subjetivos, absolutos o calificaciones penales que debilitan un relato fáctico.
-pub fn detect_red_flags(raw_text: &str) -> Vec<RedFlagMatch> {
+fn scan_term_rules(raw_text: &str, rules: &[RedFlagRuleOwned]) -> Vec<RedFlagMatch> {
     let mut matches = Vec::new();
-    for rule in red_flag_rules() {
+    for rule in rules {
         for term in &rule.pattern_terms {
             if contains_term_with_word_boundary(raw_text, term) {
                 matches.push(RedFlagMatch {
@@ -265,6 +270,16 @@ pub fn detect_red_flags(raw_text: &str) -> Vec<RedFlagMatch> {
         }
     }
     matches
+}
+
+/// Detecta términos subjetivos, absolutos o calificaciones penales que debilitan un relato fáctico.
+pub fn detect_red_flags(raw_text: &str) -> Vec<RedFlagMatch> {
+    scan_term_rules(raw_text, red_flag_rules())
+}
+
+/// Detecta señales de violencia física, abuso sexual o amenazas graves para triaje de emergencia (Arbitraje 26).
+pub fn detect_emergency_triage(raw_text: &str) -> Vec<RedFlagMatch> {
+    scan_term_rules(raw_text, emergency_triage_rules())
 }
 
 #[cfg(test)]
@@ -337,6 +352,16 @@ mod tests {
         assert_eq!(ids, vec!["RF_ABSOLUTE", "RF_DIAGNOSIS", "RF_LEGAL_LABEL"]);
 
         let clean = detect_red_flags("El 14 de octubre a las 09:00 hrs cerró acceso al sistema.");
+        assert!(clean.is_empty());
+    }
+
+    #[test]
+    fn test_detect_emergency_triage_triggers_and_ignores_clean_text() {
+        let hits = detect_emergency_triage("Hubo amenaza de muerte y lesión física en la salida.");
+        let ids: Vec<&str> = hits.iter().map(|h| h.id.as_str()).collect();
+        assert_eq!(ids, vec!["EM_PHYSICAL_VIOLENCE", "EM_SEVERE_THREAT"]);
+
+        let clean = detect_emergency_triage("Me excluyeron de la junta semanal de equipo.");
         assert!(clean.is_empty());
     }
 }
