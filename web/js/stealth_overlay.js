@@ -38,7 +38,7 @@ export function bindStealthAndPanic({ onPanicPurge }) {
   const btnStealth = document.getElementById("btnStealthToggle");
   const btnExitOverlay = document.getElementById("btnExitStealthOverlay");
   const btnPanic = document.getElementById("btnPanic");
-  const toolbar = document.querySelector(".apple-toolbar");
+  const stealthBrand = document.querySelector(".suite-brand");
 
   if (btnStealth) btnStealth.addEventListener("click", toggleStealthOverlay);
   if (btnExitOverlay) btnExitOverlay.addEventListener("click", () => setStealthOverlay(false));
@@ -71,12 +71,10 @@ export function bindStealthAndPanic({ onPanicPurge }) {
     }
   });
 
-  // Doble toque en esquina superior derecha para móviles (HUM-011)
+  // Doble toque en .suite-brand (izquierda) para móviles sin colisionar con Borrar/Imprimir (HUM-011)
   let lastTap = 0;
-  if (toolbar) {
-    toolbar.addEventListener("touchend", (e) => {
-      const touch = e.changedTouches?.[0];
-      if (!touch || touch.clientX < window.innerWidth * 0.65) return;
+  if (stealthBrand) {
+    stealthBrand.addEventListener("touchend", (e) => {
       const now = Date.now();
       if (now - lastTap < 350) {
         e.preventDefault();

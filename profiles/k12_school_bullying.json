@@ -1,6 +1,6 @@
 {
   "id": "k12_school_bullying",
-  "schema_version": "0.8.0",
+  "schema_version": "0.9.1",
   "title": "Escolar K-12 (CCF / SEP)",
   "jurisdiction_code": "MX-FED",
   "tax_regime": "NONE",

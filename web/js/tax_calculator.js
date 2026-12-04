@@ -3,8 +3,7 @@
 // Espejo isomórfico 100% exacto de crates/beynora-core/src/tax.rs (Art. 93/95/96 LISR Anexo 8 RMF 2026)
 
 export const DEFAULT_UMA_DAILY_CENTS = 11731; // UMA 2026: $117.31 MXN
-const DISCLAIMER_ART_93_95 =
-  "Estimación orientativa Art. 93 Fracc. XIII, Art. 95 y Art. 96 LISR (2026) solo sobre indemnización por separación (excluye aguinaldo/vacaciones proporcionales y subsidio al empleo); validar retención definitiva ante contador o CFCRL.";
+const DISCLAIMER_ART_93_95 = "Art. 93-XIII/95/96 LISR 2026; validar CFCRL.";
 
 /** [limitInfCents, limitSupCents, fixedFeeCents, rateBps] */
 const ART96_2026_MONTHLY_BRACKETS = Object.freeze([
@@ -23,7 +22,7 @@ const ART96_2026_MONTHLY_BRACKETS = Object.freeze([
 
 function assertNonNegativeFinite(val, name) {
   if (typeof val !== "number" || !Number.isFinite(val) || val < 0) {
-    throw new TypeError(`Parámetro fiscal inválido "${name}": se esperaba número finito >= 0`);
+    throw new TypeError(`Inválido: ${name}`);
   }
 }
 
@@ -54,7 +53,7 @@ export function calculateMonthlyIsrArt96Cents(monthlySalaryCents) {
  */
 export function calculateFiduciaryTax(params) {
   if (!params || typeof params !== "object" || Array.isArray(params)) {
-    throw new TypeError("calculateFiduciaryTax requiere un objeto de parámetros nombrados { settlementCents, monthlySalaryCents, tenureYears, umaDailyCents }");
+    throw new TypeError("Se requiere objeto {settlementCents,monthlySalaryCents,tenureYears,umaDailyCents}");
   }
 
   const {
@@ -70,8 +69,9 @@ export function calculateFiduciaryTax(params) {
   assertNonNegativeFinite(umaDailyCents, "umaDailyCents");
 
   const wholeYears = Math.floor(tenureYears);
-  const remainderMonths = Math.round((tenureYears - wholeYears) * 12.0);
-  const effectiveYears = remainderMonths >= 6.0 ? (wholeYears + 1) : wholeYears;
+  const fracMonths = (tenureYears - wholeYears) * 12.0;
+  // Art. 93 Fracc. XIII LISR: fracción de más de seis meses (> 6.0) cuenta como año completo.
+  const effectiveYears = fracMonths > 6.0 + 1e-9 ? (wholeYears + 1) : wholeYears;
 
   const annualExemptFactorCents = 90 * umaDailyCents;
   const exemptLimitCents = annualExemptFactorCents * effectiveYears;
@@ -80,11 +80,12 @@ export function calculateFiduciaryTax(params) {
   const taxableAmountCents = Math.max(0, settlementCents - exemptAmountCents);
 
   let estimatedTaxCents = 0;
+  let missingSalaryBasis = false;
   if (taxableAmountCents > 0) {
     const salInt = Math.round(monthlySalaryCents);
     const taxInt = Math.round(taxableAmountCents);
     if (salInt === 0) {
-      estimatedTaxCents = calculateMonthlyIsrArt96Cents(taxInt);
+      missingSalaryBasis = true;
     } else {
       const monthlyIsr = calculateMonthlyIsrArt96Cents(salInt);
       const salBig = BigInt(salInt);
@@ -107,24 +108,7 @@ export function calculateFiduciaryTax(params) {
     netSettlementCents,
     projectedNetCents: netSettlementCents,
     effectiveTaxRatePercent: Math.round(effectiveTaxRate * 10000.0) / 100.0,
+    missingSalaryBasis,
     disclaimer: DISCLAIMER_ART_93_95
   };
-}
-
-export function calculateFiduciaryTaxDiscrete({
-  settlementCents,
-  monthlySalaryCents,
-  tenureYears,
-  remainderMonths = 0,
-  umaDailyCents = DEFAULT_UMA_DAILY_CENTS
-}) {
-  assertNonNegativeFinite(tenureYears, "tenureYears");
-  assertNonNegativeFinite(remainderMonths, "remainderMonths");
-  const tenureFloat = tenureYears + (remainderMonths / 12.0);
-  return calculateFiduciaryTax({
-    settlementCents,
-    monthlySalaryCents,
-    tenureYears: tenureFloat,
-    umaDailyCents
-  });
 }

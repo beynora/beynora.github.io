@@ -1,8 +1,8 @@
-# Beynora — SPEC S1 v0.9 (Fuente Operativa Canónica de Sistema 1)
+# Beynora — SPEC S1 v0.9.1 (Fuente Operativa Canónica de Sistema 1)
 
-> **Estado:** Sistema 1 Bipolar Verificado End-to-End (`v0.9.0`) · GitHub Pages (`https://beynora.github.io/`) + Modo Portable `file://`.
+> **Estado:** Sistema 1 Bipolar Verificado End-to-End (`v0.9.1`) · GitHub Pages (`https://beynora.github.io/`) + Modo Portable `file://`.
 > **Propiedad Fiduciaria:** Sin fines de lucro · Costo de reposo `$0.00 USD/mes` · Red `C = 0 bits` (`connect-src 'none'`).
-> **Congelamiento PRD:** `prd_mvp_beynora_sistema_1.md` permanece congelado como documento histórico de diseño; esta especificación refleja el contrato operativo vigente en código y perfiles.
+> **Documento Maestro:** [`prd_mvp_beynora_sistema_1.md`](prd_mvp_beynora_sistema_1.md) (local) permanece sincronizado en §21; esta especificación resume el contrato operativo vivo dentro del repositorio público.
 
 ---
 
@@ -22,8 +22,8 @@
 | Estabilidad / Triage offline | `0` errores consola + `1` página Carta (`215.9 x 279.4 mm`) | `tests/e2e_quine.test.js` (`Page.printToPDF`) |
 
 ## 3. Motores Isomórficos Rust (`crates/beynora-core`) ↔ JS (`web/js/`)
-- **Fiscal (`tax.rs` ↔ `tax_calculator.js`):** Centavos enteros `u64`/`u128` vs `BigInt`; tarifa mensual oficial Art. 96 LISR Anexo 8 RMF 2026 (11 tramos), Art. 93-XIII estricto (`< 6` meses = `0` años exentos, 90 UMAs por año sobre separación) y Art. 95 LISR. Firma JS por objeto nombrado.
-- **DAG (`dag.rs` ↔ `dag_engine.js`):** Fail-Fast por personalidad jurídica, fecha cierta, prueba/hash, narrative length UTF-8 `chars().count() >= 15`, tipificación LIPT-5D + `LIPT_OTHER`, 4 preguntas Popperianas, toggle explícito `Node4GoldenBridge` y cotas Leymann (`>= 1/sem` y `>= 6m`). Reapertura de ámbito limpia `LIPT_OTHER`.
+- **Fiscal (`tax.rs` ↔ `tax_calculator.js`):** Centavos enteros `u64`/`u128` vs `BigInt`; tarifa mensual oficial Art. 96 LISR Anexo 8 RMF 2026 (11 tramos), Art. 93-XIII estricto (fracción `> 6` meses = `1` año exento; `<= 6` meses = `0`, 90 UMAs por año sobre separación), Art. 95 LISR, aviso sin fabricación de ISR ante sueldo `0` y visualización de ISR/tasa efectiva en panel.
+- **DAG (`dag.rs` ↔ `dag_engine.js`):** Fail-Fast por personalidad jurídica, fecha cierta, prueba/hash, narrative length UTF-8 `chars().count() >= 15`, tipificación LIPT-5D + `LIPT_OTHER`, 4 preguntas Popperianas, toggle explícito `Node4GoldenBridge` y cotas Leymann (`>= 1/sem` y `>= 6m`). Reapertura de ámbito limpia `LIPT_OTHER` y oculta controles laborales en escolar (`#btnCopyActaIt`, `#fbExencionWrap`).
 - **Linter Forense (`linter.rs` ↔ `linter_forense.js`):** Fuente única `profiles/forensic_rules.json` (`rules`, `red_flag_terms`, `emergency_triage_terms`). Sanitización Unicode global no destructiva + triage y alertas sin reemplazos silenciosos en riesgos físicos.
-- **Criptografía JCS (`crypto.rs` ↔ `crypto_ots.js`):** Canonicalización RFC 8785 UTF-16 (`beynora.receipt.v2` incluyendo `sub_gate`, `rfc`, `domicilio`, `golden_bridge_accepted`) + SHA-256 WebCrypto/puro (`file://` compatible) + hash local en RAM para archivos `<= 25 MB` (`#inputEvidenceFile`) + QR ISO/IEC 18004 verificable offline.
-- **Guardia de Impresión y Sigilo (`print_guard.js`, `stealth_overlay.js`, `app.js`):** `renderSeq` monotónico anti-race, `.sheet-compact` sin reversión automática, medición offscreen `.sheet-measure-host` cuando el viewport móvil oculta la hoja, `<dialog>` Top-Layer con guardia `Esc`, `pagehide` solo en RAM (`!e.persisted`), telemetría anónima local hasta `Shift+Esc` y bloqueo visual si corre en `iframe`.
+- **Criptografía JCS (`crypto.rs` ↔ `crypto_ots.js`):** Canonicalización RFC 8785 UTF-16 (`ReceiptPayloadV2` / `beynora.receipt.v2` paridad entera vía `tenure_tenths`, `sub_gate`, `rfc`, `domicilio`, `golden_bridge_accepted`) + SHA-256 WebCrypto/puro (`file://` compatible) + hash local en RAM para archivos `<= 25 MB` (`#inputEvidenceFile`) + QR ISO/IEC 18004 (`BEYNORA v2`, retrocompatible `v1`) + descarga local JSON verificable offline.
+- **Guardia de Impresión y Sigilo (`print_guard.js`, `stealth_overlay.js`, `app.js`):** Escala física unificada `9pt`/`8pt` pantalla/clon/`print.css`, caja `50 × 40 mm` preservada, `renderSeq` monotónico anti-race, `.sheet-compact` sin reversión, medición offscreen `.sheet-measure-host` ejecutada tras `renderSheetSeal()`, `<dialog>` Top-Layer con guardia `Esc`, `pagehide` solo en RAM + limpieza DOM de hoja (`!e.persisted`), telemetría anónima hasta `Shift+Esc`, doble toque Stealth en `.suite-brand`, Fitts `>= 44px` + `env(safe-area-inset-bottom)` y bloqueo anti-`iframe`.

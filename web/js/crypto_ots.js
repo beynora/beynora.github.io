@@ -131,11 +131,25 @@ export function buildReceiptPayload({
     facts_digest: factsDigest,
     classification,
     lipt_markers: liptMarkers,
-    tenure_years: tenureYears,
+    tenure_tenths: Math.max(0, Math.round((Number(tenureYears) || 0) * 10)),
     settlement_proposed_cents: settlementProposedCents,
     exempt_cents: exemptCents,
     golden_bridge_accepted: Boolean(goldenBridgeAccepted)
   };
+}
+
+export function downloadCanonicalReceiptJson(payload, sha256) {
+  if (!payload || typeof document === "undefined" || typeof Blob === "undefined") return false;
+  const blob = new Blob([JSON.stringify({ sha256, canonical_jcs: canonicalizeJson(payload), receipt: payload }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `beynora-recibo-${payload.date || "s1"}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return true;
 }
 
 export async function canonicalizeAndHash(obj) {
@@ -147,11 +161,11 @@ const MAX_LOCAL_FILE_BYTES = 25 * 1024 * 1024;
 
 export async function computeFileSha256(file) {
   if (!file || typeof file.arrayBuffer !== "function") {
-    throw new TypeError("Se esperaba un archivo válido con arrayBuffer().");
+    throw new TypeError("Archivo inválido.");
   }
   const size = Number(file.size || 0);
   if (size > MAX_LOCAL_FILE_BYTES) {
-    throw new RangeError("El archivo supera el límite de 25 MB para sellado local en RAM.");
+    throw new RangeError("Archivo supera 25 MB.");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (typeof globalThis !== "undefined" && globalThis.crypto && globalThis.crypto.subtle) {

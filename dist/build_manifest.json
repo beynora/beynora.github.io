@@ -1,9 +1,9 @@
 {
-  "version": "0.9.0",
+  "version": "0.9.1",
   "lang": "es",
-  "html_size_bytes": 79043,
-  "dom_nodes": 242,
-  "sha256_hash": "146335aaf36a781e57828c21779eb4d944704d33fa1fc4950f864d24bfbc384a",
-  "timestamp_utc": "2026-12-04T23:21:56Z",
+  "html_size_bytes": 79355,
+  "dom_nodes": 247,
+  "sha256_hash": "e9721cfc94179a38247da7a6fa993b8eedeaccf336ae19e823b93206af7f00c9",
+  "timestamp_utc": "2026-12-04T23:52:42Z",
   "zero_network_verified": true
 }

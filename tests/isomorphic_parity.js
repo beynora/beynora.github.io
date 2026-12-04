@@ -10,9 +10,16 @@ import { fileURLToPath } from "node:url";
 
 import {
   calculateFiduciaryTax,
-  calculateFiduciaryTaxDiscrete,
   calculateMonthlyIsrArt96Cents
 } from "../web/js/tax_calculator.js";
+
+const calcDiscrete = ({ settlementCents, monthlySalaryCents, tenureYears, remainderMonths = 0, umaDailyCents = 11731 }) =>
+  calculateFiduciaryTax({
+    settlementCents,
+    monthlySalaryCents,
+    tenureYears: tenureYears + (remainderMonths / 12.0),
+    umaDailyCents
+  });
 import { canonicalizeJson, computeSha256, sha256Pure, computeFileSha256, verifySealHash, buildReceiptPayload } from "../web/js/crypto_ots.js";
 import { sanitizeFacts, detectRedFlags } from "../web/js/linter_forense.js";
 import { evaluateDag, DagClassification, DagNode } from "../web/js/dag_engine.js";
@@ -30,7 +37,7 @@ test("Isomorphic Fiduciary Tax Parity against Golden Cases (Named Parameters)", 
     const inp = c.inputs;
     const exp = c.expected;
 
-    const res = calculateFiduciaryTaxDiscrete({
+    const res = calcDiscrete({
       settlementCents: inp.settlement_cents,
       monthlySalaryCents: inp.monthly_salary_cents,
       tenureYears: inp.tenure_years,
@@ -49,7 +56,7 @@ test("Isomorphic Fiduciary Tax Parity against Golden Cases (Named Parameters)", 
   assert.equal(calculateMonthlyIsrArt96Cents(5_000_000), 910_782);
   assert.throws(() => calculateFiduciaryTax(180000, 3, 30000), TypeError);
 
-  const underSix = calculateFiduciaryTaxDiscrete({
+  const underSix = calcDiscrete({
     settlementCents: 10_000_000,
     monthlySalaryCents: 2_000_000,
     tenureYears: 0,
@@ -60,15 +67,30 @@ test("Isomorphic Fiduciary Tax Parity against Golden Cases (Named Parameters)", 
   assert.equal(underSix.exemptLimitCents, 0);
   assert.equal(underSix.taxableAmountCents, 10_000_000);
 
-  const atSix = calculateFiduciaryTaxDiscrete({
+  const atSix = calcDiscrete({
     settlementCents: 10_000_000,
     monthlySalaryCents: 2_000_000,
     tenureYears: 0,
     remainderMonths: 6,
     umaDailyCents: 11_731
   });
-  assert.equal(atSix.effectiveYears, 1);
-  assert.equal(atSix.exemptLimitCents, 90 * 11_731);
+  assert.equal(atSix.effectiveYears, 0);
+  assert.equal(atSix.exemptLimitCents, 0);
+  assert.equal(calculateFiduciaryTax({ settlementCents: 10_000_000, monthlySalaryCents: 2_000_000, tenureYears: 0.46, umaDailyCents: 11_731 }).effectiveYears, 0);
+
+  const overSix = calcDiscrete({
+    settlementCents: 10_000_000,
+    monthlySalaryCents: 2_000_000,
+    tenureYears: 0,
+    remainderMonths: 7,
+    umaDailyCents: 11_731
+  });
+  assert.equal(overSix.effectiveYears, 1);
+  assert.equal(overSix.exemptLimitCents, 90 * 11_731);
+
+  const missingSal = calculateFiduciaryTax({ settlementCents: 10_000_000, monthlySalaryCents: 0, tenureYears: 1, umaDailyCents: 11_731 });
+  assert.equal(missingSal.missingSalaryBasis, true);
+  assert.equal(missingSal.estimatedTaxCents, 0);
 });
 
 test("Isomorphic Forensic Linter Parity (Global, Boundaries, Ley IV Demonization)", () => {
@@ -170,6 +192,7 @@ test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async (
 
   assert.equal(verifySealHash(pure, pure).valid, true);
   assert.equal(verifySealHash(pure, `BEYNORA v1 | 2026-10-15 | laboral | SHA256:${pure.slice(0, 32)}`).valid, true);
+  assert.equal(verifySealHash(pure, `BEYNORA v2 | 2026-10-15 | laboral | SHA256:${pure.slice(0, 32)}`).valid, true);
   assert.equal(verifySealHash(pure, "b94d27").valid, false);
   assert.equal(verifySealHash(pure, "f".repeat(32)).valid, false);
 
@@ -191,6 +214,7 @@ test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async (
     goldenBridgeAccepted: true
   });
   assert.equal(pBase.schema, "beynora.receipt.v2");
+  assert.equal(pBase.tenure_tenths, 30);
   const pOtherGate = buildReceiptPayload({ ...pBase, scope: "laboral", subGate: "public_oic", date: "2026-10-15", claimantName: "Ana", entityName: "Corp", rfc: "XYZ990101BB2", domicilio: "Centro 20", evidenceChannel: "Correo", factsDigest: pure, classification: "SystematicLipt5dAccredited", liptMarkers: ["LIPT_12"], tenureYears: 3, settlementProposedCents: 18000000, exemptCents: 3167370, goldenBridgeAccepted: true });
   assert.notEqual(canonicalizeJson(pBase), canonicalizeJson(pOtherGate));
 });

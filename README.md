@@ -1,8 +1,8 @@
-# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v0.9)
+# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v0.9.1)
 ## Suite Local-First de Autodefensa Probatoria, Cédula de Preclusión y Puente de Oro ($WIP = 1$)
 
-> **Estado del Proyecto:** ✅ **Sistema 1 v0.9 (Núcleo Bipolar: Laboral con 3 Sub-compuertas + Escolar K-12) en Silicio**  
-> **Especificación Operativa Vigente:** [`SPEC_S1.md`](file:///c:/Users/52331/Documents/Proyectos/beynora/SPEC_S1.md) (ver también [`PROTOCOLO_PILOTO_5_USUARIOS.md`](file:///c:/Users/52331/Documents/Proyectos/beynora/PROTOCOLO_PILOTO_5_USUARIOS.md))  
+> **Estado del Proyecto:** ✅ **Sistema 1 v0.9.1 (Núcleo Bipolar: Laboral con 3 Sub-compuertas + Escolar K-12) en Silicio**  
+> **Especificación Operativa Vigente:** [`SPEC_S1.md`](SPEC_S1.md) (ver también [`PROTOCOLO_PILOTO_5_USUARIOS.md`](PROTOCOLO_PILOTO_5_USUARIOS.md))  
 > **Portal Web Público (GitHub Pages):** [`https://beynora.github.io/`](https://beynora.github.io/)  
 > **Repositorio Clonable:** `git clone https://github.com/beynora/beynora.github.io.git`  
 > **Costo de Reposo y Monetización:** **Sin fines de lucro · \$0.00 USD/mes de por vida** (`dist/index.html` y `dist/beynora.html`)  
@@ -12,16 +12,16 @@
 
 ---
 
-## 🏛️ 1. Propósito y Alcance Verificado (v0.9)
+## 🏛️ 1. Propósito y Alcance Verificado (v0.9.1)
 
 Beynora interrumpe la conversión de la hostilidad laboral o escolar en daño material irreparable generando en $< 3\text{ minutos}$ una **Cédula Formal de Preclusión Fiduciaria** en exactamente **1 hoja Carta física**:
 1. **Personalidad Jurídica, Sub-compuertas México y Evidencia Local (Nodo 0):** Promovente/Tutor (Art. 425 CCF), Entidad + domicilio opcional, destinatario formal (**Representante Legal con Poder General para Pleitos y Cobranzas** en laboral con selector `Corporativo SOX` / `PyME STPS` / `Gobierno OIC` y citas legales aisladas por sub-compuerta sin fuga SOX/D&O), Fecha Cierta con alerta Art. 518 LFT (`>= 45` días) y fechas futuras, Canal comprobable + hash SHA-256 local en RAM para archivos ($\le 25\text{ MB}$) y umbral narrativo Unicode (`chars().count() >= 15`).
 2. **Tipificación LIPT-5D + `LIPT_OTHER` + Triage Clínico:** Selección binaria de conductas observables + opción libre corta `LIPT_OTHER` (limpiada al cambiar ámbito), frecuencia/duración, detector no destructivo de absolutos (`redFlagBox`) y **Triage de Emergencia Física** (`emergencyTriageBox` con `911`/autoridad).
 3. **4 Preguntas Popperianas + Toggle Nodo 4 + Linter Forense SSOT:** Sustitución global segura Unicode (`profiles/forensic_rules.json`), control real del Puente de Oro (`Node4`) e indicador `#dagProgress` (`Paso X/5`).
-4. **Puente de Oro y Tarifa Art. 96 LISR 2026 (Nodos 3–5):** Tarifa mensual oficial completa de **11 tramos (Anexo 8 RMF 2026)** en centavos enteros con Art. 93-XIII estricto (`< 6` meses = `0` años exentos, sobre indemnización por separación), Entrega contra Pago (DvP) ante CFCRL y *Eligible for Rehire* en Trabajo; o resguardo 24h bajo CCF Arts. 425/1924, LGDNNA y ley estatal en Escuela.
-5. **Ergonomía, Impresión Móvil/Desktop y Sellado `receipt.v2`:** `<dialog>` Top-Layer con guardia `Esc`, `autocomplete="off"`, purga volátil en `pagehide` (`!e.persisted`, preservando historial anónimo hasta `Shift+Esc`), token anti-race `renderSeq`, `.sheet-compact` sin reversión + medición offscreen `.sheet-measure-host` en móvil `375px`, recibo `beynora.receipt.v2` (sensible a `subGate`, `rfc`, `domicilio`), QR en texto plano verificable offline, 5 Prebunks, Minuta 15m y **Acta de Entrega IT**.
+4. **Puente de Oro y Tarifa Art. 96 LISR 2026 (Nodos 3–5):** Tarifa mensual oficial completa de **11 tramos (Anexo 8 RMF 2026)** en centavos enteros con Art. 93-XIII estricto (**fracción `> 6` meses** = `1` año exento; `<= 6` meses = `0`, sobre indemnización por separación) e ISR estimado visible en panel, Entrega contra Pago (DvP) ante CFCRL y *Eligible for Rehire* en Trabajo; o resguardo 24h bajo CCF Arts. 425/1924, LGDNNA y ley estatal en Escuela (sin controles laborales).
+5. **Ergonomía, Impresión 1:1 Móvil/Desktop y Sellado `receipt.v2`:** `<dialog>` Top-Layer con guardia `Esc`, `autocomplete="off"`, purga volátil RAM + DOM en `pagehide` (`!e.persisted`, preservando historial anónimo hasta `Shift+Esc`), token anti-race `renderSeq`, escala `9pt`/`8pt` unificada pantalla/clon/impresión con caja `50 × 40 mm` íntegra y medición offscreen `.sheet-measure-host` tras sellado QR, recibo `beynora.receipt.v2` (paridad Rust↔JS vía `tenure_tenths`, descarga JSON offline), 5 Prebunks, Minuta 15m y **Acta de Entrega IT**.
 
-*(Política OPSEC Git en este repositorio: commits firmados localmente con identidad colectiva `Betsela Core <core@beynora.invalid>` y marcas horarias en `UTC`.)*
+*(Política OPSEC Git en este repositorio: commits firmados localmente con identidad colectiva `Betsela Core <core@beynora.invalid>` en `UTC`, más compuerta automática pre-build/CI anti-fugas sobre archivos rastreados.)*
 
 ---
 

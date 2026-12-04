@@ -1,5 +1,5 @@
 {
-  "version": "0.9.0",
+  "version": "0.9.1",
   "uma_daily_cents": 10857,
   "uma_reference_note": "Fixture golden calibrado a UMA 2024 (10857 centavos); el runtime SSOT en profiles/corporate_labor.json utiliza UMA 2026 (11731 centavos).",
   "cases": [
@@ -125,14 +125,14 @@
         "authority_target": "Dirección de Finanzas y Recursos Humanos"
       },
       "expected": {
-        "tenure_effective_years": 5,
-        "exempt_limit_cents": 4885650,
-        "taxable_cents": 20114350,
+        "tenure_effective_years": 4,
+        "exempt_limit_cents": 3908520,
+        "taxable_cents": 21091480,
         "linter_triggered": false,
         "fiduciary_gate": "SOX_WHISTLEBLOWER",
         "garden_leave_suggested": false,
-        "estimated_tax_cents": 3545409,
-        "net_settlement_cents": 21454591
+        "estimated_tax_cents": 3717641,
+        "net_settlement_cents": 21282359
       }
     },
     {

@@ -270,9 +270,14 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         }
     }
 
-    let print_css_path = Path::new(&config.web_dir).join("css/print.css");
-    let print_css_raw = if print_css_path.exists() {
-        Some(fs::read_to_string(&print_css_path).map_err(|e| e.to_string())?)
+    let has_vite_print_css = css_blocks.iter().any(|(_, _, media)| *media == Some("print"));
+    let print_css_raw = if !has_vite_print_css {
+        let print_css_path = Path::new(&config.web_dir).join("css/print.css");
+        if print_css_path.exists() {
+            Some(fs::read_to_string(&print_css_path).map_err(|e| e.to_string())?)
+        } else {
+            None
+        }
     } else {
         None
     };
@@ -375,7 +380,7 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     let sha256_hash = hex::encode(hasher.finalize());
 
     let manifest = BuildManifest {
-        version: "0.9.0".to_string(),
+        version: "0.9.1".to_string(),
         lang: config.lang.clone(),
         html_size_bytes: audit.size_bytes,
         dom_nodes: audit.dom_nodes,

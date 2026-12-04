@@ -48,18 +48,20 @@
 .fiscal-bar-legend{display:flex;justify-content:space-between;font-size:10px;color:var(--color-text-tertiary);margin-top:4px}
 .legal-drawer,.verify-drawer,.kit-ventanilla{border:1px solid var(--color-grouped-border);border-radius:10px;padding:10px 12px;font-size:12px}
 .legal-drawer summary,.verify-drawer summary,.kit-ventanilla summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center}
-.subgate-control button{min-height:40px;font-size:11.5px;padding:6px}
+.subgate-control button{min-height:44px;font-size:11.5px;padding:6px}
 .dag-progress{font-size:11px;font-weight:700;color:var(--color-apple-blue)}
 .notarial-sheet .section-body{white-space:pre-line}
 .drawer-list{margin-top:8px;padding-left:16px;font-size:11.5px;color:var(--color-text-secondary)}
 .integrity-status-badge{font-size:12px;padding:10px 12px;border-radius:8px;background:rgba(0,0,0,.05);color:var(--color-text-secondary)}
 .integrity-status-badge.ready{font-weight:600}
+.mt6{margin-top:6px}
+.wf{width:100%}
 .hidden{display:none!important}
 .webview-banner{background:#FEF3C7;color:#92400E;border-bottom:1px solid #F59E0B;padding:8px 14px;font-size:12px;font-weight:600;text-align:center}
 .red-flag-box{margin-top:6px;padding:7px 9px;border-radius:6px;background:rgba(217,119,6,.12);color:#92400E;font-size:11px;line-height:1.35}
 .emergency-triage-box{margin-top:6px;padding:8px 10px;border-radius:7px;background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.35);color:#991B1B;font-size:11.5px;line-height:1.35;font-weight:600}
-.sheet-measure-host{position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;width:215.9mm!important;max-width:215.9mm!important;height:279.4mm!important;min-height:279.4mm!important;padding:14mm 16mm 12mm!important;font-size:11.5px!important;line-height:1.4!important}
-.sheet-measure-host.sheet-compact{padding:10mm 13mm!important;font-size:10px!important;line-height:1.25!important}
+.sheet-measure-host{position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;width:215.9mm!important;max-width:215.9mm!important;height:279.4mm!important;min-height:279.4mm!important;padding:12mm 14mm!important;font-size:9pt!important;line-height:1.3!important}
+.sheet-measure-host.sheet-compact{padding:10mm 12mm!important;font-size:8pt!important;line-height:1.2!important}
 .capacity-wrap{margin-top:6px;display:flex;flex-direction:column;gap:3px}
 .capacity-track{height:5px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden}
 .capacity-fill{height:100%;background:var(--color-apple-green);transition:width .15s}
@@ -93,5 +95,6 @@ dialog.apple-dialog::backdrop{background:rgba(0,0,0,.4);backdrop-filter:blur(6px
   .workspace-grid{grid-template-columns:1fr;height:calc(100dvh - 160px)}
   body[data-mobile-pane="inspector"] .parchment-desk{display:none}
   body[data-mobile-pane="sheet"] .apple-inspector{display:none}
+  .apple-inspector,.parchment-desk{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
   .form-row-2{grid-template-columns:1fr}
 }

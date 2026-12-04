@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:;">
   <meta name="referrer" content="no-referrer">
-  <title>Beynora v0.9</title>
+  <title>Beynora v0.9.1</title>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/sheet.css">
@@ -13,17 +13,17 @@
 </head>
 <body data-mobile-pane="inspector">
   <header class="apple-toolbar">
-    <div class="toolbar-leading"><div class="suite-brand"><span>🛡️ Beynora</span><span class="suite-badge" data-i18n="suiteBadge">v0.9·S1</span></div></div>
+    <div class="toolbar-leading"><div class="suite-brand"><span>🛡️ Beynora</span><span class="suite-badge" data-i18n="suiteBadge">v0.9.1·S1</span></div></div>
     <div class="toolbar-center"><div id="presetPills" class="preset-pills" role="group" aria-label="Casos"></div></div>
     <div class="toolbar-trailing">
-      <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth">🕶️ Ocultar</button>
-      <button type="button" id="btnPanic" class="btn-apple btn-apple-danger" data-i18n="btnPanic">🗑️ Borrar</button>
-      <button type="button" id="btnSignAndPrint" class="btn-apple btn-apple-primary" data-i18n="btnSignAndPrint" disabled>🖨️ Imprimir</button>
+      <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth"></button>
+      <button type="button" id="btnPanic" class="btn-apple btn-apple-danger" data-i18n="btnPanic"></button>
+      <button type="button" id="btnSignAndPrint" class="btn-apple btn-apple-primary" data-i18n="btnSignAndPrint" disabled></button>
     </div>
   </header>
 
   <div id="iframeBlockBanner" class="webview-banner hidden no-print" role="alert"></div>
-  <div id="webviewBanner" class="webview-banner hidden no-print" role="alert">⚠️ Abre en Safari, Chrome o Edge para imprimir PDF.</div>
+  <div id="webviewBanner" class="webview-banner hidden no-print" role="alert"></div>
 
   <div class="mobile-view-bar no-print" role="tablist">
     <button type="button" id="btnMobInspector" class="btn-apple btn-apple-primary">📝 Llenar</button>
@@ -33,10 +33,10 @@
   <main id="workspaceS1" class="workspace-grid">
     <aside class="apple-inspector" aria-label="Datos">
       <div class="segmented-control-hig" role="group">
-        <button type="button" id="btnScopeLaboral" class="active" data-i18n="scopeLaboral">🏢 Trabajo</button>
-        <button type="button" id="btnScopeEscolar" data-i18n="scopeEscolar">🏫 Escuela</button>
+        <button type="button" id="btnScopeLaboral" class="active" data-i18n="scopeLaboral"></button>
+        <button type="button" id="btnScopeEscolar" data-i18n="scopeEscolar"></button>
       </div>
-      <div id="laboralSubGate" class="segmented-control-hig subgate-control" role="group" aria-label="Vía institucional">
+      <div id="laboralSubGate" class="segmented-control-hig subgate-control" role="group">
         <button type="button" class="subgate-btn active" data-subgate="corporate_sox">Corporativo SOX</button>
         <button type="button" class="subgate-btn" data-subgate="pyme_stps">PyME / STPS</button>
         <button type="button" class="subgate-btn" data-subgate="public_oic">Gobierno / OIC</button>
@@ -49,14 +49,14 @@
           <div><label for="inputEntidad" class="field-label" id="lblEntidad">Empresa/Escuela</label><input type="text" id="inputEntidad" class="apple-input" autocomplete="off"></div>
           <div><label for="inputRfc" class="field-label">RFC/Folio</label><input type="text" id="inputRfc" class="apple-input" autocomplete="off"></div>
         </div>
-        <div class="form-field"><label for="inputDomicilio" class="field-label">Domicilio (opcional)</label><input type="text" id="inputDomicilio" class="apple-input" autocomplete="off" placeholder="Calle y colonia"></div>
+        <div class="form-field"><label for="inputDomicilio" class="field-label">Domicilio (opcional)</label><input type="text" id="inputDomicilio" class="apple-input" autocomplete="off" placeholder="Calle, col."></div>
         <div class="form-field form-row-2">
           <div><label for="inputFecha" class="field-label">Fecha</label><input type="date" id="inputFecha" class="apple-input" autocomplete="off" required></div>
           <div><label for="inputCanal" class="field-label">Prueba</label><input type="text" id="inputCanal" class="apple-input" autocomplete="off" placeholder="Correo/chat"></div>
         </div>
         <div id="dateAlertBox" class="red-flag-box hidden"></div>
         <div class="form-field">
-          <label for="inputEvidenceFile" class="field-label">Sellar archivo (hash local &le;25 MB)</label>
+          <label for="inputEvidenceFile" class="field-label">Sellar archivo (SHA-256 &le;25 MB)</label>
           <input type="file" id="inputEvidenceFile" class="apple-input" accept="image/*,.pdf,.eml,.txt">
           <span id="evidenceFileHashStatus" class="field-hint"></span>
         </div>
@@ -67,8 +67,8 @@
         <div class="form-field">
           <span class="field-label">Conductas (mín. 1)</span>
           <div id="liptContainer" class="toggle-list"></div>
-          <label class="touch-check-card" style="margin-top:6px"><input type="checkbox" id="chkLiptOther"><span>Otra conducta verificable</span></label>
-          <input type="text" id="inputLiptOther" class="apple-input hidden" style="margin-top:6px" autocomplete="off" maxlength="120" placeholder="Describe conducta observable breve...">
+          <label class="touch-check-card mt6"><input type="checkbox" id="chkLiptOther"><span>Otra conducta</span></label>
+          <input type="text" id="inputLiptOther" class="apple-input hidden mt6" autocomplete="off" maxlength="120" placeholder="Conducta breve">
         </div>
         <div class="form-field">
           <span class="field-label">Frecuencia</span>
@@ -106,7 +106,10 @@
           <div class="fiscal-item-box"><span class="fiscal-item-label">Exento</span><div id="lblFiscalExempt" class="fiscal-item-val highlight"></div></div>
           <div class="fiscal-item-box"><span class="fiscal-item-label">Base ISR</span><div id="lblFiscalTaxable" class="fiscal-item-val"></div></div>
         </div>
-        <div class="fiscal-item-box"><span class="fiscal-item-label">Neto Mano</span><div id="lblFiscalNet" class="fiscal-item-val highlight"></div></div>
+        <div class="fiscal-grid">
+          <div class="fiscal-item-box"><span class="fiscal-item-label">ISR Est.</span><div id="lblFiscalIsr" class="fiscal-item-val"></div></div>
+          <div class="fiscal-item-box"><span class="fiscal-item-label">Neto Mano</span><div id="lblFiscalNet" class="fiscal-item-val highlight"></div></div>
+        </div>
         <div class="fiscal-bar-track"><div id="barExempt" class="fiscal-bar-exempt"></div><div id="barTaxable" class="fiscal-bar-taxable"></div></div>
         <div class="fiscal-bar-legend"><span>■ Art. 93</span><span>■ Art. 95/96</span></div>
         <p class="field-hint" id="lblTaxDisclaimer">Orientativo LISR 2026; valida en CFCRL.</p>
@@ -120,10 +123,11 @@
       <details class="legal-drawer"><summary id="legalDrawerSummary">⚖️ Leyes</summary><ul id="legalDrawerContent" class="drawer-list"></ul></details>
 
       <details id="verifySealDrawer" class="verify-drawer no-print">
-        <summary>🔎 Verificar Sello SHA-256</summary>
-        <div class="form-field" style="margin-top:8px">
-          <input type="text" id="inputVerifyHash" class="apple-input" autocomplete="off" placeholder="QR o SHA-256 (&ge;12 hex)">
+        <summary>🔎 Verificar SHA-256</summary>
+        <div class="form-field mt6">
+          <input type="text" id="inputVerifyHash" class="apple-input" autocomplete="off" placeholder="QR o &ge;12 hex">
           <div id="verifySealResult" class="field-hint"></div>
+          <button type="button" id="btnDownloadReceiptJson" class="btn-apple btn-apple-secondary mt6 wf">⬇️ Recibo JSON</button>
         </div>
       </details>
 
@@ -132,12 +136,12 @@
         <ul id="kitVentanillaList" class="drawer-list"></ul>
         <div class="kit-sub">🛡️ 5 Reglas:</div><ul id="prebunkList" class="drawer-list"></ul>
         <div class="kit-sub">💾 Respaldo:</div><ul id="itChecklist" class="drawer-list"></ul>
-        <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-secondary">📋 Copiar Minuta 15m</button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary">📋 Copiar Acta IT</button><span id="minutaCopyStatus" class="field-hint"></span></div>
+        <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-secondary">📋 Minuta 15m</button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary">📋 Acta IT</button><span id="minutaCopyStatus" class="field-hint"></span></div>
       </details>
 
       <section class="grouped-inset-card no-print">
         <div class="card-header-label"><span>Historial</span><span>C=0</span></div>
-        <button type="button" id="btnOpenFeedback" class="btn-apple btn-apple-secondary" style="width:100%" data-i18n="btnOpenFeedback">💡 Registrar</button>
+        <button type="button" id="btnOpenFeedback" class="btn-apple btn-apple-secondary wf" data-i18n="btnOpenFeedback"></button>
       </section>
 
       <div id="integrityBadge" class="integrity-status-badge" data-i18n="integrityBadgeIncomplete"></div>
@@ -146,9 +150,9 @@
     <section class="parchment-desk" aria-label="Carta">
       <article class="notarial-sheet" id="cedulaDocument">
         <header class="sheet-header">
-          <div class="sheet-badge-top" data-i18n="sheetHeaderBadge">OFICIALÍA DE PARTES / FIDUCIARIO</div>
+          <div class="sheet-badge-top" data-i18n="sheetHeaderBadge"></div>
           <h1 id="sheetTitle" class="sheet-title"></h1>
-          <div class="sheet-subtitle" data-i18n="sheetSubtitle">VÍA EXTRAJUDICIAL PACÍFICA — PISO CERO</div>
+          <div class="sheet-subtitle" data-i18n="sheetSubtitle"></div>
           <div class="sheet-metadata-row"><span id="sheetDate"></span><span id="sheetRegime"></span></div>
         </header>
         <div class="sheet-section"><div class="section-caption">DESTINATARIO:</div><div id="sheetDestinatario" class="sheet-meta-val"></div></div>
@@ -187,7 +191,7 @@
           <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="silencio"><span>Sin acuerdo</span></label>
         </div>
       </div>
-      <label class="touch-check-card"><input type="checkbox" id="fbExencionCheck" checked><span>Exención 90 UMAs</span></label>
+      <label id="fbExencionWrap" class="touch-check-card"><input type="checkbox" id="fbExencionCheck" checked><span>Exención 90 UMAs</span></label>
       <div class="dlg-actions">
         <button type="button" id="btnExportTelemetry" class="btn-apple btn-apple-secondary">⬇️ JSON</button>
         <div class="dlg-btns"><button type="button" id="btnCloseFeedback" class="btn-apple btn-apple-secondary">Cerrar</button><button type="button" id="btnSubmitFeedback" class="btn-apple btn-apple-primary">Guardar</button></div>
@@ -198,13 +202,13 @@
   <dialog id="prePrintModal" class="apple-dialog no-print">
     <div class="apple-sheet-card">
       <h3 class="dlg-title">🖨️ Revisión 1 Hoja</h3>
-      <ul class="drawer-list" style="margin-bottom:12px">
-        <li>Imprime 2 juegos (original y acuse).</li>
-        <li>Confirma <strong>1 sola hoja Carta</strong>.</li>
-        <li>En PC pública, borra descargas y papelera.</li>
+      <ul class="drawer-list" style="margin-bottom:10px">
+        <li>Imprime 2 tantos (acuse).</li>
+        <li>Confirma <strong>1 hoja Carta</strong>.</li>
+        <li>PC pública: borra descargas.</li>
       </ul>
-      <div id="prePrintOverflowWarn" class="red-flag-box hidden" style="margin-bottom:10px"></div>
-      <div class="dlg-btns" style="justify-content:flex-end"><button type="button" id="btnCancelPrint" class="btn-apple btn-apple-secondary">Volver</button><button type="button" id="btnConfirmPrint" class="btn-apple btn-apple-primary">🖨️ Imprimir</button></div>
+      <div id="prePrintOverflowWarn" class="red-flag-box hidden"></div>
+      <div class="dlg-btns mt6" style="justify-content:flex-end"><button type="button" id="btnCancelPrint" class="btn-apple btn-apple-secondary">Volver</button><button type="button" id="btnConfirmPrint" class="btn-apple btn-apple-primary">🖨️ Imprimir</button></div>
     </div>
   </dialog>
 

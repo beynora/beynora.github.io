@@ -116,7 +116,7 @@ export function renderSheetSeal({ digestSha256, scope, fecha }) {
 
   const qrBox = document.getElementById("sheetQrContainer");
   if (qrBox) {
-    const qrPayload = `BEYNORA v1 | ${fecha || "0000-00-00"} | ${scope} | SHA256:${String(digestSha256 || "").slice(0, 32)}`;
+    const qrPayload = `BEYNORA v2 | ${fecha || "0000-00-00"} | ${scope} | SHA256:${String(digestSha256 || "").slice(0, 32)}`;
     qrBox.innerHTML = renderQrSvg(qrPayload, 2);
   }
 }

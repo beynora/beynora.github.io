@@ -1,6 +1,6 @@
-﻿<#
+<#
 .SYNOPSIS
-    Pipeline soberano pre-flight y despliegue para Beynora v0.9 (Sistema 1 Puro).
+    Pipeline soberano pre-flight y despliegue para Beynora v0.9.1 (Sistema 1 Puro).
     Construye Vite + Quine Rust, audita presupuesto (<=80 KB raw / <=27 KB gzip, <=350 DOM, Cero-Red/CSP),
     ejecuta pruebas Rust + Paridad + E2E Edge Headless y publica en GitHub Pages.
 .PARAMETER DryRun
@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 Push-Location $PSScriptRoot
 try {
 
-Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v0.9 (lang=$Lang)" -ForegroundColor Cyan
+Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v0.9.1 (lang=$Lang)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 Write-Host "`n[Paso 1/6] Compilando WebApp modular con Vite..." -ForegroundColor Yellow
@@ -62,7 +62,9 @@ $htmlContent = Get-Content "dist/index.html" -Raw
 if (-not ($htmlContent -match 'Content-Security-Policy' -and $htmlContent -match "connect-src 'none'")) {
     throw "Falta <meta http-equiv=`"Content-Security-Policy`"> con connect-src 'none' en dist/index.html."
 }
-Write-Host "✅ Artefactos dist/ listos para GitHub Pages y ejecución portable." -ForegroundColor Green
+node -e "const {execFileSync}=require('child_process'),fs=require('fs'); const bad=new RegExp('('+'523'+'31|duran'+'go|file:///c'+':|C:\\\\\\\\Use'+'rs\\\\\\\\)','i'); for(const f of execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)){ if(bad.test(fs.readFileSync(f,'utf8'))){ console.error('OPSEC_LEAK='+f); process.exit(1);} } console.log('OPSEC_TRACKED_OK');"
+if ($LASTEXITCODE -ne 0) { throw "Fuga OPSEC detectada en archivos rastreados por Git." }
+Write-Host "✅ Artefactos dist/ listos y repo rastreado libre de fugas OPSEC." -ForegroundColor Green
 
 if ($DryRun) {
     Write-Host "`n🎉 PRE-FLIGHT COMPLETADO EXITOSAMENTE (MODO DRY-RUN)." -ForegroundColor Green

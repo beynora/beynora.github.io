@@ -2,7 +2,35 @@
 // Sovereign Deterministic Cryptographic Oracle: RFC 8785 (JCS UTF-16) & SHA-256
 // Bit-for-bit parity with client WebCrypto & pure-JS fallback in RAM (GOLD-734)
 
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReceiptPayloadV2 {
+    pub schema: String,
+    pub scope: String,
+    pub sub_gate: String,
+    pub date: String,
+    pub claimant_name: String,
+    pub entity_name: String,
+    pub rfc: String,
+    pub domicilio: String,
+    pub evidence_channel: String,
+    pub facts_digest: String,
+    pub classification: String,
+    pub lipt_markers: Vec<String>,
+    pub tenure_tenths: u64,
+    pub settlement_proposed_cents: u64,
+    pub exempt_cents: u64,
+    pub golden_bridge_accepted: bool,
+}
+
+/// Canonicaliza y calcula SHA-256 determinista del recibo v2 en aritmética entera (sin flotantes IEEE-754).
+pub fn canonical_receipt_v2_sha256(receipt: &ReceiptPayloadV2) -> Result<String, String> {
+    let val = serde_json::to_value(receipt).map_err(|e| format!("Error serializando receipt.v2: {}", e))?;
+    let canonical = canonicalize_json(&val)?;
+    Ok(compute_canonical_sha256(&canonical))
+}
 
 fn cmp_utf16(a: &str, b: &str) -> std::cmp::Ordering {
     a.encode_utf16().cmp(b.encode_utf16())
@@ -102,5 +130,35 @@ mod tests {
         let pos_emoji = canonical.find("😀").unwrap();
         let pos_pua = canonical.find('\u{E000}').unwrap();
         assert!(pos_emoji < pos_pua, "JCS exige orden UTF-16");
+    }
+
+    #[test]
+    fn test_receipt_payload_v2_deterministic_jcs_sha256() {
+        let base = ReceiptPayloadV2 {
+            schema: "beynora.receipt.v2".to_string(),
+            scope: "laboral".to_string(),
+            sub_gate: "corporate_sox".to_string(),
+            date: "2026-12-01".to_string(),
+            claimant_name: "Ana Ruiz".to_string(),
+            entity_name: "Empresa SA".to_string(),
+            rfc: "EMP010101AA1".to_string(),
+            domicilio: "Av. Central 10".to_string(),
+            evidence_channel: "Correo".to_string(),
+            facts_digest: "abc123".to_string(),
+            classification: "SystematicLipt5dAccredited".to_string(),
+            lipt_markers: vec!["LIPT_12".to_string()],
+            tenure_tenths: 30,
+            settlement_proposed_cents: 18_000_000,
+            exempt_cents: 3_167_370,
+            golden_bridge_accepted: true,
+        };
+        let mut alt = base.clone();
+        alt.sub_gate = "public_oic".to_string();
+        let h1 = canonical_receipt_v2_sha256(&base).unwrap();
+        let h2 = canonical_receipt_v2_sha256(&base).unwrap();
+        let h3 = canonical_receipt_v2_sha256(&alt).unwrap();
+        assert_eq!(h1, h2);
+        assert_eq!(h1.len(), 64);
+        assert_ne!(h1, h3);
     }
 }

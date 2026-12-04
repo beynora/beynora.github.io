@@ -1,4 +1,4 @@
-name: Beynora v0.9 CI & GitHub Pages Deploy
+name: Beynora v0.9.1 CI & GitHub Pages Deploy
 
 on:
   push:
@@ -58,6 +58,9 @@ jobs:
 
       - name: Run Rust Unit & Golden Suite (N=20)
         run: cargo test --package beynora-core
+
+      - name: Audit OPSEC Cleanliness on Tracked Files
+        run: node -e "const {execFileSync}=require('child_process'),fs=require('fs'); const bad=new RegExp('('+'523'+'31|duran'+'go|file:///c'+':|C:\\\\\\\\Use'+'rs\\\\\\\\)','i'); for(const f of execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)){ if(bad.test(fs.readFileSync(f,'utf8'))){ console.error('OPSEC_LEAK='+f); process.exit(1);} } console.log('OPSEC_TRACKED_OK');"
 
       - name: Run Isomorphic JS Parity & Feature Tests
         run: node --test tests/isomorphic_parity.js tests/webapp_features.test.js

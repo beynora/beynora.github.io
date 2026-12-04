@@ -54,7 +54,9 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
       g01 = await cdp.evalJs(`(() => ({
         exempt: document.getElementById('lblFiscalExempt')?.textContent || '',
         taxable: document.getElementById('lblFiscalTaxable')?.textContent || '',
+        isr: document.getElementById('lblFiscalIsr')?.textContent || '',
         net: document.getElementById('lblFiscalNet')?.textContent || '',
+        dateAlertHidden: document.getElementById('dateAlertBox')?.classList.contains('hidden'),
         sha: document.getElementById('sheetSha256')?.textContent || '',
         qr: document.getElementById('sheetQrContainer')?.innerHTML || '',
         bridge: document.getElementById('sheetGoldenBridge')?.textContent || '',
@@ -66,12 +68,18 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
 
     assert.ok(g01.exempt.includes("31,673.70"), `Exento G-01 incorrecto: ${g01.exempt}`);
     assert.ok(g01.taxable.includes("148,326.30"), `Gravable G-01 incorrecto: ${g01.taxable}`);
+    assert.ok(g01.isr.includes("22,346.10") && g01.isr.includes("12.41%"), `ISR G-01 incorrecto: ${g01.isr}`);
     assert.ok(g01.net.includes("157,653.90"), `Neto G-01 incorrecto: ${g01.net}`);
+    assert.equal(g01.dateAlertHidden, true, "Preset inicial G-01 no debe disparar alerta Art. 518 al cargar");
     assert.match(g01.sha, /^[0-9a-f]{64}$/);
     assert.notEqual(g01.sha, "0".repeat(64));
     assert.ok(g01.qr.includes("<svg") && g01.qr.includes("<path"));
     assert.ok(g01.bridge.includes("Eligible for Rehire"));
     assert.equal(g01.drawer, 1);
+
+    // Fitts sub-compuerta >= 44px
+    const subGateHeight = await cdp.evalJs(`document.querySelector('.subgate-btn').getBoundingClientRect().height`);
+    assert.ok(subGateHeight >= 44, `Subgate button height debe ser >= 44px (midió ${subGateHeight})`);
 
     // Sellar archivo real vía CDP DOM.setFileInputFiles en #inputEvidenceFile
     await cdp.send("DOM.enable");
@@ -102,11 +110,15 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
     const schoolState = await cdp.evalJs(`({
       laborHidden: document.getElementById('laboralBridgeSection').classList.contains('hidden'),
       schoolVisible: !document.getElementById('escolarBridgeSection').classList.contains('hidden'),
+      actaItHidden: document.getElementById('btnCopyActaIt').classList.contains('hidden'),
+      exencionHidden: document.getElementById('fbExencionWrap').classList.contains('hidden'),
       otherChecked: document.getElementById('chkLiptOther').checked,
       otherVal: document.getElementById('inputLiptOther').value
     })`);
     assert.equal(schoolState.laborHidden, true);
     assert.equal(schoolState.schoolVisible, true);
+    assert.equal(schoolState.actaItHidden, true, "Escolar debe ocultar #btnCopyActaIt");
+    assert.equal(schoolState.exencionHidden, true, "Escolar debe ocultar #fbExencionWrap");
     assert.equal(schoolState.otherChecked, false, "Cambio de ámbito debe limpiar #chkLiptOther");
     assert.equal(schoolState.otherVal, "", "Cambio de ámbito debe limpiar #inputLiptOther");
 
@@ -179,6 +191,7 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
         dateVisible: !document.getElementById('dateAlertBox').classList.contains('hidden'),
         dateText: document.getElementById('dateAlertBox').textContent,
         compact: doc.classList.contains('sheet-compact'),
+        stampHeight: document.querySelector('.physical-stamp-box').getBoundingClientRect().height,
         capWidth: document.getElementById('sheetCapacityBar').style.width,
         scrollOk: doc.scrollHeight <= doc.clientHeight + 2,
         footerInside
@@ -191,6 +204,7 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
     assert.equal(v09TriageAndGeom.dateVisible, true, "Debe activar #dateAlertBox por plazo Art. 518 LFT");
     assert.ok(v09TriageAndGeom.dateText.includes("518"));
     assert.equal(v09TriageAndGeom.compact, true);
+    assert.ok(v09TriageAndGeom.stampHeight >= 135, `Caja 50x40mm no debe encogerse bajo .sheet-compact (midió ${v09TriageAndGeom.stampHeight}px)`);
     assert.ok(parseInt(v09TriageAndGeom.capWidth, 10) >= 60);
     assert.equal(v09TriageAndGeom.scrollOk, true);
     assert.equal(v09TriageAndGeom.footerInside, true);
@@ -271,13 +285,25 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
     await cdp.evalJs(`document.getElementById('btnCopyMinuta').click()`);
     await new Promise((r) => setTimeout(r, 60));
 
-    // pagehide con persisted=true preserva RAM; persisted=false limpia RAM y preserva localStorage; Shift+Esc purga localStorage
-    await cdp.evalJs(`document.getElementById('btnOpenFeedback').click(); document.getElementById('btnSubmitFeedback').click();`);
+    // pagehide con persisted=true preserva RAM; persisted=false limpia RAM + DOM visible de Hoja Carta y cierra diálogos
+    await cdp.evalJs(`document.getElementById('btnOpenFeedback').click(); document.getElementById('btnSubmitFeedback').click(); document.getElementById('btnOpenFeedback').click();`);
     await cdp.evalJs(`window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))`);
     assert.ok((await cdp.evalJs(`document.getElementById('inputPromovente').value`)).length > 2, "bfcache persisted=true debe preservar RAM");
     await cdp.evalJs(`window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }))`);
-    assert.equal(await cdp.evalJs(`document.getElementById('inputPromovente').value`), "", "pagehide persisted=false debe limpiar RAM");
-    assert.ok((await cdp.evalJs(`localStorage.getItem('beynora_anonymous_telemetry_v1')`))?.length > 2);
+    const postHide = await cdp.evalJs(`({
+      inputProm: document.getElementById('inputPromovente').value,
+      sheetProm: document.getElementById('sheetPromovente').textContent,
+      sheetDest: document.getElementById('sheetDestinatario').textContent,
+      sheetFacts: document.getElementById('sheetFacts').textContent,
+      fbOpen: document.getElementById('feedbackModal').open,
+      tel: localStorage.getItem('beynora_anonymous_telemetry_v1')
+    })`);
+    assert.equal(postHide.inputProm, "", "pagehide persisted=false debe limpiar RAM");
+    assert.equal(postHide.sheetProm, "", "pagehide debe limpiar #sheetPromovente en DOM");
+    assert.equal(postHide.sheetDest, "", "pagehide debe limpiar #sheetDestinatario en DOM");
+    assert.equal(postHide.sheetFacts, "", "pagehide debe limpiar #sheetFacts en DOM");
+    assert.equal(postHide.fbOpen, false, "pagehide debe cerrar <dialog open>");
+    assert.ok(postHide.tel?.length > 2);
     await cdp.evalJs(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', shiftKey: true }))`);
     assert.equal(await cdp.evalJs(`localStorage.getItem('beynora_anonymous_telemetry_v1')`), null);
 

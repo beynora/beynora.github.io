@@ -3,7 +3,7 @@
 import { calculateFiduciaryTax, DEFAULT_UMA_DAILY_CENTS } from "./tax_calculator.js";
 import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert } from "./linter_forense.js";
 import { evaluateDag, DagNode } from "./dag_engine.js";
-import { canonicalizeAndHash, buildReceiptPayload, computeFileSha256, verifySealHash } from "./crypto_ots.js";
+import { canonicalizeAndHash, buildReceiptPayload, computeFileSha256, verifySealHash, downloadCanonicalReceiptJson } from "./crypto_ots.js";
 import { getPresetById } from "./presets.js";
 import { initLanguageMeta, applyDomTranslations, t } from "./i18n.js";
 import { renderNotarialSheet, renderSheetSeal, formatMxnFromCents } from "./sheet_renderer.js";
@@ -24,6 +24,7 @@ import {
 const $ = (id) => document.getElementById(id);
 
 let renderSeq = 0;
+let lastReceiptPayload = null;
 
 const state = {
   ambito: "laboral",
@@ -116,15 +117,14 @@ function loadPreset(id) {
   recalculateAll();
 }
 
+const TXT_FIELD_MAP = "Promovente:promovente,Entidad:entidad,Rfc:rfc,Domicilio:domicilio,Fecha:fecha,Canal:canal,Hechos:hechosOriginales,LiptOther:liptOtherText".split(",").map((s) => s.split(":"));
+const NUM_FIELD_MAP = [["Antiguedad", "antiguedad", 0], ["Salario", "salarioMensual", 0], ["Finiquito", "finiquitoPropuesto", 0], ["Uma", "umaDiariaPesos", 1]];
+
 function syncInputsFromState() {
   const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };
   const setChk = (id, v) => { const el = $(id); if (el) { el.checked = v; el.closest(".touch-check-card")?.classList.toggle("checked", v); } };
-  [["inputPromovente", state.promovente], ["inputEntidad", state.entidad], ["inputRfc", state.rfc],
-   ["inputDomicilio", state.domicilio], ["inputFecha", state.fecha], ["inputCanal", state.canal],
-   ["inputHechos", state.hechosOriginales], ["inputLiptOther", state.liptOtherText],
-   ["inputAntiguedad", state.antiguedad], ["inputSalario", state.salarioMensual],
-   ["inputFiniquito", state.finiquitoPropuesto], ["inputUma", state.umaDiariaPesos]]
-    .forEach(([id, v]) => setVal(id, v));
+  TXT_FIELD_MAP.forEach(([id, k]) => setVal("input" + id, state[k]));
+  NUM_FIELD_MAP.forEach(([id, k]) => setVal("input" + id, state[k]));
   $("inputLiptOther")?.classList.toggle("hidden", !state.liptOtherEnabled);
   setChk("chkLiptOther", state.liptOtherEnabled);
   setChk("chkLeymannWeekly", state.leymannWeekly);
@@ -146,6 +146,9 @@ function updateScopeUi() {
   if (lblProm) lblProm.textContent = isLabor ? "Tu Nombre" : "Padre / Madre / Tutor";
   if (lblEnt) lblEnt.textContent = isLabor ? "Empresa" : "Escuela";
 
+  $("btnCopyActaIt")?.classList.toggle("hidden", !isLabor);
+  $("fbExencionWrap")?.classList.toggle("hidden", !isLabor);
+
   renderProfileControls({ profile: activeProfile(), state, onChange: recalculateAll });
 }
 
@@ -165,6 +168,7 @@ function bindEvents() {
   [["btnScopeLaboral", "laboral"], ["btnScopeEscolar", "escolar"]].forEach(([id, scope]) =>
     $(id)?.addEventListener("click", () => {
       state.ambito = scope;
+      state.subGate = scope === "laboral" ? (state.subGate || "corporate_sox") : "";
       state.liptMarkers = [];
       state.liptOtherEnabled = false;
       state.liptOtherText = "";
@@ -182,18 +186,13 @@ function bindEvents() {
     })
   );
 
-  [["inputPromovente", "promovente"], ["inputEntidad", "entidad"], ["inputRfc", "rfc"],
-   ["inputDomicilio", "domicilio"], ["inputFecha", "fecha"], ["inputCanal", "canal"],
-   ["inputHechos", "hechosOriginales"], ["inputLiptOther", "liptOtherText"]]
-    .forEach(([id, key]) => $(id)?.addEventListener("input", (e) => { state[key] = e.target.value; recalculateAll(); }));
+  TXT_FIELD_MAP.forEach(([id, key]) => $("input" + id)?.addEventListener("input", (e) => { state[key] = e.target.value; recalculateAll(); }));
 
-  [["inputAntiguedad", "antiguedad", 0], ["inputSalario", "salarioMensual", 0],
-   ["inputFiniquito", "finiquitoPropuesto", 0], ["inputUma", "umaDiariaPesos", 1]]
-    .forEach(([id, key, min]) => $(id)?.addEventListener("input", (e) => {
-      const val = parseFloat(e.target.value);
-      state[key] = Number.isFinite(val) ? Math.max(min, val) : min;
-      recalculateAll();
-    }));
+  NUM_FIELD_MAP.forEach(([id, key, min]) => $("input" + id)?.addEventListener("input", (e) => {
+    const val = parseFloat(e.target.value);
+    state[key] = Number.isFinite(val) ? Math.max(min, val) : min;
+    recalculateAll();
+  }));
 
   [["chkLeymannWeekly", "leymannWeekly"], ["chkLeymannSixMonths", "leymannSixMonths"], ["chkGoldenBridge", "goldenBridgeAccepted"]].forEach(([id, key]) =>
     $(id)?.addEventListener("change", (e) => {
@@ -229,6 +228,7 @@ function bindEvents() {
   });
 
   $("inputVerifyHash")?.addEventListener("input", updateVerifySealStatus);
+  $("btnDownloadReceiptJson")?.addEventListener("click", () => downloadCanonicalReceiptJson(lastReceiptPayload, state.digestSha256));
 
   $("btnSignAndPrint")?.addEventListener("click", () => {
     if (!state.esValido) return;
@@ -274,7 +274,7 @@ function bindEvents() {
       antiguedad: state.antiguedad,
       resultadoRadicacion: document.querySelector('input[name="fbResultado"]:checked')?.value,
       respuestaPuenteOro: document.querySelector('input[name="fbRespuesta"]:checked')?.value,
-      exencionArt93Aplicada: $("fbExencionCheck")?.checked ?? true
+      exencionArt93Aplicada: state.ambito === "laboral" && ($("fbExencionCheck")?.checked ?? false)
     });
     modal?.close?.();
   });
@@ -343,6 +343,12 @@ async function recalculateAll() {
     const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
     setTxt("lblFiscalExempt", formatMxnFromCents(tax.exemptAmountCents, state.lang));
     setTxt("lblFiscalTaxable", formatMxnFromCents(tax.taxableBaseCents, state.lang));
+    setTxt(
+      "lblFiscalIsr",
+      tax.missingSalaryBasis
+        ? t("missingSalaryIsr", state.lang)
+        : `${formatMxnFromCents(tax.estimatedTaxCents, state.lang)} (${tax.effectiveTaxRatePercent}%)`
+    );
     setTxt("lblFiscalNet", formatMxnFromCents(tax.projectedNetCents, state.lang));
 
     const total = tax.totalSettlementCents || 1;
@@ -390,6 +396,30 @@ async function recalculateAll() {
 
   renderNotarialSheet({ state, profile: prof, dagEval, tax });
 
+  const payload = buildReceiptPayload({
+    scope: state.ambito,
+    subGate: isLabor ? state.subGate : "",
+    date: state.fecha,
+    claimantName: state.promovente,
+    entityName: state.entidad,
+    rfc: state.rfc,
+    domicilio: state.domicilio,
+    evidenceChannel: state.canal,
+    factsDigest: state.hechosSanitizados,
+    classification: dagEval.classification,
+    liptMarkers: allMarkers,
+    tenureYears: isLabor ? state.antiguedad : 0,
+    settlementProposedCents: tax ? tax.totalSettlementCents : 0,
+    exemptCents: tax ? tax.exemptAmountCents : 0,
+    goldenBridgeAccepted: state.goldenBridgeAccepted
+  });
+  lastReceiptPayload = payload;
+  const digest = await canonicalizeAndHash(payload);
+  if (mySeq !== renderSeq) return;
+  state.digestSha256 = digest;
+  renderSheetSeal({ digestSha256: digest, scope: state.ambito, fecha: state.fecha });
+  updateVerifySealStatus();
+
   let isRealOverflow = measureSheetOverflow(sheetEl);
   if (isRealOverflow && !forceCompact) {
     forceCompact = true;
@@ -406,33 +436,12 @@ async function recalculateAll() {
     warnEl: $("prePrintOverflowWarn"),
     confirmBtnEl: $("btnConfirmPrint")
   });
-
-  const payload = buildReceiptPayload({
-    scope: state.ambito,
-    subGate: isLabor ? state.subGate : "",
-    date: state.fecha,
-    claimantName: state.promovente,
-    entityName: state.entidad,
-    rfc: state.rfc,
-    domicilio: state.domicilio,
-    evidenceChannel: state.canal,
-    factsDigest: state.hechosSanitizados,
-    classification: dagEval.classification,
-    liptMarkers: allMarkers,
-    tenureYears: state.antiguedad,
-    settlementProposedCents: tax ? tax.totalSettlementCents : 0,
-    exemptCents: tax ? tax.exemptAmountCents : 0,
-    goldenBridgeAccepted: state.goldenBridgeAccepted
-  });
-  const digest = await canonicalizeAndHash(payload);
-  if (mySeq !== renderSeq) return;
-  state.digestSha256 = digest;
-  renderSheetSeal({ digestSha256: digest, scope: state.ambito, fecha: state.fecha });
-  updateVerifySealStatus();
 }
 
 function clearVolatileStateSync() {
   renderSeq++;
+  lastReceiptPayload = null;
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close?.());
   Object.assign(state, {
     promovente: "", entidad: "", rfc: "", domicilio: "", fecha: "", canal: "",
     hechosOriginales: "", hechosSanitizados: "", liptMarkers: [],
@@ -443,6 +452,13 @@ function clearVolatileStateSync() {
   });
   if ($("evidenceFileHashStatus")) $("evidenceFileHashStatus").textContent = "";
   if ($("inputVerifyHash")) $("inputVerifyHash").value = "";
+  "sheetPromovente,sheetDestinatario,sheetCanal,sheetFacts,sheetMarkersList,sheetGoldenBridge,sheetQrContainer".split(",").forEach((id) => {
+    const el = $(id);
+    if (el) el.innerHTML = "";
+  });
+  if ($("sheetSha256")) $("sheetSha256").textContent = "0".repeat(64);
+  "dateAlertBox,emergencyTriageBox,redFlagBox".split(",").forEach((id) => $(id)?.classList.add("hidden"));
+  $("linterPill")?.classList.remove("active");
   syncInputsFromState();
 }
 

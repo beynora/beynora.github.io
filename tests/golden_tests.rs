@@ -207,6 +207,7 @@ fn test_v07_art96_red_flags_and_golden_bridge_invariants() {
     assert_eq!(evaluate_dag(&d).current_unlocked_node, DagNode::Node4GoldenBridge);
 }
 
+use beynora_core::crypto::ReceiptPayloadV2;
 use beynora_core::linter::detect_emergency_triage;
 
 #[test]
@@ -216,13 +217,25 @@ fn test_v08_art93_under_six_months_and_sub_gates() {
     assert_eq!(under_six.exempt_limit_cents, 0);
     assert_eq!(under_six.taxable_amount_cents, 10_000_000);
 
+    // Art. 93-XIII estricto: fracción > 6 meses (6 exactos = 0; 7 = 1)
     let at_six = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 6, 11_731);
-    assert_eq!(at_six.effective_years, 1);
-    assert_eq!(at_six.exempt_limit_cents, 90 * 11_731);
+    assert_eq!(at_six.effective_years, 0);
+    assert_eq!(at_six.exempt_limit_cents, 0);
+
+    let over_six = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 7, 11_731);
+    assert_eq!(over_six.effective_years, 1);
+    assert_eq!(over_six.exempt_limit_cents, 90 * 11_731);
+
+    let missing_sal = calculate_fiduciary_tax_discrete(10_000_000, 0, 1, 0, 11_731);
+    assert!(missing_sal.missing_salary_basis);
+    assert_eq!(missing_sal.estimated_tax_cents, 0);
 
     let labor: Profile = serde_json::from_str(&read_workspace_file("profiles/corporate_labor.json"))
         .expect("Perfil corporate_labor.json válido");
-    assert_eq!(labor.schema_version, "0.9.0");
+    let school: Profile = serde_json::from_str(&read_workspace_file("profiles/k12_school_bullying.json"))
+        .expect("Perfil k12_school_bullying.json válido");
+    assert_eq!(labor.schema_version, "0.9.1");
+    assert_eq!(school.schema_version, "0.9.1");
     assert_eq!(labor.sub_gates.len(), 3);
     assert_eq!(labor.sub_gates[0].id, "corporate_sox");
     assert_eq!(labor.sub_gates[1].id, "pyme_stps");
@@ -236,9 +249,30 @@ fn test_v08_art93_under_six_months_and_sub_gates() {
 }
 
 #[test]
-fn test_v09_emergency_triage_isolation() {
+fn test_v091_emergency_triage_and_receipt_v2() {
     let em = detect_emergency_triage("Recibí una amenaza de muerte y agresión física en planta.");
     assert!(!em.is_empty());
     let clean = detect_emergency_triage("Me excluyeron de las minutas de seguimiento de noviembre.");
     assert!(clean.is_empty());
+
+    let receipt = ReceiptPayloadV2 {
+        schema: "beynora.receipt.v2".to_string(),
+        scope: "laboral".to_string(),
+        sub_gate: "corporate_sox".to_string(),
+        date: "2026-10-15".to_string(),
+        claimant_name: "Ana".to_string(),
+        entity_name: "Corp".to_string(),
+        rfc: "ABC010101AA1".to_string(),
+        domicilio: "Reforma 10".to_string(),
+        evidence_channel: "Correo".to_string(),
+        facts_digest: "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9".to_string(),
+        classification: "SystematicLipt5dAccredited".to_string(),
+        lipt_markers: vec!["LIPT_12".to_string()],
+        tenure_tenths: 30,
+        settlement_proposed_cents: 18_000_000,
+        exempt_cents: 3_167_370,
+        golden_bridge_accepted: true,
+    };
+    let h = beynora_core::crypto::canonical_receipt_v2_sha256(&receipt).expect("SHA receipt v2");
+    assert_eq!(h.len(), 64);
 }

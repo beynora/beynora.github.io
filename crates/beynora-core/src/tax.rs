@@ -49,6 +49,8 @@ pub struct FiduciaryTaxResult {
     pub estimated_tax_cents: u64,
     pub net_settlement_cents: u64,
     pub effective_tax_rate_percent: f64,
+    #[serde(default)]
+    pub missing_salary_basis: bool,
 }
 
 /// Calcula el desglose fiscal fiduciario exacto conforme al Art. 93 Fracc. XIII y Art. 95 de la LISR
@@ -60,8 +62,9 @@ pub fn calculate_fiduciary_tax(
     uma_daily_cents: u64, // 10,857 para UMA de $108.57 MXN
 ) -> FiduciaryTaxResult {
     let whole_years = tenure_years.floor() as u64;
-    let remainder_months = ((tenure_years - tenure_years.floor()) * 12.0).round();
-    let effective_years = if remainder_months >= 6.0 {
+    let frac_months = (tenure_years - (whole_years as f64)) * 12.0;
+    // Art. 93 Fracc. XIII LISR: toda fracción de *más de seis meses* (> 6.0) se considera año completo.
+    let effective_years = if frac_months > 6.0 + 1e-9 {
         whole_years + 1
     } else {
         whole_years
@@ -75,14 +78,14 @@ pub fn calculate_fiduciary_tax(
     let taxable_amount_cents = settlement_cents.saturating_sub(exempt_amount_cents);
 
     // Tasa efectiva real sobre el último sueldo mensual ordinario (Art. 95 + Art. 96 LISR Anexo 8 RMF 2026)
-    let estimated_tax_cents = if taxable_amount_cents == 0 {
-        0
+    let (estimated_tax_cents, missing_salary_basis) = if taxable_amount_cents == 0 {
+        (0, false)
     } else if monthly_salary_cents == 0 {
-        calculate_monthly_isr_art96_cents(taxable_amount_cents)
+        (0, true)
     } else {
         let monthly_isr = calculate_monthly_isr_art96_cents(monthly_salary_cents) as u128;
         let num = (taxable_amount_cents as u128) * monthly_isr + ((monthly_salary_cents as u128) / 2);
-        (num / (monthly_salary_cents as u128)) as u64
+        ((num / (monthly_salary_cents as u128)) as u64, false)
     };
 
     let net_settlement_cents = settlement_cents.saturating_sub(estimated_tax_cents);
@@ -101,6 +104,7 @@ pub fn calculate_fiduciary_tax(
         estimated_tax_cents,
         net_settlement_cents,
         effective_tax_rate_percent: (effective_tax_rate * 100.0 * 100.0).round() / 100.0,
+        missing_salary_basis,
     }
 }
 
@@ -136,11 +140,12 @@ mod tests {
 
     #[test]
     fn test_case_g02_workplace_5_years_7_months_rounds_up() {
-        // G-02: 5 años 7 meses (fracción >= 6 meses = 6 años efectivos)
+        // G-02: 5 años 7 meses (fracción > 6 meses = 6 años efectivos)
         let res = calculate_fiduciary_tax_discrete(40_000_000, 5_000_000, 5, 7, UMA_2024_CENTS);
         assert_eq!(res.effective_years, 6);
         assert_eq!(res.exempt_limit_cents, 6 * 977_130);
         assert_eq!(res.taxable_amount_cents, 40_000_000 - (6 * 977_130));
+        assert!(!res.missing_salary_basis);
     }
 
     #[test]
@@ -151,18 +156,32 @@ mod tests {
         assert_eq!(res.taxable_amount_cents, 0);
         assert_eq!(res.estimated_tax_cents, 0);
         assert_eq!(res.effective_tax_rate_percent, 0.0);
+        assert!(!res.missing_salary_basis);
     }
 
     #[test]
-    fn test_tenure_under_six_months_has_zero_exempt_years() {
+    fn test_tenure_under_or_equal_six_months_has_zero_exempt_years() {
         let res = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 4, UMA_2024_CENTS);
         assert_eq!(res.effective_years, 0);
         assert_eq!(res.exempt_limit_cents, 0);
         assert_eq!(res.taxable_amount_cents, 10_000_000);
 
-        let boundary = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 6, UMA_2024_CENTS);
-        assert_eq!(boundary.effective_years, 1);
-        assert_eq!(boundary.exempt_limit_cents, 977_130);
+        // 0.46 años (~5.52 meses) y 6 meses exactos (0.50) no exceden 6 meses (Art. 93-XIII estricto)
+        assert_eq!(calculate_fiduciary_tax(10_000_000, 2_000_000, 0.46, UMA_2024_CENTS).effective_years, 0);
+        let at_six = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 6, UMA_2024_CENTS);
+        assert_eq!(at_six.effective_years, 0);
+        assert_eq!(at_six.exempt_limit_cents, 0);
+
+        let over_six = calculate_fiduciary_tax_discrete(10_000_000, 2_000_000, 0, 7, UMA_2024_CENTS);
+        assert_eq!(over_six.effective_years, 1);
+        assert_eq!(over_six.exempt_limit_cents, 977_130);
+    }
+
+    #[test]
+    fn test_missing_salary_basis_does_not_fabricate_isr() {
+        let res = calculate_fiduciary_tax(10_000_000, 0, 1.0, 11_731);
+        assert_eq!(res.estimated_tax_cents, 0);
+        assert!(res.missing_salary_basis);
     }
 
     #[test]

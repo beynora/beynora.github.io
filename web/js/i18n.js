@@ -2,7 +2,7 @@
 // Sovereign Single-Language SSOT Adapter v0.8: lee strings de window.__BEYNORA_DATA__.strings (languages/<lang>/strings.json)
 
 const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? {} : {
-  suiteBadge: "v0.8·S1",
+  suiteBadge: "v0.9.1·S1",
   btnStealth: "🕶️ Ocultar (Esc)",
   btnStealthNormal: "☀️ Volver al Caso",
   btnPanic: "🗑️ Borrar Todo",
@@ -31,7 +31,9 @@ const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYN
   verifySealMatch: "✅ Coincide con el sello SHA-256 de este documento.",
   verifySealMismatch: "❌ No coincide con el sello SHA-256 actual (o faltan hexadecimales >= 12).",
   actaItCopied: "✅ Acta entrega IT copiada.",
-  fileHashAttached: "✅ Hash SHA-256 calculado en RAM y añadido al canal probatorio."
+  fileHashAttached: "✅ Hash SHA-256 calculado en RAM y añadido al campo Prueba.",
+  iframeBlockedWarning: "No abrir dentro de otro sitio (iframe). Abre en pestaña propia.",
+  missingSalaryIsr: "Indica sueldo para ISR"
 };
 
 function getActiveLangMeta() {
@@ -57,8 +59,6 @@ export function initLanguageMeta() {
 
 export function applyDomTranslations(_langCode = null) {
   if (typeof document === "undefined") return;
-  const active = getActiveLangMeta().code || "es";
-  if (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__ && active === "es") return;
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     if (key) el.textContent = t(key);

@@ -20,9 +20,12 @@ test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () 
   const g01 = getPresetById("G-01");
   assert.equal(g01.ambito, "laboral");
   assert.deepEqual(g01.popperianChecks, [true, true, true, true]);
+  assert.equal(evaluatePrescriptionAlert({ fechaStr: g01.fecha, isLabor: true }), null);
 
   const g11 = getPresetById("G-11");
   assert.equal(g11.ambito, "escolar");
+  assert.equal(g11.subGate, "");
+  assert.equal(g11.antiguedad, 0);
   assert.equal(g11.finiquitoPropuesto, 0);
   assert.deepEqual(g11.popperianChecks, [true, true, true, true]);
 
@@ -33,7 +36,7 @@ test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () 
 });
 
 test("QR SVG Offline GF(256): Genera matriz V4/V5 limpia con payload texto plano auto-legible", () => {
-  const shortText = "BEYNORA v1 | 2026-10-15 | laboral | SHA256:8f4e2a9b1c0d3e4f5a6b7c8d9e0f1a2b";
+  const shortText = "BEYNORA v2 | 2026-10-15 | laboral | SHA256:8f4e2a9b1c0d3e4f5a6b7c8d9e0f1a2b";
   const m4 = encodeQrMatrix(shortText);
   assert.equal(m4.length, 33);
   assert.equal(m4[25][8], true);
@@ -72,6 +75,8 @@ test("i18n SSOT ES y PrintGuard (WebView, Capacidad 1 Hoja, Minuta 15m)", () => 
   assert.ok(t("stampBoxTitle").length > 3);
   assert.ok(t("btnStealth").length > 3);
   assert.ok(t("webviewWarning").length > 10);
+  assert.ok(t("iframeBlockedWarning").length > 5);
+  assert.ok(t("missingSalaryIsr").length > 3);
 
   assert.equal(isInAppBrowser("Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 WhatsApp/24.1"), true);
   assert.equal(isInAppBrowser("Mozilla/5.0 (Linux; Android 13; Pixel 7 wv) AppleWebKit/537.36 Instagram"), true);

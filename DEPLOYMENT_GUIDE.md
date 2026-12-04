@@ -1,4 +1,4 @@
-# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v0.9
+# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v0.9.1
 ## Repositorio Público GitHub + GitHub Pages (`https://beynora.github.io/`) & Modo Portable `file://`
 
 > **Garantía Fiduciaria:** Producto sin fines de lucro ni monetización ($0.00 USD/mes de por vida).  
@@ -28,7 +28,7 @@ El script ejecuta en secuencia única:
 3. `cargo run --package beynora-core -j 1 -- --audit-budget --lang es` y medición mecánica `gzip <= 27,000 B` (`<= 80,000 B` raw, `<= 350` nodos DOM reales y cero `http://`/`https://`/`fetch(`/`data:text/css`).
 4. `cargo test --package beynora-core -j 1 -- --test-threads=1` (suite unitaria + Golden Suite `N=20` con 4 controles negativos).
 5. `npm test` (paridad isomórfica + features S1 + compuerta E2E real en Edge Headless sobre `dist/index.html`, `file://` y PDF de 1 página Carta).
-6. Comprueba `dist/index.html`, `dist/beynora.html`, `dist/.nojekyll`, `dist/_headers` y `<meta http-equiv="Content-Security-Policy">` con `connect-src 'none'`.
+6. Comprueba `dist/index.html`, `dist/beynora.html`, `dist/.nojekyll`, `dist/_headers`, `<meta http-equiv="Content-Security-Policy">` con `connect-src 'none'` y escaneo OPSEC anti-fugas sobre `git ls-files`.
 
 ---
 

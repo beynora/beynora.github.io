@@ -1,6 +1,6 @@
 {
   "id": "corporate_labor",
-  "schema_version": "0.9.0",
+  "schema_version": "0.9.1",
   "title": "Laboral (LFT / NOM-035 / Sub-compuertas)",
   "jurisdiction_code": "MX-FED",
   "tax_regime": "MX_LISR_93",
