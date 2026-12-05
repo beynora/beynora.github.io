@@ -3,11 +3,7 @@
 
 > **Estado del Proyecto:** ✅ **Sistema 1 v3.0.0 (Arquitectura Ortogonal Idioma × Jurisdicción, Guía Especialista Local, Catálogo K-12 de 18 Conductas, Triage Scoped, Paridad Backend↔UI 100%, RTL Nativo)**  
 > **Especificación Operativa Vigente:** [`SPEC_S1.md`](SPEC_S1.md) (ver también [`PROTOCOLO_PILOTO_5_USUARIOS.md`](PROTOCOLO_PILOTO_5_USUARIOS.md) y compuerta post-release en [`PILOTO_N5_BITACORA.md`](PILOTO_N5_BITACORA.md))  
-> **Hosting Primario & Espejo Público:** Cloudflare Pages (con `dist/_headers` HTTP reales) + Espejo GitHub Pages:  
-> · Español México (`MX` / `Universal`, `Letter`/`A4`, LTR): [`https://beynora.github.io/`](https://beynora.github.io/) / [`/es-mx/`](https://beynora.github.io/es-mx/)  
-> · English (`Universal` ready + `US` overlay, `A4`/`Letter`, LTR): [`/en-us/`](https://beynora.github.io/en-us/)  
-> · Français (`Universal` ready + `FR` overlay, `A4`/`Letter`, LTR): [`/fr-fr/`](https://beynora.github.io/fr-fr/)  
-> · עברית (`Universal` ready + `IL` overlay, `A4`/`Letter`, RTL Nativo): [`/he-il/`](https://beynora.github.io/he-il/)  
+> **Hosting Activo & Modo Portable:** GitHub Pages ([`https://beynora.github.io/`](https://beynora.github.io/), [`/es-mx/`](https://beynora.github.io/es-mx/), [`/en-us/`](https://beynora.github.io/en-us/), [`/fr-fr/`](https://beynora.github.io/fr-fr/), [`/he-il/`](https://beynora.github.io/he-il/)) + Modo Portable Offline `file://` (`beynora.html`), con CSP `connect-src 'none'` embebida en `<head>` (soporte opcional de `dist/_headers` para despliegue estático propio/autoalojado sin dependencia obligatoria de terceros):
 > · Manifiesto Estático Multi-Quine: [`/lang_manifest.json`](https://beynora.github.io/lang_manifest.json) | [`/build_manifest.json`](https://beynora.github.io/build_manifest.json)  
 > **Repositorio Clonable:** `git clone https://github.com/beynora/beynora.github.io.git`  
 > **Costo de Reposo y Monetización:** **Sin fines de lucro · \$0.00 USD/mes de por vida** (`dist/index.html` y `dist/beynora.html`)  
@@ -37,13 +33,13 @@ beynora/
 ├── Cargo.toml                          # Workspace Rust 2024
 ├── package.json                        # Vite + Node test runner (isomorphic, features, E2E Edge)
 ├── vite.config.js                      # Build dual MX/INTL (__BEYNORA_MX_TAX__), assetsInlineLimit: 0
-├── deploy_beynora.ps1                  # Pre-flight unificado, Cloudflare Pages + GitHub Pages
-├── .github/workflows/deploy_pages.yml  # CI/CD Ubuntu: rebuild limpio -> Cloudflare/GH Pages
-├── SPEC_S1.md & PROTOCOLO_PILOTO_5_USUARIOS.md & PILOTO_N5_BITACORA.md
-├── crates/beynora-core/src/            # Oráculo Art. 96 (2026), Linter, DAG gregoriano, JCS/--verify-receipt y compiler/
-├── profiles/                           # SSOT MX base + stubs Fase 2 congelados ($WIP=1)
-├── languages/{es,en-us,fr-fr,he-il}/   # Paquetes LTR/RTL: lang.toml + strings.json + presets.json + LEGAL_REVIEW_CHECKLIST.md
-├── web/                                # UI Apple HIG (events_binder.js modular, CSS tokens Letter/A4, BiDi .ltr-iso)
+├── deploy_beynora.ps1                  # Pre-flight unificado, GitHub Pages (+ Cloudflare opcional si se configura)
+├── .github/workflows/deploy_pages.yml  # CI/CD Ubuntu: rebuild limpio -> GitHub Pages (+ CF opcional)
+├── SPEC_S1.md & PROTOCOLO_PILOTO_5_USUARIOS.md & PILOTO_N5_BITACORA.md & DEPLOYMENT_GUIDE.md
+├── crates/beynora-core/src/            # Oráculo Art. 96 (2026), Linter scoped, DAG gregoriano, JCS/--verify-receipt y compiler/
+├── profiles/                           # SSOT MX base (45 laboral / 18 K-12) + stubs Fase 2 congelados ($WIP=1)
+├── languages/{es,en-us,fr-fr,he-il}/   # Paquetes LTR/RTL: lang.toml + strings.json + presets.json + guide.json + LEGAL_REVIEW_CHECKLIST.md
+├── web/                                # UI Apple HIG (jurisdiction_resolver.js, events_binder.js, utility selects, BiDi .ltr-iso)
 ├── quarantine/s2_s3/                   # Módulos diferidos de Sistemas 2 y 3 (fuera del bundle S1)
 ├── tests/                              # Golden Suite Rust, paridad Rust<->JS, legibilidad ES/EN/FR/HE Abjad y E2E 4 Quines
 └── dist/                               # Solo _headers rastreado en Git; HTMLs y manifiestos generados en CI/deploy

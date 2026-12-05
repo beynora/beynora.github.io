@@ -1,65 +1,47 @@
-# Inventario Exhaustivo del Proyecto: Beynora (v2.0.0 Sistema 1 Bipolar)
+# Inventario Exhaustivo del Proyecto: Beynora (v3.0.0 Sistema 1 Universal + Country Overlays)
 
-> **Propósito del Documento:** Inventario maestro SSOT actualizado tras la ejecución completa de la Ola A + Ola B (`SLICE-93`..`SLICE-116`, Decisiones `D-90`..`D-105`). Registra la arquitectura activa de **Sistema 1 Puro** (Wizard `3 Modos × 4 Pasos`, catálogo LIPT-5D de 45 conductas, `corporate_labor` + `k12_school_bullying`), compilador Quine modular (`<= 140,000 B` raw, `<= 35,000 B` gzip, `<= 350` DOM), pruebas E2E v2.0.0 y especificación operativa en [`SPEC_S1.md`](../SPEC_S1.md).
-
----
-
-## 1. Núcleo Rust y Compilador Quine (`crates/beynora-core/`)
-
-* **`crates/beynora-core/Cargo.toml` & `Cargo.toml`**: Workspace Rust `beynora-core` `v2.0.0` (`sha2`, `hex`, `serde`, `serde_json`).
-* **`crates/beynora-core/src/compiler/{mod.rs,minify.rs,audit.rs,i18n_pack.rs,projection.rs}`**: Pipeline dual Vite (`dist_webapp_mx/` + `dist_webapp_intl/`) -> Multi-Quine HTML (`<= 140 KB` raw, `<= 35 KB` gz, `<= 350` DOM, `C=0 bits`) con proyección sin pérdidas (`projection.rs`), `#draftLegalBannerSlot` fuera de `<header>` y enlaces `./<slug>/index.html` compatibles con `file://`.
-* **`crates/beynora-core/src/tax.rs`**: Motor fiscal fiduciario en centavos enteros `u64`/`u128` con tarifa mensual oficial Art. 96 LISR Anexo 8 RMF 2026 (11 tramos), Art. 93-XIII estricto (fracción `> 6` meses = `1` año exento, `<= 6` meses = `0`, 90 UMAs/año, UMA 2026 `11,731` centavos), `missing_salary_basis` y Art. 95 LISR.
-* **`crates/beynora-core/src/dag.rs`**: Máquina DAG Fail-Fast con umbral UTF-8 por caracteres (`chars().count() >= 15`), personalidad jurídica, fecha cierta, LIPT, criba Popperiana, puerta fiduciaria, puerta explícita `Node4GoldenBridge` y cotas Leymann.
-* **`crates/beynora-core/src/linter.rs`**: Linter forense Anti-DARVO (`sanitize_facts`), detector no destructivo `detect_red_flags` y detector clínico de seguridad física `detect_emergency_triage` desde `profiles/forensic_rules.json` (`rules`, `red_flag_terms`, `emergency_triage_terms`).
-* **`crates/beynora-core/src/crypto.rs`**: Canonicalización JCS (RFC 8785 §3.2.3 con ordenamiento UTF-16), `ReceiptPayloadV2` (`tenure_tenths: u64` entero sin flotantes) y digest SHA-256 determinista (`canonical_receipt_v2_sha256`).
-* **`crates/beynora-core/src/profile.rs`**: Contrato declarativo de perfiles (`Profile`, `SubGateConfig`, `LiptQuestion`, `FiduciaryGateConfig`, `GoldenBridgeConfig`, `KitVentanilla` con `acta_it_plantilla`, `LegalDrawerContent`).
+> **Propósito del Documento:** Inventario maestro SSOT actualizado al corte **v3.0.0** (`SLICE-117`..`SLICE-136`, Decisiones `D-106`..`D-120`, commit base de código `de0039f`). Registra la arquitectura activa de **Sistema 1 Universal + Country Overlays (`MX`, `US`, `FR`, `IL`)**, guía interactiva de abogado especialista y rutas gratuitas, compilador Multi-Quine LTR/RTL (`<= 140,000 B` raw, `<= 40,000 B` gzip `zlib level 9`, `<= 350` DOM) y especificación operativa en [`SPEC_S1.md`](../SPEC_S1.md).
 
 ---
 
-## 2. Configuraciones SSOT e Internacionalización (`profiles/`, `languages/`)
+## 1. Núcleo Rust y Compilador Multi-Quine (`crates/beynora-core/`)
 
-* **`profiles/forensic_rules.json`**: Fuente Única de Verdad (SSOT) de las `6` reglas del Linter Forense Anti-DARVO (compartida por Rust `include_str!` y JS `__BEYNORA_DATA__.forensicRules`).
-* **`profiles/corporate_labor.json`**: Perfil `corporate_labor` (`MX_LISR_93`, UMA 2026 `11731` centavos, `Eligible for Rehire`, 4 preguntas LIPT-5D, 3 filtros popperianos, `kit_ventanilla` completo y `legal_drawer`).
-* **`profiles/k12_school_bullying.json`**: Perfil `k12_school_bullying` (`tax_regime: NONE`, Art. 425 y 1924 CCF *in vigilando*, 4 preguntas LIPT escolares, 3 filtros popperianos, `kit_ventanilla` y `legal_drawer`).
-* **`profiles/stubs/`**: Perfiles diferidos (`border_consular.json`, `commercial_gpa.json`, `hospital_residency.json`) excluidos de la compilación Quine S1.
-* **`languages/es/strings.json` & `languages/stubs/{en,fr,he}/lang.toml`**: Build single-language honesta compilada desde SSOT (stubs incompletos aislados fuera de `languages/`).
-* **`web/js/print_guard.js` & `web/js/app.js`**: Orquestación con token `renderSeq` (`D-30`), `pagehide` solo en RAM (`D-28`), `isInAppBrowser()`, penalización `\n` + `measureSheetOverflow()` con bloqueo de impresión si rebasa 1 hoja, Minuta 15 min y Acta IT (`buildActaIt`).
-* **`web/js/presets.js` & `web/js/i18n.js`**: Catálogo esbelto de 3 presets (`G-01`, `G-11`, `BLANK`) con 4 checks Popperianos, y adaptador single-lang SSOT.
+* **`crates/beynora-core/Cargo.toml` & `Cargo.toml`**: Workspace Rust `beynora-core` (`sha2`, `hex`, `serde`, `serde_json`).
+* **`crates/beynora-core/src/compiler/mod.rs`**: Orquestador dual Vite (`dist_webapp_mx/` + `dist_webapp_intl/`) -> Multi-Quine HTML (`--lang all`) con inyección de `guide.json`, `overlays`, `defaultJurisdiction`, `#draftLegalBannerSlot` dinámico fuera de `<header>` y manifiesto `dist/lang_manifest.json`.
+* **`crates/beynora-core/src/compiler/overlays.rs`**: Descriptores de gobernanza dual (`OverlayDescriptor`), `build_quine_overlay_meta` (arranque `UNIVERSAL` `universal_ready` por defecto en `en-us`/`fr-fr`/`he-il` y `MX` nativo en `es-mx`) y guardia `validate_public_subgates_fail_closed` contra fugas SOX/D&O en vías públicas.
+* **`crates/beynora-core/src/compiler/audit.rs`**: Auditorías deterministas `audit_html_invariants` (`<= 140 KB` raw, `<= 350` DOM, `C = 0 bits`), `audit_i18n_coverage` (100% claves), `audit_jurisdiction_anti_leak` (anti-fuga MX), `audit_paper_geometry_anti_letter` (anti-Letter en A4 ignorando `<script>`) y `audit_multilingual_invariants` (0 mojibake UTF-8, 0 `Ley IV`/`Loi IV`, euro posfijo FR, aislamiento BiDi en HE).
+* **`crates/beynora-core/src/compiler/minify.rs`**: Minificador CSS/HTML seguro para UTF-8 multi-byte dentro de comillas, aliasing de variables CSS e inlining.
+* **`crates/beynora-core/src/compiler/i18n_pack.rs`**: Descubrimiento y carga tipada de `LanguagePack`, `strings.json`, `presets.json`, `guide.json` y `project_runtime_strings_for_regime`.
+* **`crates/beynora-core/src/compiler/projection.rs`**: Proyección UI sin pérdidas (`lipt_catalog` para laboral y escolar, `bridge_sheet_text`, `scopes` en `emergency_triage_terms`, poda de campos IT en escolar).
+* **`crates/beynora-core/src/tax.rs`**: Motor fiscal MX en centavos `u64`/`u128` con tarifa Art. 96 LISR Anexo 8 RMF 2026 (11 tramos), Art. 93-XIII estricto (`> 6` meses) y abstención sin salario base.
+* **`crates/beynora-core/src/dag.rs`**: Máquina DAG Fail-Fast con conteo Unicode (`chars().count() >= 15`), fecha gregoriana no futura, LIPT-5D, 4 preguntas Popperianas y puerta `Node4GoldenBridge`.
+* **`crates/beynora-core/src/linter.rs`**: Linter forense Anti-DARVO (`sanitize_facts`), detector `detect_red_flags` y `detect_emergency_triage` con filtrado interno por `scopes` (`laboral` vs `escolar` vs `all`).
+* **`crates/beynora-core/src/crypto.rs`**: Canonicalización JCS (RFC 8785 UTF-16), `ReceiptPayloadV2` (`tenure_tenths: u64`) y verificación offline `--verify-receipt`.
+* **`crates/beynora-core/src/profile.rs`**: Schema declarativo con `SubGateConfig` polimórfico (`prescription_warn_days`, `oversight_basis`, `insurance_policy_type`, `tax_mode`, `bridge_sheet_text`) y validación tolerante a perfiles no-MX sin UMA.
+
+---
+
+## 2. Configuraciones SSOT y Paquetes Multi-Idioma (`profiles/`, `languages/`)
+
+* **`profiles/{corporate_labor,k12_school_bullying,forensic_rules}.json`**: SSOT base en español México (`corporate_labor`: 45 conductas LIPT-5D + 3 `sub_gates` aislados; `k12_school_bullying`: `18` conductas escolares reales A–E; `forensic_rules`: texto factual neutralizado y `emergency_triage_terms` con `scopes`).
+* **`languages/{es,en-us,fr-fr,he-il}/`**: Cuatro paquetes completos LTR/RTL (`es-mx`, `en-us`, `fr-fr`, `he-il`) con `lang.toml`, `strings.json`, `presets.json`, `guide.json` (guía de abogado especialista, rutas públicas gratuitas, 5 preguntas filtro y `sub_gates` universales aislados por idioma), perfiles traducidos y `LEGAL_REVIEW_CHECKLIST.md` con gobernanza dual (`universal_ready` vs overlay `draft_legal_review`).
+* **`profiles/stubs/`**: Perfiles diferidos Fase 2 (`border_consular.json`, `commercial_gpa.json`, `hospital_residency.json`) excluidos de S1 (`$WIP = 1`).
 
 ---
 
 ## 3. WebApp Modular Apple HIG y Motores Isomórficos (`web/`)
 
-* **`vite.config.js` & `package.json`**: Configuración Vite `root: 'web'`, `outDir: '../dist_webapp'`, `emptyOutDir: true`, `modulePreload: false`, `assetsInlineLimit: 0` y `define: { __BEYNORA_QUINE_BUILD__: 'true' }` (tree-shaking de tablas de respaldo solo para `node --test`).
-* **`web/index.html`**: Interfaz modular Apple HIG S1 puro (sin `<select>`, sin `#workspaceS2`/`#workspaceS3`), barra móvil (`Editar Caso` / `Ver Cédula Carta`), inspector de 4 tarjetas socráticas, `<details class="legal-drawer">`, `<details class="kit-ventanilla">`, overlay de sigilo `#stealthTerminalOverlay` y modal de telemetría anónima `#feedbackModal`.
-* **`web/css/tokens.css`, `layout.css`, `sheet.css`, `print.css`**: Sistema CSS modular con escala unificada `9pt`/`8pt` entre pantalla, clon `.sheet-measure-host` y `@media print`, caja física preservada a `50mm x 40mm` en compacto, breakpoint móvil `<= 768px` (cero overflow a `375px`, `safe-area-inset-bottom`) y targets táctiles `>= 44px`/`48px`.
-* **`web/js/{wizard_controller.js,lipt_catalog_ui.js,verify_and_desk_ui.js,app.js,events_binder.js,inspector_ui.js}`**: Módulos `LCOM4=1` para flujo `Preparar / Ventanilla / Verificar`, 4 pasos, modal de 45 conductas, purga 2-step segura (`#confirmPurgeModal`), historial anónimo y verificador de 4 estados (sin `DEV_FALLBACK_PROFILES`).
-* **`web/js/tax_calculator.js`**: Espejo isomórfico LISR Art. 93-XIII (`> 6` meses estricto) / 95 / 96 con firma por objeto nombrado (`{ settlementCents, monthlySalaryCents, tenureYears, umaDailyCents }`, `missingSalaryBasis` y `0` export test-only).
-* **`web/js/dag_engine.js`**: Espejo isomórfico de `dag.rs` (`evaluateDag`, cotas Leymann y Fail-Fast).
-* **`web/js/linter_forense.js`**: Espejo isomórfico de `linter.rs` (`sanitizeForensicText`, `detectRedFlags`, `detectEmergencyTriage`, `evaluatePrescriptionAlert` Art. 518 LFT) leyendo `__BEYNORA_DATA__`.
-* **`web/js/crypto_ots.js`**: JCS UTF-16 RFC 8785 (`beynora.receipt.v2` con `tenure_tenths`), fallback `sha256Pure`, sellado SHA-256 local para archivos $\le 25\text{ MB}$ (`computeFileSha256`), descarga JSON offline (`downloadCanonicalReceiptJson`) y verificador offline (`verifySealHash`, v1/v2).
-* **`web/js/qr_svg.js`**: Codificador QR vectorial ISO/IEC 18004 autónomo ($GF(256)$ `0x11D`) con payload texto plano auto-legible (`BEYNORA v2 | <fecha> | <ambito> | SHA256:<32hex>`).
-* **`web/js/sheet_renderer.js`**: Renderizador de Hoja Carta con `sub_gates` México, domicilio opcional, destinatario formal *Representante Legal con Poder General para Pleitos y Cobranzas*, `LIPT_OTHER`, QR v2 y sello SHA-256.
-* **`web/js/stealth_overlay.js`**: Camuflaje HUM-011 (`Esc` no destructivo, doble toque en `.suite-brand`, `Shift+Esc` / botón purga RAM).
-* **`web/js/presets.js`**: Casos modelo (`G-01`, `G-11` limpio sin `subGate`/`antiguedad`, `BLANK`) con fechas dinámicas recientes.
-* **`web/js/i18n.js`**: Adaptador i18n SSOT activo en `applyDomTranslations()` desde `__BEYNORA_DATA__.strings`.
-* **`web/js/telemetry.js`**: Almacenamiento anónimo local-only sin borradores sensibles en `localStorage` (`saveLocalCase` eliminado) y exportación manual `downloadAnonymousTelemetryJson()`.
+* **`vite.config.js` & `package.json`**: Build dual `dist_webapp_mx/` (`__BEYNORA_MX_TAX__: true`) y `dist_webapp_intl/` (`__BEYNORA_MX_TAX__: false`), con `__BEYNORA_QUINE_BUILD__: true` para podar respaldos de desarrollo (`DEV_ES_STRINGS`, `GUIDE_TEXT` multi-idioma en JS) y `assetsInlineLimit: 0`.
+* **`web/index.html`**: Wizard Apple HIG `3 Modos × 4 Pasos`, utilidades con `<select>` locales (`#selectLang`, `#selectJurisdiction`, `#selectPaperSize`), `#laboralSubGate` visible directamente en Paso 1, `#specialistGuideDrawer` y `#specialistGuideStep4`, `#confirmPurgeModal` y `#stealthTerminalOverlay` (`#workspaceS2`/`#workspaceS3` ausentes).
+* **`web/css/{tokens,layout,sheet,print}.css`**: CSS 100% lógico RTL-ready, `content:"\2713"`, tarjetas de guía especialista (`.specialist-guide-card`, `.specialist-free-box`), múltiples alertas de emergencia (`.emergency-item`) y escala `transform:scale(.68)` en `.sheet-scale-frame` preservando visible el pie `SHA-256` en desktop.
+* **`web/js/jurisdiction_resolver.js`**: Resolvedor ortogonal `resolveJurisdictionView` (`UNIVERSAL` vs overlay `NATIVE`) y `buildSpecialistGuide` leyendo `window.__BEYNORA_DATA__.guide` por idioma sin duplicar diccionarios de otros idiomas en producción.
+* **`web/js/{app,events_binder,inspector_ui,sheet_renderer,print_guard,linter_forense,tax_calculator,dag_engine,crypto_ots,qr_svg,presets,i18n,stealth_overlay,telemetry,verify_and_desk_ui,wizard_controller,lipt_catalog_ui}.js`**: Motor isomórfico limpio de exportaciones residuales (`activeProfileForScope` privado; `getPresetList` retirado), euro posfijo en FR (`22 000,00 €`), omisión de asesoría fiscal privada en hoja impresa no-MX, soporte `#chkGardenLeave`, geometría dinámica `setPaperGeometry("A4"|"letter")` y triage `detectEmergencyTriage` múltiple filtrado por `ambito`.
 
 ---
 
-## 4. Pruebas Vigentes, Despliegue y Cuarentena (`tests/`, `dist/`, `quarantine/`)
+## 4. Pruebas Vigentes, Auditoría y Despliegue (`tests/`, `dist/`, `quarantine/`)
 
-* **`tests/calibration_golden_cases.json` & `tests/golden_tests.rs`**: Suite dorada Rust de `20` casos (`16` positivos + `4` controles negativos), validación de perfiles `0.9.1`, frontera `> 6` meses, `missing_salary_basis` y `ReceiptPayloadV2`.
-* **`tests/isomorphic_parity.js` & `tests/webapp_features.test.js`**: Paridad matemática/criptográfica/DAG/Linter entre Rust y JS (`node --test`).
-* **`tests/helpers/edge_cdp.js` & `tests/e2e_quine.test.js`**: Compuerta E2E Headless nativa sobre `Microsoft Edge` vía CDP (`Browser.close` race + `Page.printToPDF`): valida presupuesto `<= 80 KB` raw y `<= 27 KB` gzip `level 9`, CSP real, `#inputEvidenceFile`, montos G-01 + ISR en DOM sin falsa alarma Art. 518, Escolar limpio (`#btnCopyActaIt`/`#fbExencionWrap` ocultos), `.subgate-btn >= 44px`, caja `50x40mm` en `.sheet-compact`, limpieza visual DOM en `pagehide` (`persisted=false`) y PDF exacto de 1 hoja Carta.
-* **`deploy_beynora.ps1` & `.github/workflows/deploy_pages.yml`**: Pipeline único de build, auditoría dual raw/gzip, guardia OPSEC en `git ls-files`, pruebas, despliegue automático en **GitHub Pages** (`Node 22`) y política git OPSEC (`Betsela Core` + UTC).
-* **`dist/index.html`, `dist/beynora.html` & `dist/build_manifest.json`**: Artefactos finales compilados del Quine S1 v0.9.1 (`<= 80,000 B` raw, `<= 27,000 B` gzip, `<= 350` nodos DOM, `zero_network_verified: true`).
-* **`quarantine/s2_s3/sistemas_expansion.js`**: Código diferido de Sistemas 2 y 3 retirado de `web/js/` (WIP = 1).
-
----
-
-## 5. Documentación y Motores Estratégicos
-
-* **`README.md`**, **`SPEC_S1.md`**, **`PROTOCOLO_PILOTO_5_USUARIOS.md`**, **`DEPLOYMENT_GUIDE.md`**, **`prd_mvp_beynora_sistema_1.md`** (congelado histórico), **`prd_beynora_sistemas_2_3_pendientes.md`**, **`sistemas_guia.md`**, **`start_beynora.bat`**.
-* **`ciencia/`**: Kernel epistémico completo (`00_INDICE_Y_MATRIZ_EPISTEMICA.md` .. `07_TRANSICION_DISCURSO_A_CONDUCTA_Y_MARCO_RIESGO.md`, incluyendo `04_ARBITRAJE_EPISTEMICO.md` con 31 arbitrajes).
-* **`moat/` & `pragma/`**: Estrategia asimétrica, análisis de incentivos y economía física de cero costo de servidor.
+* **`tests/golden_tests.rs` & `tests/calibration_golden_cases.json`**: `52` unit tests + `6` Golden Suite en Rust validando perfiles (`1.0.0` escolar con 18 conductas, `0.9.1` laboral con 45), Art. 96/93-XIII, JCS v2, `overlays` y `audit_multilingual_invariants`.
+* **`tests/{isomorphic_parity,webapp_features.test,readability_gate.test,e2e_quine.test}.js`**: `22` pruebas Node + Edge Headless CDP cubriendo paridad Rust↔JS, resolver Universal/Overlay, guía especialista, legibilidad ES (`FH >= 70` / `INFLESZ >= 55`), EN (`Flesch >= 60`), FR (`Kandel-Moles >= 55`), Abjad HE (`<= 5.8` letras/pal., `<= 14` pal./oración) y E2E real sobre los 4 Quines en HTTP y `file://` (`<= 140 KB` raw, `<= 40 KB` gz, `<= 350` DOM, RTL, PDF 1 hoja).
+* **`deploy_beynora.ps1` & `.github/workflows/deploy_pages.yml`**: Pre-flight único + OPSEC `git ls-files` + publicación en **GitHub Pages** (Cloudflare Pages estrictamente opcional); compatible con `ortho.exe debris beynora --strict` (`0` debris).
+* **`quarantine/s2_s3/`**: Módulos diferidos de Sistemas 2 y 3 aislados fuera del bundle productivo (`$WIP = 1`).

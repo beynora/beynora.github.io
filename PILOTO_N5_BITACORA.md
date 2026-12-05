@@ -1,6 +1,6 @@
 # Beynora — Bitácora Empírica del Piloto Real N = 5 (RC-73 / D-74)
 
-> **Propósito:** Validar en hardware y personas reales (`n = 5–10`, Lewis 1994: $P(5) \ge 83\%$ de defectos reales descubiertos) la comprensibilidad en lenguaje llano, tiempos de llenado ($T_0 \le 10\text{ min}$), comportamiento móvil/WebView y salida física a `1` página Carta sin recortes antes de abrir Fase 2 (`S2/S3`) o liberar `v1.0` productivo con idiomas extranjeros revisados por abogado.  
+> **Propósito:** Validar en hardware y personas reales (`n = 5–10`, Lewis 1994: $P(5) \ge 83\%$ de defectos reales descubiertos) la comprensibilidad en lenguaje llano, tiempos de llenado ($T_0 \le 10\text{ min}$), comportamiento móvil/WebView, uso del marco Universal vs overlay país + guía especialista y salida física a `1` página `Carta`/`A4` sin recortes antes de abrir Fase 2 (`S2/S3`) o promover `draft_legal_review` a `human`.  
 > **Política de privacidad estricta:** Prohibido anotar nombres reales, RFC, empresas, escuelas, capturas de pantalla con casos reales ni rutas personales del operador. Solo métricas agregables y fallos de UI/impresión.
 
 ---
@@ -24,7 +24,7 @@ Guardar copias locales **fuera de Git** si se recopila telemetría exportada des
 ```json
 {
   "schema": "beynora.pilot_n5.v1",
-  "app_version": "2.0.0",
+  "app_version": "3.0.0",
   "runs": [
     {
       "participant_code": "P1",
