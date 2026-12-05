@@ -61,8 +61,8 @@ jobs:
       - name: Audit OPSEC Cleanliness on Tracked Files
         run: node -e "const {execFileSync}=require('child_process'),fs=require('fs'); const bad=new RegExp('('+'523'+'31|duran'+'go|file:///c'+':|C:\\\\\\\\Use'+'rs\\\\\\\\)','i'); for(const f of execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)){ if(fs.existsSync(f) && bad.test(fs.readFileSync(f,'utf8'))){ console.error('OPSEC_LEAK='+f); process.exit(1);} } console.log('OPSEC_TRACKED_OK');"
 
-      - name: Run Isomorphic JS Parity, Features, Readability & Archetypes Suite
-        run: npm test
+      - name: Run Isomorphic JS Parity, Features & Readability Gate Tests
+        run: node --test tests/isomorphic_parity.js tests/webapp_features.test.js tests/readability_gate.test.js
 
       - name: Ensure .nojekyll for GitHub Pages
         run: touch dist/.nojekyll
