@@ -1,4 +1,4 @@
-name: Beynora v3.0.0 CI & Pages Deploy
+name: Beynora v3.1.0 CI & Pages Deploy
 
 on:
   push:
@@ -51,9 +51,9 @@ jobs:
       - name: Build & Audit Multi-Quine HTML (all languages, <=140 KB raw, C=0 bits, P5)
         run: cargo run --package beynora-core -- --build-quine --lang all --audit-budget
 
-      - name: Verify Gzip Budget (<=40 KB) across all 4 Quines + lang_manifest.json
+      - name: Verify Gzip Budget (<=40 KB), Satellites & SHA256SUMS
         run: |
-          node -e "const fs=require('fs'),z=require('zlib'); if(!fs.existsSync('dist/lang_manifest.json')) process.exit(1); for(const p of ['dist/index.html','dist/beynora.html','dist/es-mx/index.html','dist/en-us/index.html','dist/fr-fr/index.html','dist/he-il/index.html']){ const b=fs.readFileSync(p),g=z.gzipSync(b,{level:9}).length; console.log(p,b.length,'B raw',g,'B gz'); if(b.length>140000||g>40000) process.exit(1); }"
+          node -e "const fs=require('fs'),z=require('zlib'),c=require('crypto'); for(const r of ['dist/lang_manifest.json','dist/SHA256SUMS.txt','dist/abogados/index.html','dist/en-us/lawyers.html','dist/fr-fr/avocats.html','dist/he-il/lawyers.html','dist/guia/index.html']){ if(!fs.existsSync(r)) process.exit(1); } for(const p of ['dist/index.html','dist/beynora.html','dist/es-mx/index.html','dist/en-us/index.html','dist/fr-fr/index.html','dist/he-il/index.html']){ const b=fs.readFileSync(p),g=z.gzipSync(b,{level:9}).length; console.log(p,b.length,'B raw',g,'B gz'); if(b.length>140000||g>40000) process.exit(1); } for(const l of fs.readFileSync('dist/SHA256SUMS.txt','utf8').trim().split('\n')){ const [h,f]=l.trim().split(/\s+/); const a=c.createHash('sha256').update(fs.readFileSync('dist/'+f)).digest('hex'); if(a!==h) process.exit(1); }"
 
       - name: Run Rust Unit & Golden Suite
         run: cargo test --package beynora-core
@@ -61,15 +61,8 @@ jobs:
       - name: Audit OPSEC Cleanliness on Tracked Files
         run: node -e "const {execFileSync}=require('child_process'),fs=require('fs'); const bad=new RegExp('('+'523'+'31|duran'+'go|file:///c'+':|C:\\\\\\\\Use'+'rs\\\\\\\\)','i'); for(const f of execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)){ if(fs.existsSync(f) && bad.test(fs.readFileSync(f,'utf8'))){ console.error('OPSEC_LEAK='+f); process.exit(1);} } console.log('OPSEC_TRACKED_OK');"
 
-      - name: Run Isomorphic JS Parity, Features & Readability Gate Tests
-        run: node --test tests/isomorphic_parity.js tests/webapp_features.test.js tests/readability_gate.test.js
-
-      - name: Deploy to Cloudflare Pages (Primary with native _headers, if configured)
-        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler pages deploy dist --project-name beynora
+      - name: Run Isomorphic JS Parity, Features, Readability & Archetypes Suite
+        run: npm test
 
       - name: Ensure .nojekyll for GitHub Pages
         run: touch dist/.nojekyll

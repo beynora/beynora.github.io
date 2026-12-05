@@ -223,6 +223,15 @@ pub fn audit_multilingual_invariants(html: &str, lang_slug: &str, direction: &st
             return Err(format!("Referencia apócrifa '{}' detectada en build '{}'", bad_law, lang_slug));
         }
     }
+    let lower_html = html.to_lowercase();
+    for bad_jargon in ["piso cero", "zero floor", "zéro réseau", "puente de oro"] {
+        if lower_html.contains(bad_jargon) {
+            return Err(format!("Jerga interna prohibida '{}' detectada en build '{}'", bad_jargon, lang_slug));
+        }
+    }
+    if html.contains("FECHA CIERTA:") {
+        return Err(format!("Encabezado sobreafirmado 'FECHA CIERTA:' detectado en build '{}'", lang_slug));
+    }
     if lang_slug.eq_ignore_ascii_case("fr-fr") {
         for digit in '1'..='9' {
             let pat = format!("€{}", digit);
@@ -323,5 +332,11 @@ mod tests {
         assert!(audit_multilingual_invariants("<p>Ley IV</p>", "es-mx", "ltr").is_err());
         assert!(audit_multilingual_invariants("<p>לפחות פעם בשבוע</p>", "he-il", "rtl").is_ok());
         assert!(audit_multilingual_invariants("<label id=\"freq\">= 1</label>", "he-il", "rtl").is_err());
+        assert!(audit_multilingual_invariants("<p>PISO CERO</p>", "es-mx", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>ZERO FLOOR</p>", "en-us", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>ZÉRO RÉSEAU</p>", "fr-fr", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>PUENTE DE ORO</p>", "es-mx", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>FECHA CIERTA: 2026-10-15</p>", "es-mx", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>FECHA DE HECHOS: 2026-10-15</p>", "es-mx", "ltr").is_ok());
     }
 }

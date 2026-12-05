@@ -135,6 +135,27 @@ export function buildActaIt({ state, profile }) {
   return `[${t("ag")} · ${m.fecha}]\n${t("al")}: ${m.prom}\n${t("ac")}: ${m.ent}\nSHA-256: ${m.hash}\n\n${base}\n${extraBlock}${t("as")}\n`;
 }
 
+export function buildLawyerSummaryText({ state = {}, view = null, tax = null, digestSha256 = "" } = {}) {
+  const isLabor = (state.ambito || "laboral") === "laboral";
+  const jur = view?.isUniversal ? "Universal" : (view?.nativeJurisdiction || "");
+  const m = docMeta(state);
+  const auth = view?.activeSubGate?.label || view?.profile?.recipient_authority || "";
+  const nMark = (state.liptMarkers || []).length + (state.liptOtherEnabled && state.liptOtherText?.trim() ? 1 : 0);
+  const facts = String(state.hechosSanitizados || state.hechosOriginales || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  const lines = [
+    `[BEYNORA] ${t(isLabor ? "scopeLaboral" : "scopeEscolar")} (${jur}) · ${m.fecha}`,
+    `${t("mp")}: ${m.prom} | ${t("me")}: ${m.ent}${auth ? ` | ${auth}` : ""}`,
+    `${t("lblMarkers")}: ${nMark}${state.leymannWeekly ? ` (${t("chkFreqWeek")})` : ""}`,
+    facts && `${t("lblFacts")}: ${facts}`,
+    `${t("lblProof")}: ${state.canal?.trim() || "-"} (${(state.attachedFiles || []).length} SHA-256)`
+  ].filter(Boolean);
+  if (isLabor && (state.antiguedadAnios || state.finiquitoPropuesto || tax?.totalSettlementCents)) {
+    lines.push(`${t("lblYears")}: ${state.antiguedadAnios || 0}y ${state.antiguedadMeses || 0}m | ${t("lblProposal")}: ${state.finiquitoPropuesto || ((tax?.totalSettlementCents || 0) / 100)}`);
+  }
+  lines.push(`SHA-256: ${String(digestSha256 || state.digestSha256 || "").slice(0, 16)}...`);
+  return lines.join("\n");
+}
+
 export async function copyTextToClipboard(text) {
   const str = String(text || "");
   if (!str) return false;

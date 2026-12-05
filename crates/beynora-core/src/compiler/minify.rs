@@ -267,7 +267,7 @@ pub(crate) fn minify_html_shell(html: &str) -> String {
         out.push(ch);
         i += ch.len_utf8();
     }
-    out.replace(" type=\"text\"", "")
+    out.replace(" type=\"text\"", "").replace(" type=text", "")
 }
 
 pub(crate) fn replace_link_tag_with_style(
@@ -332,6 +332,98 @@ pub(crate) fn replace_script_src_inline(html: &str, filename: &str, js: &str) ->
     out
 }
 
+pub(crate) fn alias_safe_css_classes(html: &str) -> String {
+    const RESERVED: &[&str] = &[
+        "apple-toolbar",
+        "mobile-view-bar",
+        "case-utility-bar",
+        "subgate-btn",
+        "locale-drawer",
+        "toolbar-select",
+        "mode-tab",
+        "step-pill",
+        "rtl-layout",
+        "ltr-iso",
+        "no-print",
+        "webview-banner",
+    ];
+    let lower = html.to_ascii_lowercase();
+    let mut cands = std::collections::BTreeSet::new();
+    let mut idx = 0usize;
+    while let Some(rel) = lower[idx..].find("<style") {
+        let s_start = idx + rel;
+        let Some(gt_rel) = lower[s_start..].find('>') else { break };
+        let body_start = s_start + gt_rel + 1;
+        let Some(end_rel) = lower[body_start..].find("</style>") else { break };
+        let css = &html[body_start..body_start + end_rel];
+        let b = css.as_bytes();
+        let mut i = 0usize;
+        while i < b.len() {
+            if b[i] == b'.' && (i == 0 || !is_css_ident_byte(b[i - 1])) {
+                if let Some(&first) = b.get(i + 1) {
+                    if first.is_ascii_lowercase() {
+                        let mut end = i + 2;
+                        while end < b.len()
+                            && (b[end].is_ascii_lowercase() || b[end].is_ascii_digit() || b[end] == b'-')
+                        {
+                            end += 1;
+                        }
+                        let cls = &css[i + 1..end];
+                        if cls.len() >= 6
+                            && cls.contains('-')
+                            && !cls.starts_with("status-")
+                            && !cls.starts_with("webkit-")
+                            && !cls.starts_with("moz-")
+                            && !RESERVED.contains(&cls)
+                        {
+                            cands.insert(cls.to_string());
+                        }
+                        i = end;
+                        continue;
+                    }
+                }
+            }
+            i += 1;
+        }
+        idx = body_start + end_rel + 8;
+    }
+    let mut sorted: Vec<String> = cands.into_iter().collect();
+    sorted.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+
+    let mut out = html.to_string();
+    let mut next_alias = 0usize;
+    for cls in sorted {
+        let bytes = out.as_bytes();
+        let clen = cls.len();
+        let mut match_positions = Vec::new();
+        let mut from = 0usize;
+        while let Some(rel) = out[from..].find(&cls) {
+            let pos = from + rel;
+            let prev_ok = pos == 0 || !is_css_ident_byte(bytes[pos - 1]);
+            let next_ok = pos + clen >= bytes.len() || !is_css_ident_byte(bytes[pos + clen]);
+            if prev_ok && next_ok {
+                match_positions.push(pos);
+            }
+            from = pos + clen;
+        }
+        if match_positions.len() < 2 {
+            continue;
+        }
+        let alias = format!("_c{}", next_alias);
+        next_alias += 1;
+        let mut rebuilt = String::with_capacity(out.len());
+        let mut cursor = 0usize;
+        for pos in match_positions {
+            rebuilt.push_str(&out[cursor..pos]);
+            rebuilt.push_str(&alias);
+            cursor = pos + clen;
+        }
+        rebuilt.push_str(&out[cursor..]);
+        out = rebuilt;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -369,5 +461,17 @@ mod tests {
         assert!(out.contains("content:\"✓ — עברית\""), "UTF-8 dentro de comillas no debe corromperse: {}", out);
         assert!(!out.contains("â"), "No debe generar mojibake: {}", out);
         assert!(out.contains("#fff"));
+    }
+
+    #[test]
+    fn test_alias_safe_css_classes_preserves_reserved_and_rewrites_safe() {
+        let html = r#"<style>.touch-check-card{font-family:sans-serif}.apple-toolbar{display:flex}.status-valid{color:green}</style><body><header class="apple-toolbar"></header><label class="touch-check-card"></label><script>const c=`touch-check-card${x}`;</script></body>"#;
+        let out = alias_safe_css_classes(html);
+        assert!(out.contains("._c0{font-family:sans-serif}"));
+        assert!(out.contains("class=\"_c0\""));
+        assert!(out.contains("`_c0${x}`"));
+        assert!(out.contains("apple-toolbar"));
+        assert!(out.contains("status-valid"));
+        assert!(out.contains("sans-serif"));
     }
 }

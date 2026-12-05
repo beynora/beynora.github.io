@@ -1,5 +1,5 @@
 {
-  "suiteBadge": "v3.0.0",
+  "suiteBadge": "v3.1.0",
   "btnStealth": "🕶️ הסתר",
   "btnStealthNormal": "☀️ חזור",
   "btnPanic": "🗑️ נקה",
@@ -119,7 +119,7 @@
   "em": "אלימות (LIPT-42): חייג 100/101 כעת ושמור תיעוד.",
   "df": "⚠️ תאריך עתידי: תקן.",
   "rx": "⏳ {d} ימים: בדוק מועד הגשה.",
-  "dc": "תאריך: {d}",
+  "dc": "תאריך האירוע: {d}",
   "dp": "תאריך: [חסר]",
   "rg": "סיווג: {c}",
   "cl": "LIPT-5D מבוסס (>=1/ש', >=6ח')",
@@ -237,9 +237,17 @@
   "universalBanner": "תיעוד עובדתי אוניברסלי — יש לאמת מועדי הגשה מקומיים עם עו\"ד מומחה.",
   "sheetTitleUniversalLabor": "מסמך תיעוד עובדתי ושימור ראיות",
   "sheetTitleUniversalSchool": "הודעת תיעוד וחובת מוגנות במוסד",
-  "bUniversalLabor": "בקשה בכתב לבירור הוגן, עצירת פגיעה ושימור ראיות, תוך שמירת מלוא הזכויות.{rehire}",
+  "bUniversalLabor": "הודעה בכתב עם שמירת מלוא הזכויות ומענה תוך 72 שעות.{guidance}{rehire}{extra}",
   "bUniversalSchool": "בקשה לתוכנית מוגנות כתובה תוך 24 שעות, השגחה מלאה ורצף לימודי.",
   "tenureFmt": "{y} ש' {m} ח'",
   "badgeDesk45s": "45ש'",
-  "specialistGuideTitle": "איך לבחור עו\"ד מומחה בעיר שלך"
+  "specialistGuideTitle": "איך לבחור עו\"ד מומחה בעיר שלך",
+  "btnCopyLawyerSummary": "העתק תקציר לעו\"ד",
+  "lawyerSummaryCopied": "התקציר הועתק. הדבק במייל או בהודעה.",
+  "timestampLadderNote": "SHA-256 מוכיח שלמות. לקביעת תאריך: 2 עותקים חתומים, מייל עצמי היום, או אימות רשמי.",
+  "verifyPlainGuide": "אימות ב-3 צעדים: טען JSON, ודא התאמה, והשווה קובץ ראיה מול החותם.",
+  "linkLawyerSatelliteLbl": "מדריך לעורך הדין",
+  "lblSchoolGrade": "כיתה / ראשי תיבות",
+  "sheetMarkersSchool": "אירועים מתועדים",
+  "btnJumpSpecialist": "מדריך לבחירת עו\"ד (שלב 4)"
 }

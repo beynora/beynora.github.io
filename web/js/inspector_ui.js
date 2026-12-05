@@ -63,11 +63,22 @@ export function renderLinterAlerts(container, alerts) {
   });
 }
 
+export function normalizeLiptQuestions(raw) {
+  return (Array.isArray(raw) ? raw : []).map((q) => {
+    if (typeof q === "string") {
+      const [id = "", rawM = "", dimension = "A", prompt = "", ...rest] = q.split("|");
+      const marker = rawM.startsWith("LIPT_") ? rawM : `LIPT_${rawM}`;
+      return { id, marker, dimension, prompt, legal_marker: rest.join("|") };
+    }
+    return q;
+  });
+}
+
 export function renderProfileControls({ profile, state, onChange }) {
   const $ = (id) => document.getElementById(id);
   const liptWrap = $("liptContainer");
   if (liptWrap) {
-    liptWrap.innerHTML = (profile?.lipt_questions || [])
+    liptWrap.innerHTML = normalizeLiptQuestions(profile?.lipt_questions)
       .map((q) => {
         const checked = state.liptMarkers.includes(q.marker);
         return `<label class="touch-check-card${checked ? " checked" : ""}"><input type="checkbox" data-lipt="${escapeHtml(q.marker)}" ${checked ? "checked" : ""}><span>${escapeHtml(q.prompt)}</span></label>`;

@@ -50,7 +50,7 @@ const FALLBACK_FORENSIC_RULES = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" 
       "los voy a demandar"
     ],
     replacement: "se formaliza la reserva expresa de acciones fiduciarias e indemnizatorias en la vía legal correspondiente",
-    statutory_basis: "Preservación del tono pericial y ofrecimiento formal del Puente de Oro para acuerdo en 72h."
+    statutory_basis: "Preservación del tono pericial y reserva formal de salida pacífica en 72h."
   },
   {
     id: "RULE_SCHOOL_NEGLIGENCE",
@@ -181,9 +181,19 @@ function replaceTermGlobalBoundary(text, term, replacement) {
 /**
  * Sanitiza un relato de hechos con reemplazo global y fronteras de palabra Unicode.
  */
+function normalizeForensicRule(r) {
+  if (!Array.isArray(r)) return r;
+  return { id: r[0], pattern_terms: r[1] || [], replacement: r[2] || "", statutory_basis: r[3] || "" };
+}
+
+function normalizeTermRule(r) {
+  if (!Array.isArray(r)) return r;
+  return { id: r[0], pattern_terms: r[1] || [], guidance: r[2] || "", scopes: Array.isArray(r[3]) ? r[3] : undefined };
+}
+
 export function sanitizeFacts(rawText, customRules = null) {
   const text = String(rawText || "");
-  const rules = resolveSsotList(customRules, "forensicRules", FALLBACK_FORENSIC_RULES);
+  const rules = resolveSsotList(customRules, "forensicRules", FALLBACK_FORENSIC_RULES).map(normalizeForensicRule);
   let currentText = text;
   const applied = [];
   const alerts = [];
@@ -254,7 +264,7 @@ function scanTermRules(rawText, rules) {
  * Detecta alertas blandas (absolutos, diagnósticos informales, etiquetas penales) sin alterar el relato.
  */
 export function detectRedFlags(rawText, customRedFlags = null) {
-  return scanTermRules(rawText, resolveSsotList(customRedFlags, "redFlagTerms", FALLBACK_RED_FLAG_TERMS));
+  return scanTermRules(rawText, resolveSsotList(customRedFlags, "redFlagTerms", FALLBACK_RED_FLAG_TERMS).map(normalizeTermRule));
 }
 
 /**
@@ -262,7 +272,7 @@ export function detectRedFlags(rawText, customRedFlags = null) {
  * Soporta filtrado por ámbito (`"laboral"` adulto vs. `"escolar"` menor) y devuelve todas las alertas activas.
  */
 export function detectEmergencyTriage(rawText, { selectedMarkers = [], ambito = null, customRules = null } = {}) {
-  const allRules = resolveSsotList(customRules, "emergencyTriageTerms", FALLBACK_EMERGENCY_TRIAGE);
+  const allRules = resolveSsotList(customRules, "emergencyTriageTerms", FALLBACK_EMERGENCY_TRIAGE).map(normalizeTermRule);
   const scopedRules = ambito
     ? allRules.filter((r) => !Array.isArray(r.scopes) || r.scopes.length === 0 || r.scopes.includes("all") || r.scopes.includes(ambito))
     : allRules;

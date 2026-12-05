@@ -1,10 +1,10 @@
-# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v3.0.0
-## Repositorio Público GitHub + GitHub Pages (`https://beynora.github.io/`) & Modo Portable Offline `file://`
+# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v3.1.0
+## Repositorio Público GitHub + GitHub Pages (`https://beynora.github.io/`) & Espejos Soberanos (`beynora.html` + `SHA256SUMS.txt`)
 
 > **Garantía Fiduciaria:** Producto sin fines de lucro ni monetización ($0.00 USD/mes de por vida).  
 > **Repositorio Público Clonable:** [`https://github.com/beynora/beynora.github.io`](https://github.com/beynora/beynora.github.io)  
-> **Portal Web Activo:** [`https://beynora.github.io/`](https://beynora.github.io/) (`/es-mx/`, `/en-us/`, `/fr-fr/`, `/he-il/`)  
-> **Salida Portable Dual:** `dist/index.html` / `dist/beynora.html` y `dist/<slug>/index.html` (autocontenidos, ejecutables vía USB o archivo local `file://` sin servidor ni internet).
+> **Portal Web Activo:** [`https://beynora.github.io/`](https://beynora.github.io/) (`/es-mx/`, `/en-us/`, `/fr-fr/`, `/he-il/`, `/abogados/`, `/guia/`, `/SHA256SUMS.txt`)  
+> **Salida Portable Dual:** `dist/index.html` / `dist/beynora.html`, `dist/<slug>/index.html` y 5 satélites HTML sin JS verificables contra `dist/SHA256SUMS.txt`.
 
 ---
 
@@ -24,10 +24,10 @@ powershell -ExecutionPolicy Bypass -File .\deploy_beynora.ps1 -DryRun
 
 El script ejecuta en secuencia única:
 1. `npm run build` (Vite dual `--mode mx` y `--mode intl` hacia `dist_webapp_mx/` y `dist_webapp_intl/`, podando tablas Art. 96 SAT fuera de `es-mx` y tablas dev `__BEYNORA_QUINE_BUILD__`).
-2. `cargo run --package beynora-core -j 1 -- --build-quine --lang all --audit-budget` (compila los 4 Quines `es-mx`, `en-us`, `fr-fr`, `he-il` inyectando `guide.json`, `strings.json`, `presets.json`, `profiles/*.json` y `forensic_rules.json` en `window.__BEYNORA_DATA__`; valida `audit_html_invariants`, `audit_jurisdiction_anti_leak`, `audit_paper_geometry_anti_letter` y `audit_multilingual_invariants`, generando además `dist/lang_manifest.json` y `dist/build_manifest.json`).
-3. Medición mecánica de presupuesto en todos los Quines emitidos: `<= 140,000 B` raw, `<= 40,000 B` gzip (`zlib level 9`), `<= 350` nodos DOM reales (`347–348` observados) y `C = 0 bits` (`0` `fetch()`, `0` URLs remotas, `0` mojibake).
-4. `cargo test --package beynora-core -j 1 -- --test-threads=1` (`52` pruebas unitarias + `6` Golden Suite).
-5. `npm test` (`22` pruebas: paridad isomórfica Rust↔JS, UI/overlays/triage/guía especialista, legibilidad ES/EN/FR + Abjad HE y E2E Edge Headless en los 4 Quines con `media: "print"`).
+2. `cargo run --package beynora-core -j 1 -- --build-quine --lang all --audit-budget` (compila los 4 Quines `es-mx`, `en-us`, `fr-fr`, `he-il` + 5 satélites HTML `<= 12 KB` sin JS + `dist/SHA256SUMS.txt`; valida `audit_html_invariants`, `audit_jurisdiction_anti_leak`, `audit_paper_geometry_anti_letter` y `audit_multilingual_invariants`, generando además `dist/lang_manifest.json` y `dist/build_manifest.json`).
+3. Medición mecánica de presupuesto en todos los Quines emitidos: `<= 140,000 B` raw, `<= 40,000 B` gzip (`zlib level 9`), `<= 350` nodos DOM reales, `C = 0 bits` y verificación 1:1 de todos los hashes listados en `dist/SHA256SUMS.txt`.
+4. `cargo test --package beynora-core -j 1 -- --test-threads=1` (pruebas unitarias + Golden Suite).
+5. `npm test` (paridad isomórfica Rust↔JS, UI/overlays/triage/resumen abogado, legibilidad ES/EN/FR + Abjad HE, E2E Edge Headless en los 4 Quines y simulación EMET Tier 2 de los 5 arquetipos en `tests/archetypes_simulation.test.js`).
 6. Auditoría OPSEC anti-fugas sobre `git ls-files`, además de verificación recomendada en local de `0` debris (`ortho.exe debris beynora --strict`).
 
 ---
@@ -41,7 +41,7 @@ También puedes ejecutar el pipeline completo y hacer `push` más verificación 
 powershell -ExecutionPolicy Bypass -File .\deploy_beynora.ps1
 ```
 
-*(Cloudflare Pages permanece como paso estrictamente opcional en CI/script y no se activa sin credenciales explícitas; la publicación activa principal vive en GitHub Pages y en los artefactos portables `file://`, evitando dependencia innecesaria de un proveedor Proxy/CDN adicional.)*
+*(La distribución soberana opera en GitHub Pages + archivo portátil `beynora.html` + `SHA256SUMS.txt` + autoalojamiento estático vía [`/guia/`](https://beynora.github.io/guia/), sin dependencia obligatoria ni paso activo hacia Cloudflare Pages).*
 
 ---
 

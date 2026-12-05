@@ -2,7 +2,7 @@
 
 import { t } from "./i18n.js";
 import { computeFileSha256, verifyReceiptJsonBundle, compareFileToSeal, downloadCanonicalReceiptJson } from "./crypto_ots.js";
-import { bindPrePrintModal, buildMinuta15m, buildActaIt, copyTextToClipboard, setPaperGeometry } from "./print_guard.js";
+import { bindPrePrintModal, buildMinuta15m, buildActaIt, buildLawyerSummaryText, copyTextToClipboard, setPaperGeometry } from "./print_guard.js";
 import { recordAnonymousOutcome, downloadAnonymousTelemetryJson, purgeAllLocalData } from "./telemetry.js";
 
 export function resolveSubGate(prof, current) {
@@ -50,13 +50,25 @@ export function bindEvents({
   $("selectJurisdiction")?.addEventListener("change", (e) => {
     state.jurisdictionId = e.target.value === "UNIVERSAL" ? "UNIVERSAL" : (globalThis.__BEYNORA_DATA__?.lang?.jurisdiction_id || "MX");
     state.subGate = state.ambito === "laboral" ? resolveSubGate(activeProfile(), state.subGate) : "";
+    $("localeSettingsDrawer")?.removeAttribute("open");
     updateScopeUi();
     recalculateAll();
   });
   $("selectPaperSize")?.addEventListener("change", (e) => {
     state.paperSize = e.target.value === "letter" ? "letter" : "A4";
     setPaperGeometry(state.paperSize);
+    $("localeSettingsDrawer")?.removeAttribute("open");
+    updateScopeUi();
     recalculateAll();
+  });
+  $("btnJumpSpecialistGuide")?.addEventListener("click", () => {
+    wizard?.setMode("prepare");
+    wizard?.setStep(4);
+    const d = $("specialistGuideStep4");
+    if (d) {
+      d.open = true;
+      d.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    }
   });
 
   $("btnLoadDemo")?.addEventListener("click", () => {
@@ -221,6 +233,17 @@ export function bindEvents({
       if (status) status.textContent = ok ? t(okKey) : t("minutaCopyError");
     })
   );
+  $("btnCopyLawyerSummary")?.addEventListener("click", async () => {
+    const txt = buildLawyerSummaryText({
+      state,
+      view: deskHandlers.getView?.(),
+      tax: deskHandlers.getLastTax?.(),
+      digestSha256: state.digestSha256
+    });
+    const ok = await copyTextToClipboard(txt);
+    const status = $("lawyerSummaryStatus") || $("evidenceFileHashStatus");
+    if (status) status.textContent = ok ? t("lawyerSummaryCopied") : t("minutaCopyError");
+  });
 
   const setPane = (pane) => {
     document.body.setAttribute("data-mobile-pane", pane);

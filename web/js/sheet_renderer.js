@@ -4,7 +4,7 @@
 import { t, getActiveLangMeta } from "./i18n.js";
 import { renderQrSvg } from "./qr_svg.js";
 import { DagClassification } from "./dag_engine.js";
-import { escapeHtml } from "./inspector_ui.js";
+import { escapeHtml, normalizeLiptQuestions } from "./inspector_ui.js";
 
 export function formatMxnFromCents(cents, lang = null, opts = null) {
   const meta = getActiveLangMeta();
@@ -52,8 +52,9 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
   const sheetDest = $("sheetDestinatario");
   if (sheetDest) {
     const entidad = state.entidad?.trim() || t("de", lang);
+    const rfcLabel = t(isLabor ? "tx" : "lblSchoolGrade", lang);
     const rfcStr = state.rfc?.trim()
-      ? ` · ${escapeHtml(t("tx", lang))}: <span dir="ltr" class="ltr-iso">${escapeHtml(state.rfc.trim().toUpperCase())}</span>`
+      ? ` · ${escapeHtml(rfcLabel)}: <span dir="ltr" class="ltr-iso">${escapeHtml(state.rfc.trim().toUpperCase())}</span>`
       : "";
     const domStr = state.domicilio?.trim() ? ` · ${escapeHtml(t("ad", lang))}: ${escapeHtml(state.domicilio.trim())}` : "";
     const authBase = subGateCfg?.label || profile?.recipient_authority || t("rs", lang);
@@ -80,7 +81,7 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
   }
 
   if ($("sheetMarkersList")) {
-    const qs = profile?.lipt_questions || [];
+    const qs = normalizeLiptQuestions(profile?.lipt_questions);
     const rawCat = profile?.lipt_catalog?.length ? profile.lipt_catalog : (globalThis.__BEYNORA_DATA__?.profiles?.corporate_labor?.lipt_catalog || []);
     const catalog = rawCat.map((item) => {
       if (typeof item !== "string") return item;
@@ -93,9 +94,10 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
       m
     );
     if (state.liptOtherEnabled && state.liptOtherText?.trim()) {
-      labels.push(`LIPT-OTHER: ${state.liptOtherText.trim()}`);
+      labels.push(`${t("chkOtherMarker", lang)}: ${state.liptOtherText.trim()}`);
     }
-    $("sheetMarkersList").textContent = labels.length ? `LIPT-5D: ${labels.join(" · ")}` : `LIPT-5D: ${t("nm", lang)}`;
+    const prefix = isLabor ? "LIPT-5D" : t("sheetMarkersSchool", lang);
+    $("sheetMarkersList").textContent = labels.length ? `${prefix}: ${labels.join(" · ")}` : `${prefix}: ${t("nm", lang)}`;
   }
 
   const sheetBridge = $("sheetGoldenBridge");

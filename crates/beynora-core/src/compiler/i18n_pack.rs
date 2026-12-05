@@ -375,9 +375,9 @@ pub fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bo
         "lp", "sp", "le", "se", "st", "la", "em", "df", "rx", "dc", "dp", "rg", "cl", "cp",
         "tx", "ad", "at", "cc", "rl", "rs", "de", "pl", "ps", "pf", "nm", "sl", "ss",
         "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8",
-        "draftBanner", "universalBanner", "jurisdictionNative", "jurisdictionUniversal",
+        "draftBanner", "universalBanner", "jurisdictionNative",
         "sheetTitleUniversalLabor", "sheetTitleUniversalSchool", "bUniversalLabor", "bUniversalSchool",
-        "tenureFmt", "specialistGuideTitle",
+        "tenureFmt",
         "k0", "k1", "k2", "k3", "k4",
         "dt", "dm", "dn", "mt", "mp", "me", "md", "ag", "al", "ac", "as", "af",
         "f0", "f1", "f2", "f3", "f4",
@@ -386,10 +386,11 @@ pub fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bo
         "shaCopied", "filesAttachedFmt", "historyEmpty", "historyCountFmt", "historyColDate",
         "historyColStatus", "historyColOutcome",
         "fiduciaryNoticeLbl", "lblActaFolios", "lblActaAnexos", "lblActaObs", "scopeLaboral",
+        "lawyerSummaryCopied", "lblSchoolGrade", "sheetMarkersSchool", "lblRfc",
     ];
     let mut out = serde_json::Map::new();
     for k in RUNTIME_KEYS {
-        if !is_mx && matches!(*k, "b2" | "b3" | "b4" | "b5" | "missingSalaryIsr" | "missingSalaryNet") {
+        if !is_mx && matches!(*k, "b2" | "b3" | "b4" | "b5" | "missingSalaryIsr" | "missingSalaryNet" | "tenureRoundBadge" | "taxCapUmaFmt") {
             continue;
         }
         if is_mx && matches!(*k, "b6" | "draftBanner") {
@@ -431,7 +432,7 @@ pub fn project_ui_presets(presets: &serde_json::Value) -> serde_json::Value {
     for (id, pval) in entries {
         let mut m = serde_json::Map::new();
         m.insert("id".to_string(), serde_json::json!(id));
-        for k in ["shortLabel", "ambito", "daysAgo", "liptMarkers", "popperianChecks"] {
+        for k in ["ambito", "daysAgo", "liptMarkers", "popperianChecks"] {
             if let Some(v) = pval.get(k) {
                 m.insert(k.to_string(), v.clone());
             }

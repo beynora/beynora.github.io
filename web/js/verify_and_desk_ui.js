@@ -4,6 +4,12 @@ import { t } from "./i18n.js";
 import { escapeHtml } from "./inspector_ui.js";
 import { getAnonymousTelemetrySummary } from "./telemetry.js";
 
+export function resolveLawyerSatelliteHref(meta) {
+  const p = meta?.navPrefix ?? "";
+  const s = String(meta?.slug || "").toLowerCase();
+  return p + ({ "en-us": "en-us/lawyers.html", "fr-fr": "fr-fr/avocats.html", "he-il": "he-il/lawyers.html" }[s] || "abogados/index.html");
+}
+
 export function syncDeskScopeVisibility($, ambito) {
   const isLabor = ambito === "laboral";
   $("deskItObsWrap")?.classList.toggle("hidden", !isLabor);

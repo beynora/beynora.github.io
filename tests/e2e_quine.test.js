@@ -254,6 +254,8 @@ test("v3.0.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
 
       if (hasNativeDraft) {
         await cdp.evalJs(`(() => {
+          const d = document.getElementById('localeSettingsDrawer');
+          if (d) d.open = true;
           const s = document.getElementById('selectJurisdiction');
           s.value = "NATIVE";
           s.dispatchEvent(new Event('change', { bubbles: true }));

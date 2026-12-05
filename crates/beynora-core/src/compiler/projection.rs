@@ -50,16 +50,63 @@ pub fn project_ui_profile(val: &Value) -> Value {
         out.remove("tax_regime");
     }
     let is_school = val.get("id").and_then(|v| v.as_str()) == Some("k12_school_bullying");
-    if is_school {
-        if let Some(Value::Object(kv)) = out.get_mut("kit_ventanilla") {
-            kv.remove("acta_it_plantilla");
-            kv.remove("it_backup_checklist");
-        }
+    if let Some(fg) = out.remove("fiduciary_gate") {
+        let s = fg.get("primary_statute").and_then(|v| v.as_str()).unwrap_or("");
+        let ins = fg.get("insurance_policy_type").and_then(|v| v.as_str()).unwrap_or("");
+        out.insert("fg".to_string(), serde_json::json!([s, ins]));
+    }
+    if let Some(ld) = out.remove("legal_drawer") {
+        let arr = if ld.is_array() {
+            serde_json::json!(["", ld])
+        } else {
+            serde_json::json!([
+                ld.get("summary_label").and_then(|v| v.as_str()).unwrap_or(""),
+                ld.get("citations").cloned().unwrap_or_else(|| serde_json::json!([]))
+            ])
+        };
+        out.insert("ld".to_string(), arr);
+    }
+    if let Some(kv) = out.remove("kit_ventanilla") {
+        let gs = |k: &str| kv.get(k).and_then(|v| v.as_str()).unwrap_or("");
+        let ga = |k: &str| kv.get(k).cloned().unwrap_or_else(|| serde_json::json!([]));
+        let acta = if is_school { "" } else { gs("acta_it_plantilla") };
+        let it_chk = if is_school { serde_json::json!([]) } else { ga("it_backup_checklist") };
+        out.insert("kv".to_string(), serde_json::json!([
+            gs("guion_45s"), gs("ruta_b_sepomex"), gs("anti_emboscada_regla"),
+            gs("minuta_15m_plantilla"), gs("aviso_opsec_impresion"),
+            ga("prebunks"), it_chk, acta
+        ]));
+    }
+    if let Some(sg) = out.remove("sub_gates").and_then(|v| v.as_array().cloned()) {
+        let compact_sg: Vec<Value> = sg.iter().map(|g| {
+            let gs = |k: &str| g.get(k).and_then(|v| v.as_str()).unwrap_or("");
+            let pwd = g.get("prescription_warn_days").and_then(|v| v.as_u64()).unwrap_or(0);
+            let ins = g.get("insurance_policy_type").cloned().unwrap_or(Value::Null);
+            let iso = if g.get("isolate_citations").and_then(|v| v.as_bool()) == Some(false) { 0 } else { 1 };
+            serde_json::json!([
+                gs("id"), gs("label"), gs("primary_statute"), gs("cc_authority"), gs("clause_text"),
+                g.get("legal_citations").cloned().unwrap_or_else(|| serde_json::json!([])),
+                pwd, gs("oversight_basis"), ins, gs("bridge_sheet_text"), iso
+            ])
+        }).collect();
+        out.insert("sg".to_string(), Value::Array(compact_sg));
     }
     if let Some(qs) = val.get("lipt_questions").and_then(|v| v.as_array()) {
-        let projected = qs
+        let projected: Vec<Value> = qs
             .iter()
-            .map(|q| pick_keys(q, &["id", "marker", "dimension", "prompt", "legal_marker"]))
+            .filter_map(|q| {
+                let id = q.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                let mk = q.get("marker").and_then(|v| v.as_str()).unwrap_or("");
+                let short_mk = mk.strip_prefix("LIPT_").unwrap_or(mk);
+                let dim = q.get("dimension").and_then(|v| v.as_str()).unwrap_or("");
+                let prompt = q.get("prompt").and_then(|v| v.as_str()).unwrap_or("");
+                let lm = q.get("legal_marker").and_then(|v| v.as_str()).unwrap_or("");
+                if id.is_empty() && mk.is_empty() {
+                    None
+                } else {
+                    Some(Value::String(format!("{}|{}|{}|{}|{}", id, short_mk, dim, prompt, lm)))
+                }
+            })
             .collect();
         out.insert("lipt_questions".to_string(), Value::Array(projected));
     }
@@ -96,30 +143,54 @@ pub fn project_ui_profile(val: &Value) -> Value {
     Value::Object(out)
 }
 
-fn project_rule_list(val: Option<&Value>, keys: &[&str]) -> Value {
+fn compact_forensic_rules(val: Option<&Value>) -> Value {
     let arr = val.and_then(|v| v.as_array()).map(|a| a.as_slice()).unwrap_or(&[]);
-    Value::Array(arr.iter().map(|r| pick_keys(r, keys)).collect())
+    Value::Array(
+        arr.iter()
+            .filter_map(|r| {
+                let id = r.get("id")?.clone();
+                let terms = r.get("pattern_terms").cloned().unwrap_or_else(|| Value::Array(vec![]));
+                let rep = r.get("replacement").cloned().unwrap_or_else(|| Value::String(String::new()));
+                let basis = r.get("statutory_basis").cloned().unwrap_or_else(|| Value::String(String::new()));
+                Some(Value::Array(vec![id, terms, rep, basis]))
+            })
+            .collect(),
+    )
 }
 
-/// Proyecta reglas Anti-DARVO preservando `id` y `statutory_basis` para explicación bajo demanda.
+fn compact_term_rules(val: Option<&Value>, with_scopes: bool) -> Value {
+    let arr = val.and_then(|v| v.as_array()).map(|a| a.as_slice()).unwrap_or(&[]);
+    Value::Array(
+        arr.iter()
+            .filter_map(|r| {
+                let id = r.get("id")?.clone();
+                let terms = r.get("pattern_terms").cloned().unwrap_or_else(|| Value::Array(vec![]));
+                let guidance = r.get("guidance").cloned().unwrap_or_else(|| Value::String(String::new()));
+                let mut tuple = vec![id, terms, guidance];
+                if with_scopes {
+                    if let Some(scopes) = r.get("scopes") {
+                        tuple.push(scopes.clone());
+                    }
+                }
+                Some(Value::Array(tuple))
+            })
+            .collect(),
+    )
+}
+
+/// Proyecta reglas Anti-DARVO en tuplas compactas preservando `id` y `statutory_basis` para explicación bajo demanda.
 pub fn project_ui_forensic_rules(val: &Value) -> (Value, Value, Value) {
     if val.is_array() {
         return (
-            project_rule_list(Some(val), &["id", "pattern_terms", "replacement", "statutory_basis"]),
+            compact_forensic_rules(Some(val)),
             Value::Array(Vec::new()),
             Value::Array(Vec::new()),
         );
     }
     (
-        project_rule_list(
-            val.get("rules"),
-            &["id", "pattern_terms", "replacement", "statutory_basis"],
-        ),
-        project_rule_list(val.get("red_flag_terms"), &["id", "pattern_terms", "guidance"]),
-        project_rule_list(
-            val.get("emergency_triage_terms"),
-            &["id", "pattern_terms", "guidance", "scopes"],
-        ),
+        compact_forensic_rules(val.get("rules")),
+        compact_term_rules(val.get("red_flag_terms"), false),
+        compact_term_rules(val.get("emergency_triage_terms"), true),
     )
 }
 
@@ -150,10 +221,11 @@ mod tests {
             }
         });
         let proj = project_ui_profile(&profile);
-        assert!(proj.get("legal_drawer").is_some(), "legal_drawer base debe conservarse con sub_gates");
-        assert!(proj.get("fiduciary_gate").is_some(), "fiduciary_gate debe proyectarse");
+        assert!(proj.get("ld").is_some(), "legal_drawer base debe conservarse con sub_gates");
+        assert!(proj.get("fg").is_some(), "fiduciary_gate debe proyectarse");
+        assert!(proj.get("sg").is_some(), "sub_gates debe compactarse");
         assert!(proj.get("lipt_catalog").is_some(), "lipt_catalog 5D debe proyectarse");
-        assert_eq!(proj["lipt_questions"][0]["dimension"], "A");
+        assert_eq!(proj["lipt_questions"][0], "Q1|LIPT-01|A|Grado|A1");
         assert_eq!(proj["golden_bridge"]["uma_year"], 2026);
         assert_eq!(proj["golden_bridge"]["garden_leave_enabled"], true);
 
@@ -165,11 +237,20 @@ mod tests {
                     "replacement": "incurre en conducta improcedente",
                     "statutory_basis": "Art. 132-VI LFT"
                 }
+            ],
+            "red_flag_terms": [
+                { "id": "RF_ABSOLUTE", "pattern_terms": ["siempre"], "guidance": "Especifica fechas" }
+            ],
+            "emergency_triage_terms": [
+                { "id": "EM_PHYS", "scopes": ["all"], "pattern_terms": ["golpe"], "guidance": "911" }
             ]
         });
-        let (fr, _, _) = project_ui_forensic_rules(&rules);
-        assert_eq!(fr[0]["id"], "RULE_INSULT");
-        assert_eq!(fr[0]["statutory_basis"], "Art. 132-VI LFT");
+        let (fr, rf, em) = project_ui_forensic_rules(&rules);
+        assert_eq!(fr[0][0], "RULE_INSULT");
+        assert_eq!(fr[0][3], "Art. 132-VI LFT");
+        assert_eq!(rf[0][0], "RF_ABSOLUTE");
+        assert_eq!(em[0][0], "EM_PHYS");
+        assert_eq!(em[0][3][0], "all");
     }
 
     #[test]

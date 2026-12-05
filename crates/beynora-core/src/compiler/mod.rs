@@ -6,6 +6,7 @@ pub mod i18n_pack;
 pub mod minify;
 pub mod overlays;
 pub mod projection;
+pub mod satellites;
 
 pub use audit::{
     audit_css_logical_properties, audit_html_invariants, audit_i18n_coverage,
@@ -19,10 +20,11 @@ pub use i18n_pack::{
 };
 pub use overlays::{build_quine_overlay_meta, validate_public_subgates_fail_closed};
 pub use projection::{project_ui_forensic_rules, project_ui_profile};
+pub use satellites::emit_satellites_and_checksums;
 
 use minify::{
-    apply_css_var_aliases, collect_css_vars, css_var_alias, minify_css, minify_html_shell,
-    replace_link_tag_with_style, replace_script_src_inline,
+    alias_safe_css_classes, apply_css_var_aliases, collect_css_vars, css_var_alias, minify_css,
+    minify_html_shell, replace_link_tag_with_style, replace_script_src_inline,
 };
 use sha2::{Digest, Sha256};
 use std::env;
@@ -242,6 +244,7 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     for (name, js) in js_blocks {
         html = replace_script_src_inline(&html, &name, &js);
     }
+    html = alias_safe_css_classes(&html);
 
     let mut profiles_map = serde_json::Map::new();
     for id in ["corporate_labor", "k12_school_bullying"] {

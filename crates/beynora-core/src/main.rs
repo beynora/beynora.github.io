@@ -2,8 +2,8 @@
 // Sovereign CLI Chasis for Beynora (Apple HIG & Multi-Quine SSOT)
 
 use beynora_core::compiler::{
-    audit_html_invariants, discover_complete_packs, load_language_pack, write_lang_manifest,
-    LangManifestEntry,
+    audit_html_invariants, discover_complete_packs, emit_satellites_and_checksums,
+    load_language_pack, write_lang_manifest, LangManifestEntry,
 };
 use beynora_core::crypto::verify_receipt_json_bundle;
 use beynora_core::{compile_quine, CompilerConfig};
@@ -163,7 +163,15 @@ fn main() {
             eprintln!("❌ Error escribiendo lang_manifest.json: {}", e);
             std::process::exit(1);
         }
-        println!("\n✅ MULTI-QUINE COMPLETADO: {} idiomas emitidos + lang_manifest.json", entries.len());
+        let satellites = emit_satellites_and_checksums(Path::new(output_dir), &entries).unwrap_or_else(|e| {
+            eprintln!("❌ Error emitiendo satélites / SHA256SUMS.txt: {}", e);
+            std::process::exit(1);
+        });
+        println!(
+            "\n✅ MULTI-QUINE COMPLETADO: {} idiomas + {} satélites + lang_manifest.json + SHA256SUMS.txt",
+            entries.len(),
+            satellites.len()
+        );
         return;
     }
 

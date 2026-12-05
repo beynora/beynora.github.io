@@ -1,9 +1,10 @@
 ﻿<#
 .SYNOPSIS
-    Pipeline soberano pre-flight y despliegue para Beynora v3.0.0 (Universal + Multi-Quine Dual MX/INTL + RTL Nativo).
+    Pipeline soberano pre-flight y despliegue para Beynora v3.1.0 (Universal + Multi-Quine Dual MX/INTL + RTL Nativo).
     Construye Vite dual (dist_webapp_mx/ + dist_webapp_intl/) + Multi-Quine Rust (--lang all), audita presupuesto
-    (<=140 KB raw / <=40 KB gzip, <=350 DOM, Cero-Red/CSP, P5), ejecuta pruebas Rust + Paridad + Legibilidad + E2E Edge Headless
-    y publica en Cloudflare Pages (primario) + GitHub Pages (espejo) con verificación HTTP en vivo.
+    (<=140 KB raw / <=40 KB gzip, <=350 DOM, Cero-Red/CSP, P5), emite 5 satélites HTML + SHA256SUMS.txt,
+    ejecuta pruebas Rust + Paridad + Legibilidad + Arquetipos + E2E Edge Headless
+    y publica en GitHub Pages + espejo portable sin dependencia de terceros.
 .PARAMETER DryRun
     Ejecuta todas las compuertas sin desplegar en la nube.
 #>
@@ -17,7 +18,7 @@ $ErrorActionPreference = "Stop"
 Push-Location $PSScriptRoot
 try {
 
-Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v3.0.0 (lang=$Lang)" -ForegroundColor Cyan
+Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v3.1.0 (lang=$Lang)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 Write-Host "`n[Paso 1/6] Compilando WebApp dual MX/INTL con Vite..." -ForegroundColor Yellow
@@ -43,9 +44,20 @@ npm test
 if ($LASTEXITCODE -ne 0) { throw "Fallo en npm test / compuerta E2E." }
 Write-Host "✅ Compuertas JS + E2E Headless superadas." -ForegroundColor Green
 
-Write-Host "`n[Paso 6/6] Verificando artefactos dist/, lang_manifest.json, _headers y OPSEC..." -ForegroundColor Yellow
-foreach ($req in @("dist/index.html", "dist/beynora.html", "dist/lang_manifest.json", "dist/.nojekyll", "dist/_headers")) {
+Write-Host "`n[Paso 6/6] Verificando artefactos dist/, satélites, SHA256SUMS.txt, lang_manifest.json y OPSEC..." -ForegroundColor Yellow
+foreach ($req in @(
+    "dist/index.html", "dist/beynora.html", "dist/lang_manifest.json", "dist/.nojekyll", "dist/_headers",
+    "dist/SHA256SUMS.txt", "dist/abogados/index.html", "dist/en-us/lawyers.html", "dist/fr-fr/avocats.html",
+    "dist/he-il/lawyers.html", "dist/guia/index.html"
+)) {
     if (-not (Test-Path $req)) { throw "Falta artefacto obligatorio en dist/: $req" }
+}
+$sumLines = Get-Content "dist/SHA256SUMS.txt" | Where-Object { $_.Trim() -ne "" }
+foreach ($line in $sumLines) {
+    $parts = $line -split '\s{2,}', 2
+    if ($parts.Count -ne 2) { throw "Formato inválido en SHA256SUMS.txt: $line" }
+    $actual = (Get-FileHash (Join-Path "dist" $parts[1]) -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actual -ne $parts[0].ToLowerInvariant()) { throw "Checksum SHA256SUMS.txt no coincide en $($parts[1])" }
 }
 $headersContent = Get-Content "dist/_headers" -Raw
 if (-not ($headersContent -match "connect-src 'none'")) { throw "Falta connect-src 'none' en dist/_headers." }
@@ -62,19 +74,30 @@ if ($DryRun) {
     exit 0
 }
 
-if (Get-Command wrangler -ErrorAction SilentlyContinue) {
-    Write-Host "`nDesplegando dist/ en Cloudflare Pages (hosting primario con _headers reales)..." -ForegroundColor Yellow
-    wrangler pages deploy dist --project-name beynora
-    if ($LASTEXITCODE -ne 0) { Write-Warning "wrangler pages deploy no completado; valida autenticación Cloudflare." }
-} else {
-    Write-Host "`nℹ️ wrangler CLI no instalado: publica dist/ vía Cloudflare Pages (con _headers reales) o configura CLOUDFLARE_API_TOKEN en CI." -ForegroundColor DarkYellow
-}
-
-Write-Host "`nEmpujando rama main hacia GitHub para actualizar espejo GitHub Pages (.github/workflows/deploy_pages.yml)..." -ForegroundColor Yellow
+Write-Host "`nEmpujando rama main hacia GitHub Pages (.github/workflows/deploy_pages.yml)..." -ForegroundColor Yellow
 git push origin main
 if ($LASTEXITCODE -ne 0) { throw "Fallo en git push origin main." }
+if (Get-Command gh -ErrorAction SilentlyContinue) {
+    Write-Host "⏳ Esperando workflow deploy_pages.yml vía gh run watch..." -ForegroundColor Cyan
+    Start-Sleep -Seconds 4
+    $headSha = (git rev-parse HEAD).Trim()
+    $runId = gh run list --branch main --workflow deploy_pages.yml --commit $headSha --limit 1 --json databaseId --jq '.[0].databaseId'
+    if (-not $runId) {
+        Start-Sleep -Seconds 4
+        $runId = gh run list --branch main --workflow deploy_pages.yml --limit 1 --json databaseId --jq '.[0].databaseId'
+    }
+    if ($runId) { gh run watch $runId --exit-status }
+}
 Write-Host "🎉 Push completado. Verificando rutas vivas en https://beynora.github.io/ ..." -ForegroundColor Green
-foreach ($route in @("https://beynora.github.io/", "https://beynora.github.io/en-us/", "https://beynora.github.io/fr-fr/", "https://beynora.github.io/he-il/")) {
+foreach ($route in @(
+    "https://beynora.github.io/",
+    "https://beynora.github.io/en-us/",
+    "https://beynora.github.io/fr-fr/",
+    "https://beynora.github.io/he-il/",
+    "https://beynora.github.io/abogados/",
+    "https://beynora.github.io/guia/",
+    "https://beynora.github.io/SHA256SUMS.txt"
+)) {
     try {
         $resp = Invoke-WebRequest -Uri $route -Method Head -UseBasicParsing -TimeoutSec 15
         Write-Host ("   LIVE HTTP {0} -> {1}" -f $resp.StatusCode, $route) -ForegroundColor Cyan

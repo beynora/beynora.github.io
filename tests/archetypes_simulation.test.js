@@ -1,0 +1,180 @@
+// tests/archetypes_simulation.test.js
+// Suite E2E Determinista (EMET Tier 2 Sintético) de 5 Arquetipos v3.1.0 vía Edge Headless CDP
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { EDGE_PATH, parseDistHeaders, startStaticServer, launchEdgeCdp } from "./helpers/edge_cdp.js";
+import { buildLawyerSummaryText } from "../web/js/print_guard.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, "..");
+
+test("v3.1.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff WhatsApp, Modo 3 + Satélites/SHA256SUMS y Escuela K-12", async () => {
+  assert.ok(fs.existsSync(EDGE_PATH), "Se requiere Microsoft Edge para simulación headless");
+  const html = fs.readFileSync(path.join(ROOT, "dist", "index.html"), "utf-8");
+  const headers = parseDistHeaders();
+  const { server, url } = await startStaticServer(html, headers);
+  const { cdp, cleanup } = await launchEdgeCdp(url);
+
+  try {
+    // Esperar hidratación inicial
+    for (let i = 0; i < 40; i++) {
+      const sha = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
+      if (/^[0-9a-f]{64}$/.test(sha) && !/^0+$/.test(sha)) break;
+      await new Promise((r) => setTimeout(r, 80));
+    }
+
+    // A1: Móvil 360x740 estándar -> firstInputTop <= 320px, toolbar <= 56px, 0 targets < 48px, drawer cerrado
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
+    await new Promise((r) => setTimeout(r, 100));
+    const mobileStd = await cdp.evalJs(`(() => {
+      const inp = document.getElementById('inputPromovente');
+      const hdr = document.querySelector('header.apple-toolbar');
+      const drawer = document.getElementById('localeSettingsDrawer');
+      const selector = 'header.apple-toolbar button, .mobile-view-bar button, .case-utility-bar button, .case-utility-bar summary, #wizardStepper button, #stepPanel1 button, #stepPanel1 input';
+      const small = [];
+      for (const el of document.querySelectorAll(selector)) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (r.height < 47.5 || r.width < 47.5) small.push({ id: el.id || el.className, w: Math.round(r.width), h: Math.round(r.height) });
+      }
+      return {
+        firstInputTop: Math.round(inp.getBoundingClientRect().top),
+        headerHeight: Math.round(hdr.getBoundingClientRect().height),
+        scrollWidth: document.documentElement.scrollWidth,
+        drawerOpen: Boolean(drawer?.open),
+        smallTargets: small
+      };
+    })()`);
+    assert.ok(mobileStd.firstInputTop <= 320, `A1 estándar #inputPromovente y=${mobileStd.firstInputTop} > 320px`);
+    assert.ok(mobileStd.headerHeight <= 56, `A1 toolbar height=${mobileStd.headerHeight} > 56px`);
+    assert.ok(mobileStd.scrollWidth <= 360, `A1 overflow horizontal=${mobileStd.scrollWidth}`);
+    assert.equal(mobileStd.drawerOpen, false, "#localeSettingsDrawer debe iniciar cerrado");
+    assert.deepEqual(mobileStd.smallTargets, [], `A1 Fitts < 48px: ${JSON.stringify(mobileStd.smallTargets)}`);
+
+    // A1 WebView WhatsApp UA -> #webviewBanner visible y firstInputTop <= 370px
+    await cdp.send("Emulation.setUserAgentOverride", {
+      userAgent: "Mozilla/5.0 (Linux; Android 13; Moto G) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36 WhatsApp/2.24.1"
+    });
+    await cdp.send("Page.reload");
+    await new Promise((r) => setTimeout(r, 250));
+    const mobileWv = await cdp.evalJs(`(() => ({
+      webviewHidden: document.getElementById('webviewBanner')?.classList.contains('hidden'),
+      firstInputTop: Math.round(document.getElementById('inputPromovente').getBoundingClientRect().top)
+    }))()`);
+    assert.equal(mobileWv.webviewHidden, false, "WhatsApp WebView debe mostrar #webviewBanner");
+    assert.ok(mobileWv.firstInputTop <= 370, `A1 WebView #inputPromovente y=${mobileWv.firstInputTop} > 370px`);
+
+    // Restaurar escritorio para flujo de arquetipos A2-A4
+    await cdp.send("Emulation.clearDeviceMetricsOverride");
+    await cdp.evalJs(`document.getElementById('btnLoadDemo').click()`);
+    await new Promise((r) => setTimeout(r, 120));
+
+    // A2: Paso 4 handoff abogado + escalera fecha 3 niveles
+    await cdp.evalJs(`document.getElementById('btnStep4').click()`);
+    const step4 = await cdp.evalJs(`(() => ({
+      hasCopyBtn: Boolean(document.getElementById('btnCopyLawyerSummary')),
+      ladderText: document.getElementById('timestampLadderNote')?.textContent || '',
+      hasSpecStep4: Boolean(document.getElementById('specialistGuideStep4')),
+      hasLegacyDrawer: Boolean(document.getElementById('specialistGuideDrawer'))
+    }))()`);
+    assert.equal(step4.hasCopyBtn, true, "Debe existir #btnCopyLawyerSummary");
+    assert.ok(step4.ladderText.length > 40, "Debe mostrar nota de escalera 3 niveles");
+    assert.equal(step4.hasSpecStep4, true);
+    assert.equal(step4.hasLegacyDrawer, false, "No debe duplicar #specialistGuideDrawer en Modo 2");
+
+    // Verificar builder de resumen para WhatsApp/abogado
+    const summaryTxt = buildLawyerSummaryText({
+      state: { ambito: "laboral", fecha: "2026-10-15", promovente: "Ana", entidad: "ACME", hechosSanitizados: "Exclusión repetida.", liptMarkers: ["LIPT_01", "LIPT_12"], antiguedadAnios: 3, antiguedadMeses: 2, finiquitoPropuesto: 95000, attachedFiles: [{ name: "a.pdf", sha256: "ab".repeat(32) }] },
+      view: { isUniversal: false, nativeJurisdiction: "MX", activeSubGate: { label: "PyME / STPS" } },
+      digestSha256: "cd".repeat(32)
+    });
+    assert.ok(summaryTxt.includes("ACME") && summaryTxt.includes("SHA-256:") && !/\b(LFT|LISR)\b/.test(summaryTxt));
+
+    // A3: Modo 2 jump -> Paso 4 + Modo 3 Verificador + satélites + SHA256SUMS.txt
+    await cdp.evalJs(`document.getElementById('tabModeDesk').click(); document.getElementById('btnJumpSpecialistGuide').click();`);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(await cdp.evalJs(`!document.getElementById('stepPanel4').classList.contains('hidden') && document.getElementById('specialistGuideStep4').open`), true);
+
+    await cdp.evalJs(`document.getElementById('tabModeVerify').click()`);
+    const verifyInfo = await cdp.evalJs(`(() => ({
+      guide: document.getElementById('verifyPlainGuide')?.textContent || '',
+      satHref: document.getElementById('linkLawyerSatellite')?.getAttribute('href') || ''
+    }))()`);
+    assert.ok(verifyInfo.guide.length > 30, "Modo 3 debe explicar en 3 pasos llanos");
+    assert.ok(verifyInfo.satHref.endsWith("abogados/index.html"), `Href satélite inesperado: ${verifyInfo.satHref}`);
+
+    // A4: Escuela K-12 (etiqueta grado/grupo polimórfica y cero 'LIPT-5D:' en hoja)
+    await cdp.evalJs(`document.getElementById('tabModePrepare').click(); document.getElementById('btnStep1').click(); document.getElementById('btnScopeEscolar').click();`);
+    await cdp.evalJs(`(() => {
+      const r = document.getElementById('inputRfc');
+      r.value = '3B / A.M.';
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await new Promise((r) => setTimeout(r, 80));
+    const school = await cdp.evalJs(`(() => ({
+      lblRfc: document.getElementById('lblRfc')?.textContent || '',
+      dest: document.getElementById('sheetDestinatario')?.textContent || '',
+      markers: document.getElementById('sheetMarkersList')?.textContent || ''
+    }))()`);
+    assert.ok(school.lblRfc.toLowerCase().includes("grado"), `Etiqueta escolar esperada: ${school.lblRfc}`);
+    assert.ok(school.dest.includes("Grado") && school.dest.includes("3B / A.M."), `Hoja escolar debe rotular grado: ${school.dest}`);
+    assert.equal(school.markers.includes("LIPT-5D:"), false, `Hoja escolar no debe imprimir LIPT-5D: ${school.markers}`);
+    assert.ok(school.markers.includes("CONDUCTAS DOCUMENTADAS:"), `Prefijo escolar esperado: ${school.markers}`);
+  } finally {
+    await cleanup();
+    server.closeAllConnections?.();
+    server.close();
+  }
+});
+
+test("v3.1.0 Arquetipo A5 + Satélites + SHA256SUMS: Cero jerga interna, cero duplicación Universal EN y checksums íntegros", async () => {
+  const forbiddenRe = /piso cero|zero floor|zéro réseau|puente de oro|FECHA CIERTA:/i;
+  for (const rel of ["abogados/index.html", "en-us/lawyers.html", "fr-fr/avocats.html", "he-il/lawyers.html", "guia/index.html"]) {
+    const p = path.join(ROOT, "dist", rel);
+    assert.ok(fs.existsSync(p), `Falta satélite ${rel}`);
+    const sHtml = fs.readFileSync(p, "utf-8");
+    assert.ok(Buffer.byteLength(sHtml, "utf-8") <= 12_000, `Satélite ${rel} excede 12KB`);
+    assert.ok(!sHtml.includes("<script"), `Satélite ${rel} no debe incluir JS`);
+    assert.ok(sHtml.includes("default-src 'none'"), `Satélite ${rel} requiere CSP estricta`);
+    assert.equal(forbiddenRe.test(sHtml), false, `Jerga prohibida en ${rel}`);
+    if (rel === "he-il/lawyers.html") assert.ok(sHtml.includes('dir="rtl"'));
+  }
+
+  const sumsPath = path.join(ROOT, "dist", "SHA256SUMS.txt");
+  assert.ok(fs.existsSync(sumsPath), "Debe existir dist/SHA256SUMS.txt");
+  const lines = fs.readFileSync(sumsPath, "utf-8").trim().split(/\r?\n/).filter(Boolean);
+  assert.ok(lines.length >= 11, `SHA256SUMS.txt incompleto: ${lines.length} líneas`);
+  for (const line of lines) {
+    const [expectedHash, relFile] = line.trim().split(/\s+/);
+    const actual = crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "dist", relFile))).digest("hex");
+    assert.equal(actual, expectedHash, `Checksum mismatch para ${relFile}`);
+  }
+
+  // Verificar builds multi-idioma EN/FR/HE sin jerga ni duplicación Universal en EN
+  for (const slug of ["es-mx", "en-us", "fr-fr", "he-il"]) {
+    const qHtml = fs.readFileSync(path.join(ROOT, "dist", slug, "index.html"), "utf-8");
+    assert.equal(forbiddenRe.test(qHtml), false, `Jerga interna prohibida detectada en ${slug}`);
+  }
+
+  const { cdp, cleanup } = await launchEdgeCdp(pathToFileURL(path.join(ROOT, "dist", "en-us", "index.html")).href);
+  try {
+    for (let i = 0; i < 40; i++) {
+      const sha = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
+      if (/^[0-9a-f]{64}$/.test(sha) && !/^0+$/.test(sha)) break;
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    const bridgeTxt = await cdp.evalJs(`document.getElementById('sheetGoldenBridge')?.textContent || ''`);
+    const inquiryHits = (bridgeTxt.toLowerCase().match(/impartial inquiry/g) || []).length;
+    const antiRetHits = (bridgeTxt.toLowerCase().match(/anti-retaliation/g) || []).length;
+    assert.equal(inquiryHits, 1, `Duplicación de cláusula Universal EN detectada (inquiry=${inquiryHits}x): ${bridgeTxt}`);
+    assert.equal(antiRetHits, 1, `Duplicación de cláusula Universal EN detectada (anti-retaliation=${antiRetHits}x): ${bridgeTxt}`);
+  } finally {
+    await cleanup();
+  }
+});

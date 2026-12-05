@@ -8,7 +8,7 @@
     "build:mx": "vite build --mode mx",
     "build:intl": "vite build --mode intl",
     "build": "npm run build:mx && npm run build:intl",
-    "test": "node --test tests/isomorphic_parity.js tests/webapp_features.test.js tests/readability_gate.test.js tests/e2e_quine.test.js"
+    "test": "node --test tests/isomorphic_parity.js tests/webapp_features.test.js tests/readability_gate.test.js tests/e2e_quine.test.js tests/archetypes_simulation.test.js"
   },
   "devDependencies": {
     "vite": "^8.3.5"

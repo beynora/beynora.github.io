@@ -1,7 +1,7 @@
 // web/js/lipt_catalog_ui.js — Catálogo interactivo LIPT-5D (45 conductas · LCOM4=1)
 
 import { t } from "./i18n.js";
-import { escapeHtml } from "./inspector_ui.js";
+import { escapeHtml, normalizeLiptQuestions } from "./inspector_ui.js";
 
 const DIM_NAMES = Object.freeze({
   A: "A (01–11)",
@@ -24,7 +24,7 @@ function normalizeCatalog(raw) {
 
 export function renderExtraMarkerChips({ wrap, profile, state, onChange }) {
   if (!wrap) return;
-  const quickSet = new Set((profile?.lipt_questions || []).map((q) => q.marker));
+  const quickSet = new Set(normalizeLiptQuestions(profile?.lipt_questions).map((q) => q.marker));
   const rawCat = profile?.lipt_catalog?.length ? profile.lipt_catalog : (globalThis.__BEYNORA_DATA__?.profiles?.corporate_labor?.lipt_catalog || []);
   const catalog = normalizeCatalog(rawCat);
   const extras = (state.liptMarkers || []).filter((m) => !quickSet.has(m));

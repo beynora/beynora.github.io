@@ -14,13 +14,14 @@ import { purgeAllLocalData } from "./telemetry.js";
 import { isInAppBrowser, estimateSheetCapacity, measureSheetOverflow, applySheetCapacityUi, setPaperGeometry } from "./print_guard.js";
 import { bindEvents, resolveSubGate } from "./events_binder.js";
 import { createWizardController } from "./wizard_controller.js";
-import { renderEvidenceChips, renderHistoryDesk, renderVerifyResult, syncDeskScopeVisibility } from "./verify_and_desk_ui.js";
+import { renderEvidenceChips, renderHistoryDesk, renderVerifyResult, syncDeskScopeVisibility, resolveLawyerSatelliteHref } from "./verify_and_desk_ui.js";
 import { resolveJurisdictionView } from "./jurisdiction_resolver.js";
 
 const $ = (id) => document.getElementById(id);
 
 let renderSeq = 0;
 let lastReceiptPayload = null;
+let lastTax = null;
 let wizard = null;
 
 const state = {
@@ -112,6 +113,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const paperSel = $("selectPaperSize");
   if (paperSel) paperSel.value = state.paperSize;
+  const satLink = $("linkLawyerSatellite");
+  if (satLink) satLink.href = resolveLawyerSatelliteHref(meta);
+  syncLocaleSummary();
   if (window.self !== window.top) {
     const ib = $("iframeBlockBanner");
     if (ib) {
@@ -143,7 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
     getLastReceiptPayload: () => lastReceiptPayload,
     txtFieldMap: TXT_FIELD_MAP,
     numFieldMap: NUM_FIELD_MAP,
-    deskHandlers: { renderEvidenceChips, renderHistoryDesk, renderVerifyResult, isMxTax: () => activeJurisdictionView().isMxTax }
+    deskHandlers: { renderEvidenceChips, renderHistoryDesk, renderVerifyResult, isMxTax: () => activeJurisdictionView().isMxTax, getView: activeJurisdictionView, getLastTax: () => lastTax }
   });
   bindStealthAndPanic({ onPanicPurge: executePanicPurge });
   bindLiptCatalogModal({ $, getState: () => state, getActiveProfile: activeProfile, onChange: () => { syncInputsFromState(); updateScopeUi(); recalculateAll(); } });
@@ -211,6 +215,17 @@ function syncInputsFromState() {
   setChk("chkGardenLeave", state.gardenLeaveAccepted);
 }
 
+function syncLocaleSummary(view = null) {
+  const chip = $("localeSettingsSummary");
+  if (!chip) return;
+  const meta = globalThis.__BEYNORA_DATA__?.lang || {};
+  const langTag = String(meta.code || state.lang || "es").split("-")[0].toUpperCase();
+  const isUniv = view ? view.isUniversal : state.jurisdictionId === "UNIVERSAL";
+  const jurTag = isUniv ? "Universal" : (meta.jurisdiction_id || "MX");
+  const paper = (view?.paperSize || state.paperSize || meta.page_size || "A4").toUpperCase();
+  chip.textContent = isUniv ? `${langTag} · ${jurTag} · ${paper}` : `${langTag} · ${jurTag}`;
+}
+
 function updateScopeUi() {
   const isLabor = state.ambito === "laboral";
   $("btnScopeLaboral")?.classList.toggle("active", isLabor);
@@ -222,6 +237,7 @@ function updateScopeUi() {
 
   if ($("lblPromovente")) $("lblPromovente").textContent = t(isLabor ? "lp" : "sp", state.lang);
   if ($("lblEntidad")) $("lblEntidad").textContent = t(isLabor ? "le" : "se", state.lang);
+  if ($("lblRfc")) $("lblRfc").textContent = t(isLabor ? "lblRfc" : "lblSchoolGrade", state.lang);
 
   const view = activeJurisdictionView();
   const prof = view.profile;
@@ -231,6 +247,7 @@ function updateScopeUi() {
     paperSel.classList.toggle("hidden", !view.isUniversal);
     paperSel.value = view.paperSize;
   }
+  syncLocaleSummary(view);
   if (view.isUniversal || state.paperSize) setPaperGeometry(view.paperSize);
   renderBannerSlot(view);
 
@@ -262,7 +279,6 @@ function updateScopeUi() {
 
   syncDeskScopeVisibility($, state.ambito);
   $("fbExencionWrap")?.classList.toggle("hidden", !isMxTax);
-  renderSpecialistGuide($("specialistGuideBody"), view.specialistGuide);
   renderSpecialistGuide($("specialistGuideStep4Body"), view.specialistGuide);
   renderProfileControls({ profile: prof, state, onChange: () => { renderExtraMarkerChips({ wrap: $("liptExtraChips"), profile: prof, state, onChange: recalculateAll }); recalculateAll(); } });
   renderExtraMarkerChips({ wrap: $("liptExtraChips"), profile: prof, state, onChange: () => { updateScopeUi(); recalculateAll(); } });
@@ -356,6 +372,7 @@ async function recalculateAll() {
   } else if (isLabor) {
     tax = { missingSalaryBasis: true, totalSettlementCents: Math.round(state.finiquitoPropuesto * 100), exemptAmountCents: 0 };
   }
+  lastTax = tax;
 
   const hasValidDate = isValidNonFutureIsoDate(state.fecha);
   const dagEval = evaluateDag({
@@ -423,6 +440,7 @@ async function recalculateAll() {
 function clearVolatileStateSync() {
   renderSeq++;
   lastReceiptPayload = null;
+  lastTax = null;
   document.querySelectorAll("dialog[open]").forEach((d) => d.close?.());
   Object.assign(state, {
     presetId: "BLANK", isDemoCase: false, promovente: "", entidad: "", rfc: "", domicilio: "", fecha: "", canal: "",
@@ -432,7 +450,7 @@ function clearVolatileStateSync() {
     salarioMensual: 0, finiquitoPropuesto: 0, attachedFiles: [], actaFolios: "", actaAnexos: "", actaObservaciones: "",
     digestSha256: "0".repeat(64), esValido: false
   });
-  ["evidenceFileHashStatus", "inputVerifyHash", "verifySealResult", "minutaCopyStatus"].forEach((id) => {
+  ["evidenceFileHashStatus", "inputVerifyHash", "verifySealResult", "minutaCopyStatus", "lawyerSummaryStatus"].forEach((id) => {
     const el = $(id);
     if (el) { if ("value" in el) el.value = ""; el.textContent = ""; }
   });
