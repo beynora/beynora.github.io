@@ -45,6 +45,10 @@ pub struct DagState {
     pub tenure_years: f64,
     #[serde(default)]
     pub incident_date: Option<String>,
+    #[serde(default)]
+    pub sub_gate_id: Option<String>,
+    #[serde(default)]
+    pub available_sub_gates: Vec<String>,
 }
 
 impl Default for DagState {
@@ -66,6 +70,8 @@ impl Default for DagState {
             monthly_salary_cents: 0,
             tenure_years: 1.0,
             incident_date: None,
+            sub_gate_id: None,
+            available_sub_gates: Vec::new(),
         }
     }
 }
@@ -131,6 +137,8 @@ pub struct DagEvaluation {
     pub can_emit_cedula: bool,
     pub classification: DagClassification,
     pub fail_fast_reason: Option<String>,
+    #[serde(default)]
+    pub blocking_reasons: Vec<String>,
 }
 
 /// Evalúa el grafo acíclico dirigido usando la fecha UTC actual.
@@ -152,73 +160,64 @@ pub fn evaluate_dag_on_date(state: &DagState, today_ymd: (i32, u32, u32)) -> Dag
             None => true,
         };
 
-    // Nodo 0: Personalidad jurídica mínima, fecha cierta, canal comprobable y hechos observables (>= 15 chars UTF-8)
+    let sub_gate_valid = if state.available_sub_gates.is_empty() {
+        true
+    } else {
+        match state.sub_gate_id.as_deref().map(str::trim) {
+            Some(id) if !id.is_empty() => state.available_sub_gates.iter().any(|g| g == id),
+            _ => false,
+        }
+    };
+
+    let mut blocking_nodes: Vec<(DagNode, String)> = Vec::new();
     if state.claimant_name.trim().is_empty()
         || state.entity_name.trim().is_empty()
         || state.evidence_channel.trim().is_empty()
         || !date_ok
         || state.fact_description.trim().chars().count() < 15
     {
-        return DagEvaluation {
-            current_unlocked_node: DagNode::Node0ObservableFact,
-            can_emit_cedula: false,
-            classification,
-            fail_fast_reason: Some(
-                "Para que este documento tenga valor fiduciario pleno, indica promovente/tutor, entidad destinataria, canal comprobable, fecha cierta y hechos objetivos (>= 15 caracteres)."
-                    .to_string(),
-            ),
-        };
+        blocking_nodes.push((
+            DagNode::Node0ObservableFact,
+            "Para que este documento tenga valor fiduciario pleno, indica promovente/tutor, entidad destinataria, canal comprobable, fecha cierta y hechos objetivos (>= 15 caracteres).".to_string(),
+        ));
     }
-
-    // Nodo 1: Debe haber al menos un marcador LIPT-5D seleccionado
     if state.selected_markers.is_empty() {
-        return DagEvaluation {
-            current_unlocked_node: DagNode::Node1Lipt5dMarkers,
-            can_emit_cedula: false,
-            classification,
-            fail_fast_reason: Some(
-                "Selecciona al menos una conducta observable (LIPT-5D) para tipificar la contingencia."
-                    .to_string(),
-            ),
-        };
+        blocking_nodes.push((
+            DagNode::Node1Lipt5dMarkers,
+            "Selecciona al menos una conducta observable (LIPT-5D) para tipificar la contingencia.".to_string(),
+        ));
     }
-
-    // Nodo 2: Criba Popperiana de doble rasero
     if !state.popperian_passed {
-        return DagEvaluation {
-            current_unlocked_node: DagNode::Node2PopperianFilter,
-            can_emit_cedula: false,
-            classification,
-            fail_fast_reason: Some(
-                "La criba de doble rasero no se satisfizo; la conducta aparenta ser un criterio general y no un trato hostil asimétrico."
-                    .to_string(),
-            ),
-        };
+        blocking_nodes.push((
+            DagNode::Node2PopperianFilter,
+            "La criba de doble rasero no se satisfizo; la conducta aparenta ser un criterio general y no un trato hostil asimétrico.".to_string(),
+        ));
     }
-
-    // Nodo 3: Compuerta fiduciaria institucional
-    if !state.fiduciary_gate_active {
-        return DagEvaluation {
-            current_unlocked_node: DagNode::Node3FiduciaryGate,
-            can_emit_cedula: false,
-            classification,
-            fail_fast_reason: Some(
-                "La compuerta fiduciaria del perfil debe permanecer activa para generar el apercibimiento."
-                    .to_string(),
-            ),
+    if !state.fiduciary_gate_active || !sub_gate_valid {
+        let msg = if !sub_gate_valid {
+            "Selecciona una vía fiduciaria (sub_gate) válida para el perfil activo."
+        } else {
+            "La compuerta fiduciaria del perfil debe permanecer activa para generar el apercibimiento."
         };
+        blocking_nodes.push((DagNode::Node3FiduciaryGate, msg.to_string()));
     }
-
-    // Nodo 4: Puente de Oro / Medidas cautelares activadas
     if !state.golden_bridge_accepted {
+        blocking_nodes.push((
+            DagNode::Node4GoldenBridge,
+            "Activa la propuesta de salida pacífica (Puente de Oro / Medidas Cautelares) para emitir la Cédula.".to_string(),
+        ));
+    }
+
+    if let Some((first_node, _)) = blocking_nodes.first() {
+        let first_node = *first_node;
+        let blocking_reasons: Vec<String> = blocking_nodes.into_iter().map(|(_, msg)| msg).collect();
+        let fail_fast_reason = blocking_reasons.first().cloned();
         return DagEvaluation {
-            current_unlocked_node: DagNode::Node4GoldenBridge,
+            current_unlocked_node: first_node,
             can_emit_cedula: false,
             classification,
-            fail_fast_reason: Some(
-                "Activa la propuesta de salida pacífica (Puente de Oro / Medidas Cautelares) para emitir la Cédula."
-                    .to_string(),
-            ),
+            fail_fast_reason,
+            blocking_reasons,
         };
     }
 
@@ -228,6 +227,7 @@ pub fn evaluate_dag_on_date(state: &DagState, today_ymd: (i32, u32, u32)) -> Dag
         can_emit_cedula: true,
         classification,
         fail_fast_reason: None,
+        blocking_reasons: Vec::new(),
     }
 }
 
@@ -370,5 +370,13 @@ mod tests {
         state.incident_date = Some("2026-12-01".to_string());
         let ok_eval = evaluate_dag_on_date(&state, today);
         assert!(ok_eval.can_emit_cedula);
+        assert!(ok_eval.blocking_reasons.is_empty());
+
+        let mut multi = DagState::default();
+        multi.available_sub_gates = vec!["corporate_sox".to_string()];
+        multi.sub_gate_id = Some("invalido".to_string());
+        let multi_eval = evaluate_dag_on_date(&multi, today);
+        assert!(!multi_eval.can_emit_cedula);
+        assert!(multi_eval.blocking_reasons.len() >= 3);
     }
 }

@@ -83,17 +83,17 @@ export function calculateFiduciaryTax(params) {
   const exemptAmountCents = Math.min(settlementCents, exemptLimitCents);
   const taxableAmountCents = Math.max(0, settlementCents - exemptAmountCents);
 
+  const salInt = Math.round(monthlySalaryCents);
+  const monthlyIsrCents = salInt > 0 ? calculateMonthlyIsrArt96Cents(salInt) : 0;
   let estimatedTaxCents = 0;
   let missingSalaryBasis = false;
   if (taxableAmountCents > 0) {
-    const salInt = Math.round(monthlySalaryCents);
     const taxInt = Math.round(taxableAmountCents);
     if (salInt === 0) {
       missingSalaryBasis = true;
     } else {
-      const monthlyIsr = calculateMonthlyIsrArt96Cents(salInt);
       const salBig = BigInt(salInt);
-      estimatedTaxCents = Number((BigInt(taxInt) * BigInt(monthlyIsr) + (salBig / 2n)) / salBig);
+      estimatedTaxCents = Number((BigInt(taxInt) * BigInt(monthlyIsrCents) + (salBig / 2n)) / salBig);
     }
   }
 
@@ -110,6 +110,7 @@ export function calculateFiduciaryTax(params) {
     exemptAmountCents,
     taxableAmountCents,
     taxableBaseCents: taxableAmountCents,
+    monthlyIsrCents,
     estimatedTaxCents,
     netSettlementCents,
     projectedNetCents: netSettlementCents,

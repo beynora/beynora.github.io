@@ -85,6 +85,10 @@ export function getPresetById(id, now = new Date()) {
   const base = list.find((p) => p.id === id) || list.find((p) => p.id === "BLANK") || list[0] || {};
   return {
     ...base,
+    antiguedad: Number(base.antiguedad ?? 0) || 0,
+    salarioMensual: Number(base.salarioMensual ?? 0) || 0,
+    finiquitoPropuesto: Number(base.finiquitoPropuesto ?? 0) || 0,
+    attachedFiles: [],
     fecha: typeof base.daysAgo === "number" ? recentIsoDate(base.daysAgo, now) : (base.fecha || ""),
     liptMarkers: [...(base.liptMarkers || [])],
     popperianChecks: [...(base.popperianChecks || [])]

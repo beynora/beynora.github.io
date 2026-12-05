@@ -249,6 +249,52 @@ pub fn audit_multilingual_invariants(html: &str, lang_slug: &str, direction: &st
     Ok(())
 }
 
+/// Audita que todas las claves `t("...")` extraídas de `web/js/*.js` existan en `runtime_strings` (fail-closed P5/D-136).
+pub fn audit_runtime_t_keys_coverage(
+    js_keys: &[String],
+    runtime_strings: &serde_json::Value,
+    full_strings: &serde_json::Value,
+    is_mx: bool,
+    lang_slug: &str,
+) -> Result<(), String> {
+    let runtime_obj = runtime_strings
+        .as_object()
+        .ok_or_else(|| "runtime_strings debe ser objeto JSON".to_string())?;
+    let full_obj = full_strings
+        .as_object()
+        .ok_or_else(|| format!("strings.json completo de '{}' debe ser objeto JSON", lang_slug))?;
+    let mut missing = Vec::new();
+    for key in js_keys {
+        let excluded = !is_mx
+            && matches!(
+                key.as_str(),
+                "b2" | "b3"
+                    | "b4"
+                    | "b5"
+                    | "missingSalaryIsr"
+                    | "missingSalaryNet"
+                    | "tenureRoundBadge"
+                    | "taxCapUmaFmt"
+            )
+            || (is_mx && matches!(key.as_str(), "b6" | "draftBanner"));
+        if excluded {
+            continue;
+        }
+        let in_full = full_obj.get(key).and_then(|v| v.as_str()).is_some_and(|s| !s.trim().is_empty());
+        let in_runtime = runtime_obj.get(key).and_then(|v| v.as_str()).is_some_and(|s| !s.trim().is_empty());
+        if !in_full || !in_runtime {
+            missing.push(key.as_str());
+        }
+    }
+    if !missing.is_empty() {
+        return Err(format!(
+            "Claves t(...) usadas en JS ausentes en runtime strings de '{}': {:?}",
+            lang_slug, missing
+        ));
+    }
+    Ok(())
+}
+
 /// Audita que todo CSS fuente use propiedades lógicas RTL-compatibles en lugar de izquierda/derecha física.
 pub fn audit_css_content_logical(css: &str, label: &str) -> Result<(), String> {
     let lower = css.to_ascii_lowercase();
@@ -338,5 +384,11 @@ mod tests {
         assert!(audit_multilingual_invariants("<p>PUENTE DE ORO</p>", "es-mx", "ltr").is_err());
         assert!(audit_multilingual_invariants("<p>FECHA CIERTA: 2026-10-15</p>", "es-mx", "ltr").is_err());
         assert!(audit_multilingual_invariants("<p>FECHA DE HECHOS: 2026-10-15</p>", "es-mx", "ltr").is_ok());
+
+        let js_keys = vec!["chkOtherMarker".to_string(), "lblMarkers".to_string()];
+        let good_rt = serde_json::json!({ "chkOtherMarker": "Otra conducta", "lblMarkers": "Conductas" });
+        let bad_rt = serde_json::json!({ "lblMarkers": "Conductas" });
+        assert!(audit_runtime_t_keys_coverage(&js_keys, &good_rt, &good_rt, true, "es-mx").is_ok());
+        assert!(audit_runtime_t_keys_coverage(&js_keys, &bad_rt, &good_rt, true, "es-mx").is_err());
     }
 }

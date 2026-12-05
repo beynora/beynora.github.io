@@ -128,6 +128,8 @@ fn test_twenty_golden_calibration_cases() {
             monthly_salary_cents: inputs["monthly_salary_cents"].as_u64().unwrap_or(0),
             tenure_years: inputs["tenure_years"].as_f64().unwrap_or(1.0),
             incident_date: None,
+            sub_gate_id: None,
+            available_sub_gates: Vec::new(),
         };
 
         let eval = evaluate_dag(&dag_state);
@@ -338,4 +340,62 @@ fn test_v101_multilang_profiles_packs_and_geometry_guard() {
     })
     .to_string();
     assert!(verify_receipt_json_bundle(&b, None).is_ok());
+}
+
+#[test]
+fn test_v320_capabilities_school_checklist_oic_and_runtime_t_keys() {
+    use beynora_core::compiler::{
+        audit_runtime_t_keys_coverage, discover_complete_packs, extract_js_t_keys,
+        load_language_pack, project_runtime_strings_auto, project_ui_profile,
+        validate_public_subgates_fail_closed,
+    };
+    use std::path::Path;
+
+    let lang_dir = if Path::new("languages").exists() {
+        Path::new("languages")
+    } else {
+        Path::new("../../languages")
+    };
+    let prof_dir = if Path::new("profiles").exists() {
+        Path::new("profiles")
+    } else {
+        Path::new("../../profiles")
+    };
+    let js_dir = if Path::new("web/js").exists() {
+        Path::new("web/js")
+    } else {
+        Path::new("../../web/js")
+    };
+
+    let extracted = extract_js_t_keys(js_dir).expect("extract js t keys");
+    assert!(extracted.contains(&"chkOtherMarker".to_string()));
+    assert!(extracted.contains(&"lblMarkers".to_string()));
+    assert!(extracted.contains(&"lblFacts".to_string()));
+
+    let packs = discover_complete_packs(lang_dir).expect("4 packs");
+    for pack in &packs {
+        let assets = load_language_pack(lang_dir, &pack.slug, prof_dir).expect("load pack");
+        let is_mx = pack.jurisdiction_id.eq_ignore_ascii_case("MX");
+        let rt = project_runtime_strings_auto(&assets.strings, &extracted, is_mx);
+        audit_runtime_t_keys_coverage(&extracted, &rt, &assets.strings, is_mx, &pack.slug)
+            .expect("100% runtime t() key coverage");
+
+        let school_path = if pack.slug == "es-mx" {
+            "profiles/k12_school_bullying.json".to_string()
+        } else {
+            format!("languages/{}/profiles/k12_school_bullying.json", pack.slug)
+        };
+        let school_val: Value = serde_json::from_str(&read_workspace_file(&school_path)).unwrap();
+        let proj = project_ui_profile(&school_val);
+        let chk = proj["kv"][6].as_array().expect("school it_backup_checklist projected");
+        assert!(!chk.is_empty(), "school checklist empty in {}", pack.slug);
+        assert_eq!(proj["caps"]["itChk"], true);
+        assert_eq!(proj["caps"]["itActa"], false);
+        assert_eq!(proj["caps"]["liptCodes"], false);
+    }
+
+    let bad_oic = serde_json::json!({
+        "sub_gates": [{ "id": "public_oic", "clause_text": "SOX whistleblower" }]
+    });
+    assert!(validate_public_subgates_fail_closed(&bad_oic, "es-mx").is_err());
 }

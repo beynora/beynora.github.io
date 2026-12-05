@@ -13,6 +13,8 @@ export function recordAnonymousOutcome(outcome) {
     const entry = {
       id: `m_${Date.now().toString(36)}`,
       ambito: outcome.ambito || "laboral",
+      subGate: outcome.subGate || "",
+      canal: outcome.canal || "",
       antiguedadAnios: Number(outcome.antiguedad) || 0,
       resultadoRadicacion: outcome.resultadoRadicacion || "acuse_firmado",
       respuestaPuenteOro: outcome.respuestaPuenteOro || "aceptado",
@@ -41,6 +43,9 @@ function getAnonymousTelemetry() {
 export function getAnonymousTelemetrySummary() {
   const entries = getAnonymousTelemetry().map((r) => ({
     ambito: r.ambito || "laboral",
+    subGate: r.subGate || "",
+    canal: r.canal || "",
+    antiguedadAnios: Number(r.antiguedadAnios) || 0,
     resultadoRadicacion: r.resultadoRadicacion || "acuse_firmado",
     respuestaPuenteOro: r.respuestaPuenteOro || "aceptado",
     diasRespuesta: Number(r.diasRespuesta) || 0,

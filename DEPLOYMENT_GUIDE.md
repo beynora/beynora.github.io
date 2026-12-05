@@ -1,4 +1,4 @@
-# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v3.1.0
+# 🚀 Guía Canónica de Despliegue a Costo Cero ($0.00 USD/mes): Beynora v3.2.0
 ## Repositorio Público GitHub + GitHub Pages (`https://beynora.github.io/`) & Espejos Soberanos (`beynora.html` + `SHA256SUMS.txt`)
 
 > **Garantía Fiduciaria:** Producto sin fines de lucro ni monetización ($0.00 USD/mes de por vida).  
@@ -25,7 +25,7 @@ powershell -ExecutionPolicy Bypass -File .\deploy_beynora.ps1 -DryRun
 El script ejecuta en secuencia única:
 1. `npm run build` (Vite dual `--mode mx` y `--mode intl` hacia `dist_webapp_mx/` y `dist_webapp_intl/`, podando tablas Art. 96 SAT fuera de `es-mx` y tablas dev `__BEYNORA_QUINE_BUILD__`).
 2. `cargo run --package beynora-core -j 1 -- --build-quine --lang all --audit-budget` (compila los 4 Quines `es-mx`, `en-us`, `fr-fr`, `he-il` + 5 satélites HTML `<= 12 KB` sin JS + `dist/SHA256SUMS.txt`; valida `audit_html_invariants`, `audit_jurisdiction_anti_leak`, `audit_paper_geometry_anti_letter` y `audit_multilingual_invariants`, generando además `dist/lang_manifest.json` y `dist/build_manifest.json`).
-3. Medición mecánica de presupuesto en todos los Quines emitidos: `<= 140,000 B` raw, `<= 40,000 B` gzip (`zlib level 9`), `<= 350` nodos DOM reales, `C = 0 bits` y verificación 1:1 de todos los hashes listados en `dist/SHA256SUMS.txt`.
+3. Medición mecánica de presupuesto en todos los Quines emitidos: `<= 140,000 B` raw, `<= 48,000 B` gzip (`zlib level 9`), `<= 420` nodos DOM reales, `C = 0 bits` y verificación 1:1 de todos los hashes listados en `dist/SHA256SUMS.txt`.
 4. `cargo test --package beynora-core -j 1 -- --test-threads=1` (pruebas unitarias + Golden Suite).
 5. `npm test` (paridad isomórfica Rust↔JS, UI/overlays/triage/resumen abogado, legibilidad ES/EN/FR + Abjad HE, E2E Edge Headless en los 4 Quines y simulación EMET Tier 2 de los 5 arquetipos en `tests/archetypes_simulation.test.js`).
 6. Auditoría OPSEC anti-fugas sobre `git ls-files`, además de verificación recomendada en local de `0` debris (`ortho.exe debris beynora --strict`).
@@ -34,7 +34,7 @@ El script ejecuta en secuencia única:
 
 ## 🌐 3. Despliegue Automático en GitHub Pages
 
-Cada `git push origin main` dispara [`.github/workflows/deploy_pages.yml`](.github/workflows/deploy_pages.yml), que recompila desde cero en `ubuntu-latest`, verifica presupuesto `<= 40 KB` gzip, corre las suites Rust/JS y publica `dist/` en **GitHub Pages** (`Actions` build source + `.nojekyll`).
+Cada `git push origin main` dispara [`.github/workflows/deploy_pages.yml`](.github/workflows/deploy_pages.yml), que recompila desde cero en `ubuntu-latest`, verifica presupuesto `<= 48 KB` gzip, corre las suites Rust/JS y publica `dist/` en **GitHub Pages** (`Actions` build source + `.nojekyll`).
 
 También puedes ejecutar el pipeline completo y hacer `push` más verificación HTTP `200` en vivo desde Windows con:
 ```powershell

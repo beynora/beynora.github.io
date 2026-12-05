@@ -1,4 +1,4 @@
-import { t, getPackConfig } from "./i18n.js";
+import { t, getActiveLangMeta } from "./i18n.js";
 
 // web/js/linter_forense.js
 // Sovereign Forensic Lexicon Sanitizer Mirror in JavaScript (GOLD-467 & Ley IV Landry 2022)
@@ -191,23 +191,29 @@ function normalizeTermRule(r) {
   return { id: r[0], pattern_terms: r[1] || [], guidance: r[2] || "", scopes: Array.isArray(r[3]) ? r[3] : undefined };
 }
 
-export function sanitizeFacts(rawText, customRules = null) {
+export function sanitizeFacts(rawText, customRules = null, ignoredRuleIds = []) {
   const text = String(rawText || "");
+  const ignored = ignoredRuleIds instanceof Set ? ignoredRuleIds : new Set(Array.isArray(ignoredRuleIds) ? ignoredRuleIds : []);
   const rules = resolveSsotList(customRules, "forensicRules", FALLBACK_FORENSIC_RULES).map(normalizeForensicRule);
   let currentText = text;
   const applied = [];
   const alerts = [];
 
   for (const rule of rules) {
+    if (ignored.has(rule.id)) continue;
     const rawTerms = rule.pattern_terms || rule.patternTerms || [];
     const terms = [...rawTerms].sort((a, b) => b.length - a.length || a.localeCompare(b));
     let ruleTriggered = false;
-    let firstMatchedTerm = "";
+    let firstMatchedOriginal = "";
 
     for (const term of terms) {
+      const lowerOrig = text.toLowerCase();
+      const origMatchPos = lowerOrig.indexOf(term.toLowerCase());
       const res = replaceTermGlobalBoundary(currentText, term, rule.replacement);
       if (res.replaced) {
-        if (!ruleTriggered) firstMatchedTerm = term;
+        if (!ruleTriggered) {
+          firstMatchedOriginal = origMatchPos !== -1 ? text.slice(origMatchPos, origMatchPos + term.length) : term;
+        }
         ruleTriggered = true;
         currentText = res.text;
       }
@@ -216,7 +222,7 @@ export function sanitizeFacts(rawText, customRules = null) {
       applied.push(rule.id);
       alerts.push({
         id: rule.id,
-        matchedTerm: firstMatchedTerm,
+        matchedTerm: firstMatchedOriginal,
         replacement: rule.replacement,
         statutoryBasis: rule.statutory_basis || rule.statutoryBasis || ""
       });
@@ -232,8 +238,18 @@ export function sanitizeFacts(rawText, customRules = null) {
   };
 }
 
-export function sanitizeForensicText(rawText, customRules = null) {
-  const res = sanitizeFacts(rawText, customRules);
+export function undoLinterRule(currentText, alert) {
+  const txt = String(currentText || "");
+  if (!alert || !alert.replacement) return txt;
+  const restoreWith = alert.matchedTerm || "";
+  if (!restoreWith) return txt;
+  const idx = txt.indexOf(alert.replacement);
+  if (idx === -1) return txt;
+  return txt.slice(0, idx) + restoreWith + txt.slice(idx + alert.replacement.length);
+}
+
+export function sanitizeForensicText(rawText, customRules = null, ignoredRuleIds = []) {
+  const res = sanitizeFacts(rawText, customRules, ignoredRuleIds);
   return {
     original: res.originalText,
     sanitized: res.sanitizedText,
@@ -312,17 +328,18 @@ export function evaluatePrescriptionAlert({ fechaStr = "", isLabor = true, now =
   const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const diffDays = Math.floor((todayMs - targetMs) / 86_400_000);
   if (diffDays < 0) {
-    return { type: "future", daysElapsed: diffDays, message: t("df") };
+    return { type: "future_error", daysElapsed: diffDays, message: t("dateFutureErr") || t("df") };
   }
   const threshold = Number.isFinite(warnDays) && warnDays > 0
     ? warnDays
-    : (Number(getPackConfig()?.prescriptionWarnDays) || 45);
+    : (Number(getActiveLangMeta()?.prescriptionWarnDays) || 45);
   if (isLabor && diffDays >= threshold) {
+    const fmt = t("datePrescriptionWarnFmt") || t("rx");
     return {
       type: "prescription_warn",
       daysElapsed: diffDays,
       warnDays: threshold,
-      message: t("rx").replace("{d}", String(diffDays))
+      message: fmt.replace("{d}", String(diffDays))
     };
   }
   return null;

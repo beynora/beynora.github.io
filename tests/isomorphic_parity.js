@@ -20,7 +20,7 @@ const calcDiscrete = ({ settlementCents, monthlySalaryCents, tenureYears, remain
     tenureYears: tenureYears + (remainderMonths / 12.0),
     umaDailyCents
   });
-import { canonicalizeJson, computeSha256, sha256Pure, computeFileSha256, verifySealHash, buildReceiptPayload } from "../web/js/crypto_ots.js";
+import { canonicalizeJson, computeSha256, sha256Pure, computeFileSha256, verifySealHash, buildReceiptPayload, verifyReceiptJsonBundle } from "../web/js/crypto_ots.js";
 import { sanitizeFacts, detectRedFlags, detectEmergencyTriage } from "../web/js/linter_forense.js";
 import { setPaperGeometry } from "../web/js/print_guard.js";
 import { evaluateDag, DagClassification, DagNode } from "../web/js/dag_engine.js";
@@ -175,6 +175,20 @@ test("Isomorphic DAG Engine Parity across Positive and Negative Controls", () =>
   });
   assert.equal(noBridge.currentUnlockedNode, DagNode.Node4GoldenBridge);
   assert.equal(noBridge.canEmitCedula, false);
+  assert.equal(noBridge.blockingReasons.length, 1);
+
+  const badGate = evaluateDag({
+    claimantName: "Ana",
+    entityName: "Corp",
+    evidenceChannel: "Correo",
+    hasCertainDate: true,
+    factDescription: "Hechos verificables en minuta oficial.",
+    selectedMarkers: ["LIPT_12"],
+    subGate: "non_existent",
+    availableSubGates: ["corporate_sox", "public_oic"]
+  });
+  assert.equal(badGate.canEmitCedula, false);
+  assert.equal(badGate.currentUnlockedNode, DagNode.Node3FiduciaryGate);
 });
 
 test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async () => {
@@ -201,6 +215,8 @@ test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async (
   assert.equal(verifySealHash(pure, "f".repeat(32)).valid, false);
 
   const pBase = buildReceiptPayload({
+    schema: "beynora.receipt.v3",
+    jurisdictionId: "MX",
     scope: "laboral",
     subGate: "corporate_sox",
     date: "2026-10-15",
@@ -215,10 +231,23 @@ test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async (
     tenureYears: 3,
     settlementProposedCents: 18000000,
     exemptCents: 3167370,
-    goldenBridgeAccepted: true
+    goldenBridgeAccepted: true,
+    gardenLeaveAccepted: true,
+    attachedFiles: [{ name: "prueba.pdf", size: 2048, sha256: pure }]
   });
-  assert.equal(pBase.schema, "beynora.receipt.v2");
+  assert.equal(pBase.schema, "beynora.receipt.v3");
   assert.equal(pBase.tenure_tenths, 30);
+  assert.equal(pBase.attached_files.length, 1);
+  const pV2 = buildReceiptPayload({ ...pBase, schema: "beynora.receipt.v2", subGate: "corporate_sox", claimantName: "Ana", entityName: "Corp", evidenceChannel: "Correo", factsDigest: pure, liptMarkers: ["LIPT_12"], tenureYears: 3, settlementProposedCents: 18000000, exemptCents: 3167370 });
+  assert.equal(pV2.schema, "beynora.receipt.v2");
+
+  const sharedVecs = JSON.parse(fs.readFileSync(path.join(__dirname, "receipt_v2_vectors.json"), "utf-8"));
+  assert.ok(sharedVecs.some((v) => v.receipt.schema === "beynora.receipt.v3"));
+  for (const vec of sharedVecs) {
+    const verified = await verifyReceiptJsonBundle(JSON.stringify({ sha256: vec.expected_sha256, receipt: vec.receipt }));
+    assert.equal(verified.ok, true, `Vector ${vec.id} parity failed`);
+    assert.equal(verified.computedSha256, vec.expected_sha256);
+  }
   const pOtherGate = buildReceiptPayload({ ...pBase, scope: "laboral", subGate: "public_oic", date: "2026-10-15", claimantName: "Ana", entityName: "Corp", rfc: "XYZ990101BB2", domicilio: "Centro 20", evidenceChannel: "Correo", factsDigest: pure, classification: "SystematicLipt5dAccredited", liptMarkers: ["LIPT_12"], tenureYears: 3, settlementProposedCents: 18000000, exemptCents: 3167370, goldenBridgeAccepted: true });
   assert.notEqual(canonicalizeJson(pBase), canonicalizeJson(pOtherGate));
 

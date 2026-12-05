@@ -217,9 +217,11 @@ export async function launchEdgeCdp(targetUrl) {
     let port = 0;
     for (let i = 0; i < 100; i++) {
       if (fs.existsSync(portFile)) {
-        const lines = fs.readFileSync(portFile, "utf-8").trim().split(/\r?\n/);
-        const parsed = Number((lines[0] || "").trim());
-        if (parsed > 0) { port = parsed; break; }
+        try {
+          const lines = fs.readFileSync(portFile, "utf-8").trim().split(/\r?\n/);
+          const parsed = Number((lines[0] || "").trim());
+          if (parsed > 0) { port = parsed; break; }
+        } catch {}
       }
       await new Promise((r) => setTimeout(r, 100));
     }

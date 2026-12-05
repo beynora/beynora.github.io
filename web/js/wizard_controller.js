@@ -1,14 +1,12 @@
-// web/js/wizard_controller.js — Máquina de Estados Finos (3 Modos × 4 Pasos · LCOM4=1)
+// web/js/wizard_controller.js
+// Máquina de estados ortogonal atómica: R_Mode × R_MobilePane × R_RightPanel (INV-BEY-05, LCOM4=1)
 
 import { t } from "./i18n.js";
 
 const MODES = ["prepare", "desk", "verify"];
+const MOBILE_PANES = ["inspector", "sheet"];
 const TOTAL_STEPS = 4;
 
-/**
- * Evalúa qué pasos de Preparar están listos y construye los bloqueadores exactos
- * para mostrarlos junto al CTA de Paso 4 sin ocultar motivos de deshabilitación.
- */
 function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
   const step1Done =
     Boolean(String(state.promovente || "").trim()) &&
@@ -40,55 +38,97 @@ function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
 }
 
 export function createWizardController({ $, getState, getActiveProfile }) {
-  let activeMode = "prepare";
-  let activeStep = 1;
+  const uiState = {
+    mode: "prepare",
+    step: 1,
+    mobilePane: "inspector"
+  };
 
-  function setMode(mode) {
-    if (!MODES.includes(mode)) return;
-    activeMode = mode;
-    const map = {
-      prepare: "modePrepare",
-      desk: "modeDesk",
-      verify: "modeVerify"
-    };
-    Object.entries(map).forEach(([m, id]) => {
-      $(id)?.classList.toggle("hidden", m !== activeMode);
+  function applyDomState() {
+    const leftMap = { prepare: "modePrepare", desk: "modeDesk", verify: "modeVerify" };
+    const rightMap = { prepare: "sheetPane", desk: "deskRightPane", verify: "verifyRightPane" };
+
+    Object.entries(leftMap).forEach(([m, id]) => {
+      const el = $(id);
+      if (!el) return;
+      const active = m === uiState.mode;
+      el.classList.toggle("hidden", !active);
+      el.setAttribute("aria-hidden", String(!active));
     });
+
+    Object.entries(rightMap).forEach(([m, id]) => {
+      const el = $(id);
+      if (!el) return;
+      const active = m === uiState.mode;
+      el.classList.toggle("hidden", !active);
+      el.setAttribute("aria-hidden", String(!active));
+    });
+
     document.querySelectorAll(".mode-tab").forEach((btn) => {
-      const match = btn.dataset.mode === activeMode;
+      const match = btn.dataset.mode === uiState.mode;
       btn.classList.toggle("active", match);
       btn.setAttribute("aria-selected", String(match));
     });
-    if (activeMode === "prepare" && typeof document !== "undefined") {
-      document.body.setAttribute("data-mobile-pane", "inspector");
-    }
-  }
 
-  function setStep(step) {
-    const num = Math.max(1, Math.min(TOTAL_STEPS, Number(step) || 1));
-    activeStep = num;
+    const isPrepare = uiState.mode === "prepare";
+    document.querySelector(".mobile-view-bar")?.classList.toggle("hidden", !isPrepare);
+    document.querySelector(".case-utility-bar")?.classList.toggle("hidden", !isPrepare);
+
+    if (typeof document !== "undefined") {
+      const effectiveMobilePane = isPrepare ? uiState.mobilePane : "inspector";
+      document.body.setAttribute("data-mobile-pane", effectiveMobilePane);
+      document.body.setAttribute("data-mode", uiState.mode);
+      $("btnMobInspector")?.classList.toggle("btn-apple-primary", effectiveMobilePane === "inspector");
+      $("btnMobInspector")?.classList.toggle("btn-apple-secondary", effectiveMobilePane !== "inspector");
+      $("btnMobSheet")?.classList.toggle("btn-apple-primary", effectiveMobilePane === "sheet");
+      $("btnMobSheet")?.classList.toggle("btn-apple-secondary", effectiveMobilePane !== "sheet");
+    }
+
     for (let i = 1; i <= TOTAL_STEPS; i++) {
-      $(`stepPanel${i}`)?.classList.toggle("hidden", i !== activeStep);
+      const panel = $(`stepPanel${i}`);
+      const isCurrent = i === uiState.step;
+      if (panel) {
+        panel.classList.toggle("hidden", !isCurrent);
+        panel.setAttribute("aria-hidden", String(!isCurrent));
+      }
       const pill = $(`btnStep${i}`);
       if (pill) {
-        const isCurrent = i === activeStep;
         pill.classList.toggle("active", isCurrent);
         pill.setAttribute("aria-selected", String(isCurrent));
         if (isCurrent) pill.setAttribute("aria-current", "step");
         else pill.removeAttribute("aria-current");
       }
     }
+
     const prev = $("btnStepPrev");
     const next = $("btnStepNext");
     if (prev) {
-      prev.disabled = activeStep <= 1;
-      prev.classList.toggle("hidden", activeStep <= 1);
+      prev.disabled = uiState.step <= 1;
+      prev.classList.toggle("hidden", uiState.step <= 1);
     }
     if (next) {
-      next.disabled = activeStep >= TOTAL_STEPS;
-      next.classList.toggle("hidden", activeStep >= TOTAL_STEPS);
+      next.disabled = uiState.step >= TOTAL_STEPS;
+      next.classList.toggle("hidden", uiState.step >= TOTAL_STEPS);
     }
     updateAnchorStrip();
+  }
+
+  function transitionUiState(patch = {}) {
+    if (patch.mode && MODES.includes(patch.mode)) {
+      uiState.mode = patch.mode;
+      // Regla anti-trampa móvil: al cambiar de modo siempre vuelve al panel principal del modo destino.
+      if (patch.mobilePane === undefined) {
+        uiState.mobilePane = "inspector";
+      }
+    }
+    if (patch.mobilePane && MOBILE_PANES.includes(patch.mobilePane) && uiState.mode === "prepare") {
+      uiState.mobilePane = patch.mobilePane;
+    }
+    if (patch.step !== undefined) {
+      uiState.step = Math.max(1, Math.min(TOTAL_STEPS, Number(patch.step) || 1));
+    }
+    applyDomState();
+    return { ...uiState };
   }
 
   function updateAnchorStrip(readiness = null) {
@@ -101,11 +141,10 @@ export function createWizardController({ $, getState, getActiveProfile }) {
       ? (prof?.sub_gates || []).find((g) => g.id === state.subGate)?.label
       : "";
     const statusTxt = state.esValido ? t("anchorReady") : t("anchorBlocked");
-    const fmt = t("anchorStepFmt")
+    el.textContent = t("anchorStepFmt")
       .replace("{scope}", activeSub ? `${scopeLbl} · ${activeSub}` : scopeLbl)
-      .replace("{step}", String(activeStep))
+      .replace("{step}", String(uiState.step))
       .replace("{status}", statusTxt);
-    el.textContent = fmt;
     el.classList.toggle("ready", Boolean(state.esValido));
     if (readiness?.stepsDone) {
       readiness.stepsDone.forEach((done, idx) => {
@@ -117,34 +156,29 @@ export function createWizardController({ $, getState, getActiveProfile }) {
   function syncReadiness({ state, dagEval, hasValidDate }) {
     const readiness = evaluateStepReadiness({ state, dagEval, hasValidDate });
     updateAnchorStrip(readiness);
-    const listEl = $("step4Blockers");
-    if (listEl) {
-      if (state.esValido || !readiness.blockers.length) {
-        listEl.innerHTML = "";
-        listEl.classList.add("hidden");
+    const badge = $("integrityBadge");
+    if (badge) {
+      badge.className = state.esValido ? "integrity-status-badge ready mt6" : "integrity-status-badge mt6";
+      if (state.esValido) {
+        badge.textContent = t("integrityBadgeComplete");
       } else {
-        listEl.innerHTML = readiness.blockers
+        const items = readiness.blockers.length ? readiness.blockers : [t("integrityBadgeIncomplete")];
+        badge.innerHTML = items
           .map((msg) => `<div class="blocker-item">${String(msg).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</div>`)
           .join("");
-        listEl.classList.remove("hidden");
       }
     }
     return readiness;
   }
 
-  function getMode() {
-    return activeMode;
-  }
-
-  function getStep() {
-    return activeStep;
-  }
-
   return {
-    setMode,
-    setStep,
-    getMode,
-    getStep,
+    transitionUiState,
+    setMode: (mode) => transitionUiState({ mode }),
+    setStep: (step) => transitionUiState({ step }),
+    setMobilePane: (mobilePane) => transitionUiState({ mobilePane }),
+    getMode: () => uiState.mode,
+    getStep: () => uiState.step,
+    getMobilePane: () => uiState.mobilePane,
     updateAnchorStrip,
     syncReadiness
   };

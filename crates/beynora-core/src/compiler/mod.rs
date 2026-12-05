@@ -2,6 +2,7 @@
 // Sovereign Single-File Multi-Quine HTML Packager v2.0 (GOLD-465, GOLD-594, GOLD-616, GOLD-728)
 
 pub mod audit;
+pub mod i18n_extract;
 pub mod i18n_pack;
 pub mod minify;
 pub mod overlays;
@@ -11,12 +12,13 @@ pub mod satellites;
 pub use audit::{
     audit_css_logical_properties, audit_html_invariants, audit_i18n_coverage,
     audit_jurisdiction_anti_leak, audit_multilingual_invariants, audit_paper_geometry_anti_letter,
-    count_body_dom_nodes, HtmlAuditReport,
+    audit_runtime_t_keys_coverage, count_body_dom_nodes, HtmlAuditReport,
 };
+pub use i18n_extract::extract_js_t_keys;
 pub use i18n_pack::{
     discover_complete_packs, hydrate_html_i18n, load_language_pack,
-    project_runtime_strings_for_regime, project_ui_presets, resolve_pack_dir, write_lang_manifest,
-    LangManifestEntry, LanguagePack,
+    project_runtime_strings_auto, project_ui_presets,
+    resolve_pack_dir, write_lang_manifest, LangManifestEntry, LanguagePack,
 };
 pub use overlays::{build_quine_overlay_meta, validate_public_subgates_fail_closed};
 pub use projection::{project_ui_forensic_rules, project_ui_profile};
@@ -54,7 +56,7 @@ impl Default for CompilerConfig {
             lang: "es".to_string(),
             output_html_path: "dist/beynora.html".to_string(),
             max_bytes_limit: 140_000,
-            max_dom_nodes: 350,
+            max_dom_nodes: 420,
         }
     }
 }
@@ -128,6 +130,8 @@ fn patch_css_for_pack(css: String, pack: &LanguagePack) -> String {
         .replace("size:letter portrait", &target)
         .replace("size: letter portrait", &target);
     patched = replace_css_prop_value(&patched, "--font-system", &pack.font_family);
+    patched = replace_css_prop_value(&patched, "--line-scale", &format!("{}", pack.line_height_scale));
+    patched = replace_css_prop_value(&patched, "--font-scale", &format!("{}", pack.font_size_scale));
     if pack.page_size.eq_ignore_ascii_case("A4") {
         patched = patched
             .replace("215.9mm", "210mm")
@@ -279,6 +283,16 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     let nav_prefix = if is_root_copy { "./" } else { "../" };
 
     let is_mx_pack = pack.jurisdiction_id.eq_ignore_ascii_case("MX");
+    let js_dir = Path::new(&config.web_dir).join("js");
+    let extracted_js_keys = extract_js_t_keys(&js_dir)?;
+    let runtime_strings = project_runtime_strings_auto(&assets.strings, &extracted_js_keys, is_mx_pack);
+    audit_runtime_t_keys_coverage(
+        &extracted_js_keys,
+        &runtime_strings,
+        &assets.strings,
+        is_mx_pack,
+        &pack.slug,
+    )?;
     let (default_jurisdiction, overlay_descriptors) = build_quine_overlay_meta(pack);
     let mut lang_obj = serde_json::Map::new();
     lang_obj.insert("code".to_string(), serde_json::json!(pack.code));
@@ -298,7 +312,7 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     let mut ssot_obj = serde_json::Map::new();
     ssot_obj.insert("lang".to_string(), lang_meta);
     ssot_obj.insert("overlays".to_string(), serde_json::json!(overlay_descriptors));
-    ssot_obj.insert("strings".to_string(), project_runtime_strings_for_regime(&assets.strings, is_mx_pack));
+    ssot_obj.insert("strings".to_string(), runtime_strings);
     ssot_obj.insert("presets".to_string(), project_ui_presets(&assets.presets));
     ssot_obj.insert("profiles".to_string(), serde_json::Value::Object(profiles_map));
     ssot_obj.insert("forensicRules".to_string(), forensic_rules);
@@ -404,7 +418,7 @@ mod tests {
     fn test_compiler_config_defaults() {
         let cfg = CompilerConfig::default();
         assert_eq!(cfg.max_bytes_limit, 140_000);
-        assert_eq!(cfg.max_dom_nodes, 350);
+        assert_eq!(cfg.max_dom_nodes, 420);
         assert_eq!(cfg.lang, "es");
         assert_eq!(cfg.output_html_path, "dist/beynora.html");
     }

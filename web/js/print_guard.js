@@ -135,22 +135,46 @@ export function buildActaIt({ state, profile }) {
   return `[${t("ag")} · ${m.fecha}]\n${t("al")}: ${m.prom}\n${t("ac")}: ${m.ent}\nSHA-256: ${m.hash}\n\n${base}\n${extraBlock}${t("as")}\n`;
 }
 
+function formatSummaryMoney(cents, view) {
+  const meta = view || {};
+  const locale = String(meta.locale || "es-MX").replace("_", "-");
+  const ccy = meta.currency || "MXN";
+  const num = (Math.max(0, Number(cents) || 0) / 100).toLocaleString(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  if (!ccy || ccy === "NONE") return num;
+  if (ccy === "EUR") return `${num} €`;
+  const sym = ccy === "ILS" ? "₪" : "$";
+  return `${sym}${num}`;
+}
+
 export function buildLawyerSummaryText({ state = {}, view = null, tax = null, digestSha256 = "" } = {}) {
   const isLabor = (state.ambito || "laboral") === "laboral";
-  const jur = view?.isUniversal ? "Universal" : (view?.nativeJurisdiction || "");
+  const jur = view?.isUniversal ? "Universal" : (view?.nativeJurisdiction || view?.jurisdictionId || "");
   const m = docMeta(state);
   const auth = view?.activeSubGate?.label || view?.profile?.recipient_authority || "";
   const nMark = (state.liptMarkers || []).length + (state.liptOtherEnabled && state.liptOtherText?.trim() ? 1 : 0);
   const facts = String(state.hechosSanitizados || state.hechosOriginales || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  const files = Array.isArray(state.attachedFiles) ? state.attachedFiles : [];
   const lines = [
     `[BEYNORA] ${t(isLabor ? "scopeLaboral" : "scopeEscolar")} (${jur}) · ${m.fecha}`,
     `${t("mp")}: ${m.prom} | ${t("me")}: ${m.ent}${auth ? ` | ${auth}` : ""}`,
     `${t("lblMarkers")}: ${nMark}${state.leymannWeekly ? ` (${t("chkFreqWeek")})` : ""}`,
     facts && `${t("lblFacts")}: ${facts}`,
-    `${t("lblProof")}: ${state.canal?.trim() || "-"} (${(state.attachedFiles || []).length} SHA-256)`
+    `${t("lblProof")}: ${state.canal?.trim() || "-"} · ${t("filesAttachedFmt").replace("{n}", String(files.length))}`
   ].filter(Boolean);
-  if (isLabor && (state.antiguedadAnios || state.finiquitoPropuesto || tax?.totalSettlementCents)) {
-    lines.push(`${t("lblYears")}: ${state.antiguedadAnios || 0}y ${state.antiguedadMeses || 0}m | ${t("lblProposal")}: ${state.finiquitoPropuesto || ((tax?.totalSettlementCents || 0) / 100)}`);
+  if (isLabor && (state.antiguedadAnios || state.antiguedadMeses || state.finiquitoPropuesto || tax?.totalSettlementCents)) {
+    const yrs = state.antiguedadAnios || 0;
+    const mos = state.antiguedadMeses || 0;
+    const tenureTxt = t("tenureFmt").replace("{y}", String(yrs)).replace("{m}", String(mos));
+    const propCents = state.finiquitoPropuesto ? Math.round(Number(state.finiquitoPropuesto) * 100) : (tax?.totalSettlementCents || 0);
+    const propMoney = formatSummaryMoney(propCents, view);
+    let taxNote = "";
+    if (view?.capabilities?.tax && tax && !tax.missingSalaryBasis) {
+      taxNote = ` | ${t("lblTaxEx")}: ${formatSummaryMoney(tax.exemptAmountCents, view)} · ${t("lblTaxNet")}: ${formatSummaryMoney(tax.projectedNetCents, view)}`;
+    }
+    lines.push(`${t("lblYears")}: ${tenureTxt} | ${t("lblProposal")}: ${propMoney}${taxNote}`);
   }
   lines.push(`SHA-256: ${String(digestSha256 || state.digestSha256 || "").slice(0, 16)}...`);
   return lines.join("\n");

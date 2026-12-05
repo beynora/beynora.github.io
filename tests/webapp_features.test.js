@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { getPresetById } from "../web/js/presets.js";
-import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "../web/js/linter_forense.js";
+import { sanitizeForensicText, undoLinterRule, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "../web/js/linter_forense.js";
 import { evaluateDag } from "../web/js/dag_engine.js";
 import { calculateFiduciaryTax } from "../web/js/tax_calculator.js";
 import { renderNotarialSheet, formatMxnFromCents } from "../web/js/sheet_renderer.js";
@@ -18,9 +18,11 @@ import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
 import { t, detectLangSlugFromLocation } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
 import { canonicalizeAndHash, verifyReceiptJsonBundle, computeFileSha256 } from "../web/js/crypto_ots.js";
-import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt, setPaperGeometry } from "../web/js/print_guard.js";
-import { defaultSubGate } from "../web/js/events_binder.js";
-import { resolveJurisdictionView, buildSpecialistGuide } from "../web/js/jurisdiction_resolver.js";
+import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt, buildLawyerSummaryText, setPaperGeometry } from "../web/js/print_guard.js";
+import { resolveSubGate } from "../web/js/events_binder.js";
+import { applyPresetToState } from "../web/js/state_store.js";
+import { resolveJurisdictionView, buildSpecialistGuide, getActiveCapabilities } from "../web/js/jurisdiction_resolver.js";
+import { createVerifySession, verifyReceiptIntoSession, verifyEvidenceFileInSession } from "../web/js/verify_controller.js";
 
 const VECTORS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "receipt_v2_vectors.json");
 
@@ -49,6 +51,9 @@ test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () 
 
   const blank = getPresetById("BLANK");
   assert.equal(blank.fecha, "");
+  assert.equal(blank.antiguedad, 0);
+  assert.equal(blank.salarioMensual, 0);
+  assert.equal(blank.finiquitoPropuesto, 0);
   assert.equal(blank.liptMarkers.length, 0);
   assert.deepEqual(blank.popperianChecks, [false, false, false, false]);
 });
@@ -140,7 +145,7 @@ test("v0.9 Triage de Emergencia, Prescripción Art. 518 LFT y Guardia Monotónic
     isLabor: true,
     now: new Date("2026-12-04T12:00:00Z")
   });
-  assert.equal(rxFuture?.type, "future");
+  assert.equal(rxFuture?.type, "future_error");
 
   const rxSchool = evaluatePrescriptionAlert({
     fechaStr: "2026-01-10",
@@ -356,8 +361,12 @@ test("v1.0.1 SLICE-81/85/86: Presets en arreglo ordenado, defaultSubGate FR/HE, 
     assert.equal(getPresetById("G-01").shortLabel, "Travail");
     assert.equal(getPresetById("G-11").shortLabel, "École");
     assert.equal(getPresetById("BLANK").shortLabel, "+ Cas vierge");
-    assert.equal(defaultSubGate({ sub_gates: [{ id: "enterprise_cse" }, { id: "pme_inspection" }] }), "enterprise_cse");
-    assert.equal(defaultSubGate({ sub_gates: [{ id: "corp_board" }] }), "corp_board");
+    const s1 = {};
+    applyPresetToState(s1, { id: "BLANK", ambito: "laboral" }, { sub_gates: [{ id: "enterprise_cse" }, { id: "pme_inspection" }] }, resolveSubGate);
+    assert.equal(s1.subGate, "enterprise_cse");
+    const s2 = {};
+    applyPresetToState(s2, { id: "BLANK", ambito: "laboral" }, { sub_gates: [{ id: "corp_board" }] }, resolveSubGate);
+    assert.equal(s2.subGate, "corp_board");
 
     // 100 días < umbral FR (300d): sin alerta; 320 días >= 300d: activa alerta localizada FR
     const okFr = evaluatePrescriptionAlert({ fechaStr: "2026-08-26", isLabor: true, now: new Date("2026-12-04T12:00:00Z") });
@@ -391,4 +400,60 @@ test("v2.0.0 Paridad UI: file:// i18n, Acta IT editable, resumen anónimo y cat�
   const profPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "profiles", "corporate_labor.json");
   const corp = JSON.parse(fs.readFileSync(profPath, "utf-8"));
   assert.equal(corp.lipt_catalog.length, 45);
+});
+
+test("v3.2.0 Fase A: Modo 3 aislado (v3 attached_files), undo Linter, buildLawyerSummaryText sin claves crudas y Capabilities", async () => {
+  const res = sanitizeForensicText("El supervisor es un idiota ante todos.");
+  assert.equal(res.wasModified, true);
+  const restored = undoLinterRule(res.sanitized, res.alerts[0]);
+  assert.ok(restored.includes("es un idiota"));
+
+  const sumTxt = buildLawyerSummaryText({
+    state: {
+      ambito: "laboral",
+      promovente: "Ana",
+      entidad: "Corp",
+      fecha: "2026-12-01",
+      canal: "Correo",
+      hechosSanitizados: "Hechos verificables completos",
+      liptMarkers: ["LIPT_12"],
+      leymannWeekly: true,
+      antiguedadAnios: 3,
+      antiguedadMeses: 2,
+      finiquitoPropuesto: 120000,
+      attachedFiles: [{ name: "a.pdf", size: 100, sha256: "a".repeat(64) }],
+      digestSha256: "b".repeat(64)
+    },
+    view: { isUniversal: false, nativeJurisdiction: "MX", currency: "MXN", locale: "es_MX", capabilities: { tax: true } },
+    tax: { missingSalaryBasis: false, exemptAmountCents: 3_000_000, projectedNetCents: 11_000_000, totalSettlementCents: 12_000_000 }
+  });
+  for (const rawKey of ["lblMarkers", "chkFreqWeek", "lblFacts", "lblProof", "lblYears", "lblProposal", "tenureFmt", "filesAttachedFmt"]) {
+    assert.ok(!sumTxt.includes(rawKey), `Clave cruda ${rawKey} filtrada en resumen abogado`);
+  }
+
+  const fileBytes = new TextEncoder().encode("hello world");
+  const fileHash = "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9";
+  const vectors = JSON.parse(fs.readFileSync(VECTORS_PATH, "utf-8"));
+  const v3Vec = vectors.find((v) => v.receipt.schema === "beynora.receipt.v3");
+  assert.ok(v3Vec);
+  const session = createVerifySession();
+  const rLoad = await verifyReceiptIntoSession(session, JSON.stringify({ sha256: v3Vec.expected_sha256, receipt: v3Vec.receipt }));
+  assert.equal(rLoad.ok, true);
+  assert.equal(session.attachedFiles.length, 1);
+
+  const matchRes = await verifyEvidenceFileInSession(session, { name: "correo.eml", size: 11, arrayBuffer: async () => fileBytes.buffer });
+  assert.equal(matchRes.ok, true);
+  const missRes = await verifyEvidenceFileInSession(session, { name: "otro.eml", size: 4, arrayBuffer: async () => new TextEncoder().encode("diff").buffer });
+  assert.equal(missRes.ok, false);
+  assert.equal(missRes.status, "mismatch");
+
+  const blankSession = createVerifySession();
+  const noReceiptRes = await verifyEvidenceFileInSession(blankSession, { name: "x.pdf", size: 11, arrayBuffer: async () => fileBytes.buffer });
+  assert.equal(noReceiptRes.ok, false);
+  assert.equal(noReceiptRes.status, "missing_receipt");
+  assert.notEqual(noReceiptRes.computedSha256, "");
+  assert.equal(fileHash.length, 64);
+
+  const capsUnivSchool = getActiveCapabilities({ caps: { tax: true, calc: false, itActa: false, itChk: true, liptCodes: false, subGates: false, rehire: false } }, "escolar", "UNIVERSAL");
+  assert.deepEqual(capsUnivSchool, { tax: false, calc: false, itActa: false, itChk: true, liptCodes: false, subGates: false, rehire: false });
 });

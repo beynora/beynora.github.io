@@ -70,13 +70,41 @@ pub fn project_ui_profile(val: &Value) -> Value {
         let gs = |k: &str| kv.get(k).and_then(|v| v.as_str()).unwrap_or("");
         let ga = |k: &str| kv.get(k).cloned().unwrap_or_else(|| serde_json::json!([]));
         let acta = if is_school { "" } else { gs("acta_it_plantilla") };
-        let it_chk = if is_school { serde_json::json!([]) } else { ga("it_backup_checklist") };
+        let it_chk = ga("it_backup_checklist");
         out.insert("kv".to_string(), serde_json::json!([
             gs("guion_45s"), gs("ruta_b_sepomex"), gs("anti_emboscada_regla"),
             gs("minuta_15m_plantilla"), gs("aviso_opsec_impresion"),
             ga("prebunks"), it_chk, acta
         ]));
     }
+    let has_it_chk = val
+        .get("kit_ventanilla")
+        .and_then(|kv| kv.get("it_backup_checklist"))
+        .and_then(|v| v.as_array())
+        .is_some_and(|a| !a.is_empty());
+    let has_sub_gates = val
+        .get("sub_gates")
+        .and_then(|v| v.as_array())
+        .is_some_and(|a| !a.is_empty());
+    let has_rehire = !is_school
+        && val
+            .get("golden_bridge")
+            .and_then(|gb| gb.get("rehire_clause_text"))
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| !s.trim().is_empty());
+    let is_mx_tax = val.get("tax_regime").and_then(|v| v.as_str()) == Some("MX_LISR_93");
+    out.insert(
+        "caps".to_string(),
+        serde_json::json!({
+            "tax": !is_school && is_mx_tax,
+            "calc": !is_school,
+            "itActa": !is_school,
+            "itChk": has_it_chk,
+            "liptCodes": !is_school,
+            "subGates": has_sub_gates,
+            "rehire": has_rehire
+        }),
+    );
     if let Some(sg) = out.remove("sub_gates").and_then(|v| v.as_array().cloned()) {
         let compact_sg: Vec<Value> = sg.iter().map(|g| {
             let gs = |k: &str| g.get(k).and_then(|v| v.as_str()).unwrap_or("");
@@ -135,8 +163,15 @@ pub fn project_ui_profile(val: &Value) -> Value {
         if !is_mx_tax {
             gbm.remove("uma_daily_cents");
             gbm.remove("uma_year");
-        } else if gbm.get("uma_daily_cents").and_then(|v| v.as_u64()) == Some(11731) {
-            gbm.remove("uma_daily_cents");
+        } else {
+            if !gbm.contains_key("uma_year") {
+                if let Some(root_yr) = val.get("uma_year").cloned() {
+                    gbm.insert("uma_year".to_string(), root_yr);
+                }
+            }
+            if gbm.get("uma_daily_cents").and_then(|v| v.as_u64()) == Some(11731) {
+                gbm.remove("uma_daily_cents");
+            }
         }
         out.insert("golden_bridge".to_string(), Value::Object(gbm));
     }
@@ -228,6 +263,34 @@ mod tests {
         assert_eq!(proj["lipt_questions"][0], "Q1|LIPT-01|A|Grado|A1");
         assert_eq!(proj["golden_bridge"]["uma_year"], 2026);
         assert_eq!(proj["golden_bridge"]["garden_leave_enabled"], true);
+        assert_eq!(proj["caps"]["tax"], true);
+        assert_eq!(proj["caps"]["liptCodes"], true);
+
+        let school_with_root_and_chk = serde_json::json!({
+            "id": "k12_school_bullying",
+            "uma_year": 2026,
+            "kit_ventanilla": {
+                "guion_45s": "Guion escolar",
+                "it_backup_checklist": ["Copia de mensajes", "Foto de libreta"],
+                "acta_it_plantilla": "NO_USAR"
+            },
+            "golden_bridge": { "garden_leave_enabled": false, "rehire_clause_text": "NO_USAR" }
+        });
+        let school_proj = project_ui_profile(&school_with_root_and_chk);
+        assert_eq!(school_proj["kv"][6][0], "Copia de mensajes");
+        assert_eq!(school_proj["kv"][7], "");
+        assert_eq!(school_proj["caps"]["itChk"], true);
+        assert_eq!(school_proj["caps"]["itActa"], false);
+        assert_eq!(school_proj["caps"]["liptCodes"], false);
+
+        let root_uma_labor = serde_json::json!({
+            "id": "corporate_labor",
+            "tax_regime": "MX_LISR_93",
+            "uma_year": 2027,
+            "golden_bridge": { "uma_daily_cents": 12000, "garden_leave_enabled": true }
+        });
+        let labor_proj = project_ui_profile(&root_uma_labor);
+        assert_eq!(labor_proj["golden_bridge"]["uma_year"], 2027);
 
         let rules = serde_json::json!({
             "rules": [

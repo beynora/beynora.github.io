@@ -103,7 +103,20 @@ export async function computeSha256(canonicalString) {
   return sha256Bytes(new TextEncoder().encode(canonicalString));
 }
 
+function normalizeAttachedFiles(attachedFiles = []) {
+  if (!Array.isArray(attachedFiles)) return [];
+  return attachedFiles
+    .filter((f) => f && typeof f.sha256 === "string" && /^[0-9a-f]{64}$/i.test(f.sha256.trim()))
+    .map((f) => ({
+      name: String(f.name || "evidencia"),
+      size: Math.max(0, Math.round(Number(f.size) || 0)),
+      sha256: f.sha256.trim().toLowerCase()
+    }));
+}
+
 export function buildReceiptPayload({
+  schema = "beynora.receipt.v3",
+  jurisdictionId = "MX",
   scope,
   subGate = "",
   date,
@@ -118,10 +131,12 @@ export function buildReceiptPayload({
   tenureYears,
   settlementProposedCents,
   exemptCents,
-  goldenBridgeAccepted = true
+  goldenBridgeAccepted = true,
+  gardenLeaveAccepted = false,
+  attachedFiles = []
 }) {
-  return {
-    schema: "beynora.receipt.v2",
+  const base = {
+    schema: schema === "beynora.receipt.v2" ? "beynora.receipt.v2" : "beynora.receipt.v3",
     scope,
     sub_gate: subGate || "",
     date,
@@ -137,6 +152,13 @@ export function buildReceiptPayload({
     settlement_proposed_cents: settlementProposedCents,
     exempt_cents: exemptCents,
     golden_bridge_accepted: Boolean(goldenBridgeAccepted)
+  };
+  if (base.schema === "beynora.receipt.v2") return base;
+  return {
+    ...base,
+    jurisdiction_id: String(jurisdictionId || "MX").trim().toUpperCase(),
+    garden_leave_accepted: Boolean(gardenLeaveAccepted),
+    attached_files: normalizeAttachedFiles(attachedFiles)
   };
 }
 
@@ -190,32 +212,44 @@ export async function verifyReceiptJsonBundle(rawJsonText, expectedHashOrQr = ""
   try {
     parsed = JSON.parse(String(rawJsonText || ""));
   } catch {
-    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "", expectedSha256: "", meta: null };
+    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "", expectedSha256: "", meta: null, receipt: null, attachedFiles: [] };
   }
-  const receipt = parsed?.receipt && typeof parsed.receipt === "object"
+  const candidate = parsed?.receipt && typeof parsed.receipt === "object"
     ? parsed.receipt
-    : (parsed?.schema === "beynora.receipt.v2" ? parsed : null);
-  if (!receipt || receipt.schema !== "beynora.receipt.v2") {
-    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "", expectedSha256: "", meta: null };
+    : (parsed && typeof parsed === "object" && (parsed.schema === "beynora.receipt.v2" || parsed.schema === "beynora.receipt.v3") ? parsed : null);
+  const schema = candidate?.schema;
+  if (!candidate || (schema !== "beynora.receipt.v2" && schema !== "beynora.receipt.v3")) {
+    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "", expectedSha256: "", meta: null, receipt: null, attachedFiles: [] };
   }
-  const computedSha256 = await canonicalizeAndHash(receipt);
+  if (schema === "beynora.receipt.v3") {
+    const rawFiles = Array.isArray(candidate.attached_files) ? candidate.attached_files : [];
+    const validFiles = rawFiles.every((f) => f && typeof f.sha256 === "string" && /^[0-9a-f]{64}$/.test(f.sha256));
+    if (!Array.isArray(candidate.attached_files) || !validFiles) {
+      return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "", expectedSha256: "", meta: null, receipt: null, attachedFiles: [] };
+    }
+  }
+  const attachedFiles = schema === "beynora.receipt.v3" ? normalizeAttachedFiles(candidate.attached_files) : [];
+  const computedSha256 = await canonicalizeAndHash(candidate);
   const declaredSha256 = String(parsed?.sha256 || "").trim().toLowerCase();
   const meta = {
-    schema: receipt.schema,
-    scope: receipt.scope || "",
-    date: receipt.date || ""
+    schema,
+    scope: candidate.scope || "",
+    date: candidate.date || "",
+    entity: candidate.entity_name || "",
+    jurisdictionId: candidate.jurisdiction_id || "",
+    attachedCount: attachedFiles.length
   };
   if (declaredSha256 && computedSha256 !== declaredSha256) {
-    return { ok: false, status: "tampered", computedSha256, declaredSha256, expectedSha256: declaredSha256, meta };
+    return { ok: false, status: "tampered", computedSha256, declaredSha256, expectedSha256: declaredSha256, meta, receipt: candidate, attachedFiles };
   }
   if (String(expectedHashOrQr || "").trim()) {
     const res = verifySealHash(computedSha256, expectedHashOrQr);
     if (!res.valid) {
-      return { ok: false, status: "mismatch", computedSha256, declaredSha256, expectedSha256: res.normalizedCandidate, meta };
+      return { ok: false, status: "mismatch", computedSha256, declaredSha256, expectedSha256: res.normalizedCandidate, meta, receipt: candidate, attachedFiles };
     }
-    return { ok: true, status: "valid", computedSha256, declaredSha256, expectedSha256: res.normalizedCandidate, meta };
+    return { ok: true, status: "valid", computedSha256, declaredSha256, expectedSha256: res.normalizedCandidate, meta, receipt: candidate, attachedFiles };
   }
-  return { ok: true, status: "valid", computedSha256, declaredSha256, expectedSha256: declaredSha256, meta };
+  return { ok: true, status: "valid", computedSha256, declaredSha256, expectedSha256: declaredSha256, meta, receipt: candidate, attachedFiles };
 }
 
 export async function compareFileToSeal(file, expectedHashOrQr = "") {

@@ -1,5 +1,5 @@
 // web/js/sheet_renderer.js
-// Renderizador puro de la Hoja Carta/A4 (The Living Parchment) desde __BEYNORA_DATA__ + QR SVG + BiDi RTL
+// Renderizador puro de la Hoja Carta/A4 (LCOM4=1: solo hoja imprimible + QR SVG + SHA-256, sin UI del inspector)
 
 import { t, getActiveLangMeta } from "./i18n.js";
 import { renderQrSvg } from "./qr_svg.js";
@@ -11,10 +11,8 @@ export function formatMxnFromCents(cents, lang = null, opts = null) {
   const localeMap = { es: "es-MX", en: "en-US", "en-us": "en-US", fr: "fr-FR", "fr-fr": "fr-FR", he: "he-IL", "he-il": "he-IL" };
   const locale = (opts?.locale || meta.locale || "").replace("_", "-") || localeMap[lang] || "es-MX";
   const ccy = opts?.currency || meta.currency || "MXN";
-  if (!ccy || ccy === "NONE") {
-    return (cents / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
   const num = (cents / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (!ccy || ccy === "NONE") return num;
   if (ccy === "EUR") return `${num} €`;
   const sym = ccy === "ILS" ? "₪" : "$";
   return `${sym}${num}`;
@@ -26,6 +24,7 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
   const fmt = (c) => formatMxnFromCents(c, lang, fmtOpts);
   const isLabor = state.ambito === "laboral";
   const isUniversal = Boolean(jurisdictionView?.isUniversal);
+  const liptCodesVisible = jurisdictionView?.capabilities ? Boolean(jurisdictionView.capabilities.liptCodes) : isLabor;
   const subGateCfg = isLabor
     ? (jurisdictionView?.activeSubGate || (profile?.sub_gates || []).find((g) => g.id === state.subGate) || (profile?.sub_gates || [])[0] || null)
     : null;
@@ -71,7 +70,9 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
 
   if ($("sheetCanal")) {
     const proofText = state.canal?.trim() || t("pf", lang);
-    $("sheetCanal").textContent = ` ${proofText}`;
+    const files = Array.isArray(state.attachedFiles) ? state.attachedFiles : [];
+    const fileDigests = files.map((f) => `${f.name} [${f.sha256.slice(0, 12)}…]`).join(", ");
+    $("sheetCanal").textContent = fileDigests ? ` ${proofText} · ${fileDigests}` : ` ${proofText}`;
   }
 
   const sheetFacts = $("sheetFacts");
@@ -88,15 +89,16 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
       const [_, rawM, ...rest] = item.split("|");
       return { marker: rawM.startsWith("LIPT_") ? rawM : `LIPT_${rawM}`, label: rest.join("|") };
     });
-    const labels = (state.liptMarkers || []).map((m) =>
-      qs.find((q) => q.marker === m || q.id === m)?.legal_marker ||
-      catalog.find((c) => c.marker === m)?.label ||
-      m
-    );
+    const labels = (state.liptMarkers || []).map((m) => {
+      const rawLbl = qs.find((q) => q.marker === m || q.id === m)?.legal_marker ||
+        catalog.find((c) => c.marker === m)?.label ||
+        m;
+      return liptCodesVisible ? rawLbl : String(rawLbl).replace(/^LIPT[-_]?\d+\s*:\s*/i, "").trim();
+    });
     if (state.liptOtherEnabled && state.liptOtherText?.trim()) {
       labels.push(`${t("chkOtherMarker", lang)}: ${state.liptOtherText.trim()}`);
     }
-    const prefix = isLabor ? "LIPT-5D" : t("sheetMarkersSchool", lang);
+    const prefix = liptCodesVisible ? "LIPT-5D" : t("sheetMarkersSchool", lang);
     $("sheetMarkersList").textContent = labels.length ? `${prefix}: ${labels.join(" · ")}` : `${prefix}: ${t("nm", lang)}`;
   }
 
@@ -151,29 +153,6 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
       sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${escapeHtml(body)}</div>`;
     }
   }
-
-  const fgBox = $("fiduciaryGateBox");
-  if (fgBox) {
-    const fg = profile?.fiduciary_gate;
-    const gateBasis = subGateCfg?.oversight_basis || subGateCfg?.primary_statute || fg?.primary_statute || "";
-    const gateIns = subGateCfg?.insurance_policy_type !== undefined ? subGateCfg.insurance_policy_type : (fg?.insurance_policy_type || "");
-    fgBox.innerHTML = (gateBasis || gateIns)
-      ? `<b>${escapeHtml(t("fiduciaryNoticeLbl"))}</b> ${escapeHtml(gateBasis)}${gateIns ? ` · ${escapeHtml(gateIns)}` : ""}`
-      : "";
-  }
-
-  if ($("legalDrawerSummary")) {
-    const label = isLabor && subGateCfg ? `${subGateCfg.label} (${subGateCfg.primary_statute})` : profile?.legal_drawer?.summary_label;
-    if (label) $("legalDrawerSummary").textContent = `⚖️ ${label}`;
-  }
-  if ($("legalDrawerContent")) {
-    const gateCitations = isLabor && Array.isArray(subGateCfg?.legal_citations) ? subGateCfg.legal_citations : [];
-    const baseCitations = Array.isArray(profile?.legal_drawer?.citations) ? profile.legal_drawer.citations : [];
-    const chosen = gateCitations.length > 0 && subGateCfg?.isolate_citations !== false
-      ? gateCitations
-      : [...new Set([...baseCitations, ...gateCitations])];
-    $("legalDrawerContent").innerHTML = chosen.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
-  }
 }
 
 export function renderSheetSeal({ digestSha256, scope, fecha }) {
@@ -182,7 +161,7 @@ export function renderSheetSeal({ digestSha256, scope, fecha }) {
 
   const qrBox = document.getElementById("sheetQrContainer");
   if (qrBox) {
-    const qrPayload = `BEYNORA v2 | ${fecha || "0000-00-00"} | ${scope} | SHA256:${String(digestSha256 || "").slice(0, 32)}`;
+    const qrPayload = `BEYNORA v3 | ${fecha || "0000-00-00"} | ${scope} | SHA256:${String(digestSha256 || "").slice(0, 32)}`;
     qrBox.innerHTML = renderQrSvg(qrPayload, 2);
   }
 }

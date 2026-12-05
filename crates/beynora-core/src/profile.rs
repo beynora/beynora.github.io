@@ -242,7 +242,42 @@ pub struct Profile {
     pub lipt_catalog: Vec<LiptCatalogEntry>,
 }
 
+/// Contrato único de capacidades derivadas declarativamente del perfil (INV-BEY-01).
+#[cfg(test)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+struct ProfileCapabilities {
+    pub has_tax_engine: bool,
+    pub has_settlement_calc: bool,
+    pub has_it_acta: bool,
+    pub has_it_backup_checklist: bool,
+    pub has_lipt_codes: bool,
+    pub has_sub_gates: bool,
+    pub has_rehire_clause: bool,
+}
+
+#[cfg(test)]
 impl Profile {
+    /// Deriva capacidades observables para que la UI no bifurque por heurísticas ad-hoc.
+    fn derive_capabilities(&self) -> ProfileCapabilities {
+        let is_school = self.id == "k12_school_bullying";
+        let has_chk = self
+            .kit_ventanilla
+            .as_ref()
+            .is_some_and(|kv| !kv.it_backup_checklist.is_empty());
+        ProfileCapabilities {
+            has_tax_engine: !is_school && self.tax_regime == "MX_LISR_93",
+            has_settlement_calc: !is_school,
+            has_it_acta: !is_school,
+            has_it_backup_checklist: has_chk,
+            has_lipt_codes: !is_school,
+            has_sub_gates: !self.sub_gates.is_empty(),
+            has_rehire_clause: !is_school && !self.golden_bridge.rehire_clause_text.trim().is_empty(),
+        }
+    }
+}
+
+impl Profile {
+
     /// Valida que el perfil cumpla los límites de validez de silicio y primeros principios
     pub fn validate(&self) -> Result<(), String> {
         if self.lipt_questions.is_empty() {
@@ -409,6 +444,10 @@ mod tests {
         let non_mx: Profile = serde_json::from_str(non_mx_json).expect("Perfil no-MX válido sin uma_daily_cents");
         assert!(non_mx.validate().is_ok());
         assert_eq!(non_mx.sub_gates[0].prescription_warn_days, Some(35));
+        let caps = non_mx.derive_capabilities();
+        assert!(!caps.has_tax_engine);
+        assert!(caps.has_settlement_calc);
+        assert!(caps.has_sub_gates);
 
         let mx_zero_json = non_mx_json.replace("\"US_IRC_104_GUIDANCE\"", "\"MX_LISR_93\"");
         let mx_zero: Profile = serde_json::from_str(&mx_zero_json).unwrap();

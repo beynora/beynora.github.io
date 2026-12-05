@@ -1,5 +1,5 @@
 // web/js/dag_engine.js
-// Sovereign Directed Acyclic Graph (DAG) Mirror in JavaScript (arb-17)
+// Sovereign Directed Acyclic Graph (DAG) Mirror in JavaScript (arb-17, blockingReasons + subGate)
 
 import { t } from "./i18n.js";
 
@@ -32,34 +32,49 @@ export function evaluateDag(state) {
   const popperianPassed = Boolean(g("popperianPassed", "popperian_passed", true));
   const fiduciaryGateActive = Boolean(g("fiduciaryGateActive", "fiduciary_gate_active", true));
   const goldenBridgeAccepted = Boolean(g("goldenBridgeAccepted", "golden_bridge_accepted", true));
+  const subGateId = String(g("subGate", "sub_gate_id", "")).trim();
+  const rawAvail = g("availableSubGates", "available_sub_gates", []);
+  const availableSubGates = Array.isArray(rawAvail) ? rawAvail.filter(Boolean) : [];
+  const subGateValid = availableSubGates.length === 0 || (Boolean(subGateId) && availableSubGates.includes(subGateId));
 
   const classification =
     leymannWeekly && leymannSixMonths
       ? DagClassification.SystematicLipt5dAccredited
       : DagClassification.PreventiveEarlyWarning;
 
-  const fail = (node, key) => ({ currentUnlockedNode: node, canEmitCedula: false, classification, failFastReason: t(key) });
-
+  const blockers = [];
   if (!claimantName || !entityName || !evidenceChannel || !hasCertainDate || Array.from(factDescription).length < 15) {
-    return fail(DagNode.Node0ObservableFact, "f0");
+    blockers.push({ node: DagNode.Node0ObservableFact, reason: t("f0") });
   }
   if (selectedMarkers.length === 0) {
-    return fail(DagNode.Node1Lipt5dMarkers, "f1");
+    blockers.push({ node: DagNode.Node1Lipt5dMarkers, reason: t("f1") });
   }
   if (!popperianPassed) {
-    return fail(DagNode.Node2PopperianFilter, "f2");
+    blockers.push({ node: DagNode.Node2PopperianFilter, reason: t("f2") });
   }
-  if (!fiduciaryGateActive) {
-    return fail(DagNode.Node3FiduciaryGate, "f3");
+  if (!fiduciaryGateActive || !subGateValid) {
+    blockers.push({ node: DagNode.Node3FiduciaryGate, reason: t("f3") });
   }
   if (!goldenBridgeAccepted) {
-    return fail(DagNode.Node4GoldenBridge, "f4");
+    blockers.push({ node: DagNode.Node4GoldenBridge, reason: t("f4") });
+  }
+
+  if (blockers.length > 0) {
+    const blockingReasons = blockers.map((b) => b.reason);
+    return {
+      currentUnlockedNode: blockers[0].node,
+      canEmitCedula: false,
+      classification,
+      failFastReason: blockingReasons[0],
+      blockingReasons
+    };
   }
 
   return {
     currentUnlockedNode: DagNode.Node5PrintedCedula,
     canEmitCedula: true,
     classification,
-    failFastReason: null
+    failFastReason: null,
+    blockingReasons: []
   };
 }

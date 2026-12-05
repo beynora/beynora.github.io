@@ -1,152 +1,8 @@
 // web/js/jurisdiction_resolver.js
-// Puro resolvedor ortogonal Idioma x Jurisdiccion (Bundle Universal + Delta Overlay) y Guia Abogado Especialista (C=0 bits)
+// Puro resolvedor ortogonal Idioma x Jurisdiccion (Overlays SSOT, ProfileCapabilities y Guia Especialista, C=0 bits)
 
 import { t, getActiveLangMeta } from "./i18n.js";
-
-const GUIDE_TEXT = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? null : {
-  es: {
-    lblSearch: "Busca:",
-    lblAvoid: "Evita:",
-    lblVerify: "Verifica licencia:",
-    lblFree: "Rutas gratuitas oficiales:",
-    lblQuestions: "5 preguntas filtro (3 min):",
-    lblPack: "Entrega en cita:",
-    pack: "Hoja impresa + recibo JSON SHA-256 + archivos sellados.",
-    qBase: [
-      "¿Representas solo a trabajadores o familias sin conflicto con la institución?",
-      "Según la fecha del hecho, ¿cuál es el plazo legal más corto en esta ciudad?",
-      "¿Qué normas locales conviene agregar o quitar antes de entregar el escrito?",
-      "¿Alguna cláusula requiere espera obligatoria o aviso previo aquí?",
-      "¿Cuáles son tus honorarios por escrito antes de actuar?"
-    ],
-    routes: {
-      UNIVERSAL: {
-        laboral_priv: { s: "Abogado laboralista defensor de trabajadores / despido y acoso", a: "Abogado generalista o de empresas", v: "Colegio de Abogados oficial de tu ciudad", f: "Inspectoría del Trabajo, Procuraduría laboral gratuita o sindicato" },
-        laboral_pub: { s: "Abogado en función pública / derecho administrativo laboral", a: "Abogado civil generalista", v: "Colegio de Abogados oficial de tu ciudad", f: "Defensoría del Pueblo, Contraloría o Órgano de Ética pública" },
-        escolar: { s: "Abogado en derecho educativo y responsabilidad civil escolar", a: "Abogado penal o generalista sin experiencia escolar", v: "Colegio de Abogados oficial de tu ciudad", f: "Autoridad educativa regional, Defensoría de la Niñez o asistencia legal gratuita" }
-      },
-      MX: {
-        laboral_priv: { s: "Abogado laboralista (defensa del trabajador / CFCRL y Tribunales Laborales)", a: "Gestores informales o abogados de empresa", v: "Registro Nacional de Profesionistas (SEP)", f: "PROFEDET gratuita y Centro de Conciliación Laboral (CFCRL)" },
-        laboral_pub: { s: "Abogado burocrático / administrativo (TFCA / OIC / Amparo)", a: "Abogado mercantil o laboral privado puro", v: "Registro Nacional de Profesionistas (SEP)", f: "Procuraduría de los Trabajadores al Servicio del Estado / SFP OIC" },
-        escolar: { s: "Abogado en responsabilidad civil escolar (Art. 1924 CC) y amparo educativo", a: "Abogado sin litigio civil o educativo", v: "Registro Nacional de Profesionistas (SEP)", f: "Autoridad Educativa (SEP), SIPINNA o Comisión de Derechos Humanos" }
-      }
-    }
-  },
-  en: {
-    lblSearch: "Search:",
-    lblAvoid: "Avoid:",
-    lblVerify: "Verify bar license:",
-    lblFree: "Free official routes:",
-    lblQuestions: "5 filter questions (3 min):",
-    lblPack: "Bring to consult:",
-    pack: "Printed notice + JSON SHA-256 receipt + hashed evidence.",
-    qBase: [
-      "Do you represent employees/families only, with no defense conflict?",
-      "From my event date, what is the shortest local filing deadline?",
-      "Which local statutes should be added or removed before delivery?",
-      "Does any settlement clause need mandatory waiting days here (e.g. OWBPA)?",
-      "Will you put fee terms or contingency rates in writing upfront?"
-    ],
-    routes: {
-      UNIVERSAL: {
-        laboral_priv: { s: "Plaintiff-side employment attorney (retaliation & workplace rights)", a: "General practitioner or corporate defense firm", v: "Official local Law Society or State Bar directory", f: "Official labor inspectorate, Legal Aid clinic, or union rep" },
-        laboral_pub: { s: "Public-sector employment & civil service whistleblower counsel", a: "General civil or private-only counsel", v: "Official State Bar or Law Society registry", f: "Public Ombudsman, Inspector General, or Legal Aid" },
-        escolar: { s: "Education & student civil-rights / school injury attorney", a: "Generalist with no K-12 school litigation focus", v: "Official State Bar or Law Society registry", f: "Regional education office, child helpline, or Legal Aid" }
-      },
-      US: {
-        laboral_priv: { s: "Plaintiff-side employment lawyer (retaliation, Title VII, SOX, NLRA)", a: "Employer defense firm or general practice", v: "Your State Bar official attorney lookup", f: "EEOC (180/300d), state FEPA, NLRB, OSHA, or local Legal Aid" },
-        laboral_pub: { s: "Federal EEO / MSPB / OSC whistleblower plaintiff counsel", a: "Private-sector-only HR lawyer", v: "Your State Bar official attorney lookup", f: "Agency EEO Counselor (strict 45-day deadline) & U.S. OSC" },
-        escolar: { s: "Education law & Title IX / Section 504 / school tort attorney", a: "Family divorce or general civil lawyer", v: "Your State Bar official attorney lookup", f: "District Civil Rights office, U.S. OCR, Childhelp (1-800-422-4453)" }
-      }
-    }
-  },
-  fr: {
-    lblSearch: "Rechercher :",
-    lblAvoid: "Éviter :",
-    lblVerify: "Vérifier l'inscription :",
-    lblFree: "Voies gratuites officielles :",
-    lblQuestions: "5 questions filtres (3 min) :",
-    lblPack: "À apporter :",
-    pack: "Acte imprimé + reçu JSON SHA-256 + fichiers scellés.",
-    qBase: [
-      "Défendez-vous exclusivement des salariés ou familles sans conflit d'intérêts ?",
-      "À partir de la date des faits, quel est le délai de recours le plus court ?",
-      "Quels articles locaux ajouter ou retirer avant l'envoi ?",
-      "Une sortie amiable exige-t-elle un délai légal (rupture conventionnelle / rétractation) ?",
-      "Fournissez-vous une convention d'honoraires écrite dès le départ ?"
-    ],
-    routes: {
-      UNIVERSAL: {
-        laboral_priv: { s: "Avocat en droit du travail — défense des salariés", a: "Avocat généraliste ou conseil employeur", v: "Annuaire officiel du Barreau ou Conseil de l'Ordre", f: "Inspection du travail, syndicat ou permanence juridique gratuite" },
-        laboral_pub: { s: "Avocat en droit de la fonction publique et droit administratif", a: "Avocat uniquement privé ou civiliste", v: "Annuaire officiel du Barreau", f: "Médiateur public, Défenseur des droits ou aide juridictionnelle" },
-        escolar: { s: "Avocat en droit de l'éducation et réparation du préjudice scolaire", a: "Généraliste sans pratique scolaire", v: "Annuaire officiel du Barreau", f: "Inspection académique, 3018 / 119 ou Point-Justice gratuit" }
-      },
-      FR: {
-        laboral_priv: { s: "Avocat en droit social (défense des salariés / CPH / harcèlement)", a: "Avocat généraliste ou côté employeur", v: "Annuaire officiel CNB (Conseil National des Barreaux)", f: "Inspection du travail (DREETS), défenseur syndical ou aide juridictionnelle" },
-        laboral_pub: { s: "Avocat en droit public / fonction publique (TA — délai 2 mois)", a: "Praticien exclusif du Code du travail privé", v: "Annuaire officiel CNB (spécialité droit public)", f: "Référent alerte CGFP, Défenseur des droits ou aide juridictionnelle" },
-        escolar: { s: "Avocat droit administratif (Art. L911-4 C. éduc.) / préjudice scolaire", a: "Avocat non rompu à la responsabilité de l'État", v: "Annuaire officiel CNB", f: "Référent pHARe / DSDEN, Rectorat, 3018, 119 ou Point-Justice" }
-      }
-    }
-  },
-  he: {
-    lblSearch: "חיפוש:",
-    lblAvoid: "להימנע:",
-    lblVerify: "בדיקת רישיון:",
-    lblFree: "סיוע חינמי רשמי:",
-    lblQuestions: "5 שאלות סינון בשיחה:",
-    lblPack: "להביא לפגישה:",
-    pack: "דף מודפס, קובץ JSON חתום וראיות.",
-    qBase: [
-      "האם המשרד מייצג עובדים או הורים בלבד ללא ניגוד עניינים?",
-      "מהו מועד ההתיישנות הקצר ביותר ממועד האירוע שלי?",
-      "אילו סעיפי חוק כדאי להוסיף או להוריד לפני מסירה?",
-      "האם נדרשת התראה מוקדמת או שימוע חוקי לפני עזיבה?",
-      "האם יינתן הסכם שכר טרחה כתוב מראש?"
-    ],
-    routes: {
-      UNIVERSAL: {
-        laboral_priv: { s: "עורך דין דיני עבודה לייצוג עובדים", a: "עורך דין כללי או מייצג מעסיקים", v: "מאגר עורכי הדין הרשמי של לשכת עוה\"ד", f: "הסיוע המשפטי הציבורי, נציבות עבודה או ארגון עובדים" },
-        laboral_pub: { s: "עורך דין משפט מנהלי ושירות ציבורי", a: "עורך דין אזרחי כללי", v: "מאגר לשכת עורכי הדין הרשמי", f: "נציב תלונות הציבור או הסיוע המשפטי" },
-        escolar: { s: "עורך דין דיני חינוך ונזיקין במוסדות לימוד", a: "עורך דין כללי ללא ניסיון במוסדות חינוך", v: "מאגר לשכת עורכי הדין הרשמי", f: "פיקוח משרד החינוך, מוקד סיוע לנוער או סיוע משפטי" }
-      },
-      IL: {
-        laboral_priv: { s: "עו\"ד דיני עבודה — ייצוג עובדים, התעמרות והטרדה", a: "עו\"ד כללי או מייצג מעסיקים בלבד", v: "ספר עורכי הדין של לשכת עוה\"ד בישראל", f: "הסיוע המשפטי, קו לעובד, שי\"ל או מרכז 1202/1203" },
-        laboral_pub: { s: "עו\"ד משפט מנהלי וחשיפת שחיתויות (חוק הגנה על עובדים)", a: "עו\"ד חוזים כללי ללא ניסיון בנציבות", v: "ספר עורכי הדין של לשכת עוה\"ד בישראל", f: "נציבות תלונות הציבור במשרד מבקר המדינה או הסיוע המשפטי" },
-        escolar: { s: "עו\"ד נזיקין ודיני חינוך (חוזר מנכ\"ל ומוגנות)", a: "עו\"ד ללא ניסיון בתביעות נזיקין ומוסדות", v: "ספר עורכי הדין של לשכת עוה\"ד בישראל", f: "פיקוח מחוז משרד החינוך, רווחה (118) ומוקד 105 ברשת" }
-      }
-    }
-  }
-};
-
-const DEV_UNIV_GATES = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? null : {
-  es: [
-    { id: "univ_corp", label: "Empresa / Corporativo", primary_statute: "Invariantes Probatorios Universales", oversight_basis: "Dirección / Cumplimiento / Auditoría", insurance_policy_type: "", clause_text: "Preservación de evidencias, investigación imparcial y cese de represalias.", legal_citations: ["Fijación cronológica de hechos y acuse físico.", "Deber de preservación documental y no represalia.", "Verifique los plazos legales locales con un especialista."] },
-    { id: "univ_smb", label: "PyME / Negocio Local", primary_statute: "Registro Probatorio Objetivo", oversight_basis: "Dirección / Representación Legal", insurance_policy_type: "", clause_text: "Constancia fehaciente de hechos y solicitud de solución pacífica.", legal_citations: ["Cronología verificable y resguardo de pruebas.", "Tono factual sin calificaciones penales ni difamatorias.", "Verifique los plazos legales locales con un especialista."] },
-    { id: "univ_pub", label: "Sector Público", primary_statute: "Integridad y Control Administrativo", oversight_basis: "Órgano Interno / Defensoría / Control Público", insurance_policy_type: "", clause_text: "Escrito con fecha cierta ante instancia administrativa competente.", legal_citations: ["Registro escrito con sello oficial de recepción.", "Protección contra represalias y conservación de expediente.", "Verifique los plazos administrativos locales (suelen ser breves)."] }
-  ],
-  en: [
-    { id: "univ_corp", label: "Enterprise / Corp", primary_statute: "Universal Evidentiary Record", oversight_basis: "Management / HR / Internal Compliance", insurance_policy_type: "", clause_text: "Evidence preservation hold, impartial inquiry and anti-retaliation notice.", legal_citations: ["Contemporaneous dated record and signed receipt.", "Duty to preserve relevant logs and prevent retaliation.", "Confirm local statutory deadlines with a specialist attorney."] },
-    { id: "univ_smb", label: "Private / SMB", primary_statute: "Contemporaneous Written Notice", oversight_basis: "Management / Legal Representative", insurance_policy_type: "", clause_text: "Factual preservation record requesting prompt written resolution.", legal_citations: ["Verifiable chronology and chain-of-custody hash.", "Objective non-defamatory tone admissible across jurisdictions.", "Confirm local statutory deadlines with a specialist attorney."] },
-    { id: "univ_pub", label: "Public Sector", primary_statute: "Public Administration Notice", oversight_basis: "Internal Oversight / Inspector / Ombudsman", insurance_policy_type: "", clause_text: "Dated written submission for administrative oversight and protection.", legal_citations: ["Official stamped filing establishing actual notice.", "Preservation of administrative record without retaliation.", "Confirm short administrative appeal limits in your jurisdiction."] }
-  ],
-  fr: [
-    { id: "univ_corp", label: "Entreprise / Groupe", primary_statute: "Constat Factuel Universel", oversight_basis: "Direction / RH / Conformité interne", insurance_policy_type: "", clause_text: "Conservation des preuves, examen impartial et prévention des représailles.", legal_citations: ["Chronologie datée et récépissé de dépôt.", "Devoir de conservation des preuves numériques.", "Vérifiez les délais légaux de votre pays avec un avocat."] },
-    { id: "univ_smb", label: "PME / Local", primary_statute: "Écrit Probatoire Objectif", oversight_basis: "Direction / Représentant légal", insurance_policy_type: "", clause_text: "Mise en évidence factuelle et demande de mesure de protection écrite.", legal_citations: ["Faits vérifiables sans qualification diffamatoire.", "Préservation sous empreinte SHA-256 et horodatage.", "Vérifiez les délais légaux de votre pays avec un avocat."] },
-    { id: "univ_pub", label: "Secteur Public", primary_statute: "Signalement Administratif", oversight_basis: "Contrôle interne / Médiateur / Référent", insurance_policy_type: "", clause_text: "Dépôt écrit daté aux fins de protection et d'enquête administrative.", legal_citations: ["Date certaine et accusé de réception administratif.", "Garantie contre toute mesure défavorable après signalement.", "Vérifiez les délais administratifs (souvent courts)."] }
-  ],
-  he: [
-    { id: "univ_corp", label: "חברה / תאגיד", primary_statute: "תיעוד ראייתי אוניברסלי", oversight_basis: "הנהלה / משאבי אנוש / ציות", insurance_policy_type: "", clause_text: "שמירת ראיות, בירור ענייני והגנה מפני התנכלות.", legal_citations: ["תיעוד כרונולוגי בזמן אמת ואישור מסירה.", "חובת שימור תכתובות ויומני מערכת.", "יש לאמת מועדי התיישנות מקומיים עם עו\"ד מומחה."] },
-    { id: "univ_smb", label: "עסק פרטי", primary_statute: "מסמך עובדתי אובייקטיבי", oversight_basis: "הנהלה / נציג משפטי", insurance_policy_type: "", clause_text: "תיעוד מדויק ובקשה בכתב לצעדי מניעה.", legal_citations: ["עובדות מאומתות ללא לשון הרע או תוויות.", "חתימת SHA-256 מקומית לתיעוד שלמות הקבצים.", "יש לאמת מועדים מקומיים עם עו\"ד מומחה."] },
-    { id: "univ_pub", label: "מגזר ציבורי", primary_statute: "פנייה מנהלית רשמית", oversight_basis: "ביקורת פנים / נציב תלונות", insurance_policy_type: "", clause_text: "מסירה בכתב עם תאריך ודאי להגנה ובירור.", legal_citations: ["אישור מסירה רשמי והימנעות מנקמנות.", "שמירת הרשומות והמסמכים לבדיקה מוסדית.", "יש לבדוק מועדי הגשה קצרים בדין המקומי."] }
-  ]
-};
-
-const DEV_UNIV_TITLES = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? null : {
-  es: { l: "Trabajo (Invariantes Universales)", s: "Escuela (Deber de Custodia)", bt: "SOLICITUD DE PRESERVACIÓN Y PROTECCIÓN:", sl: "Dirección / Cumplimiento", sc: "Supervisión Escolar" },
-  en: { l: "Workplace (Universal Record)", s: "School (Duty of Care)", bt: "EVIDENCE PRESERVATION & PROTECTIVE NOTICE:", sl: "Management / HR / Compliance", sc: "School Leadership" },
-  fr: { l: "Travail (Constat Universel)", s: "Établissement Scolaire (Protection)", bt: "CONSERVATION DES PREUVES ET PROTECTION :", sl: "Direction / RH / Conformité", sc: "Direction d'établissement" },
-  he: { l: "עבודה (תיעוד אוניברסלי)", s: "חינוך (חובת השגחה)", bt: "שימור ראיות והגנה פורמלית:", sl: "הנהלה / משאבי אנוש", sc: "הנהלת המוסד" }
-};
+import { DEV_GUIDE_TEXT, DEV_UNIV_GATES, DEV_UNIV_TITLES } from "./dev_fallbacks.js";
 
 function baseLangKey(langCode) {
   const s = String(langCode || "es").toLowerCase();
@@ -185,6 +41,66 @@ function decodeGuidePack(raw) {
   };
 }
 
+function getAvailableOverlays(data) {
+  const overlays = Array.isArray(data?.overlays) ? data.overlays : null;
+  if (overlays && overlays.length > 0) return overlays;
+  const meta = data?.lang || getActiveLangMeta() || {};
+  return [
+    {
+      id: "UNIVERSAL",
+      status: "universal_ready",
+      page_size: "A4",
+      currency: "NONE",
+      locale: meta.locale || "es_MX",
+      is_universal: true
+    },
+    {
+      id: meta.jurisdiction_id || "MX",
+      status: meta.status || "human",
+      page_size: meta.page_size || "letter",
+      currency: meta.currency || "MXN",
+      locale: meta.locale || "es_MX",
+      is_universal: false
+    }
+  ];
+}
+
+function getActiveOverlayDescriptor(data, jurisdictionId = null) {
+  const overlays = getAvailableOverlays(data);
+  const meta = data?.lang || getActiveLangMeta() || {};
+  const wanted = String(jurisdictionId || meta.defaultJurisdiction || "UNIVERSAL").toUpperCase();
+  if (wanted === "NATIVE") {
+    return overlays.find((o) => !o.is_universal) || overlays[0];
+  }
+  return overlays.find((o) => String(o.id || "").toUpperCase() === wanted) || overlays[0];
+}
+
+export function getActiveCapabilities(profile, ambito = "laboral", jurisdictionId = "UNIVERSAL") {
+  const isSchool = ambito === "escolar" || profile?.id === "k12_school_bullying";
+  const isUniversal = String(jurisdictionId || "").toUpperCase() === "UNIVERSAL";
+  const rawCaps = profile?.caps;
+  if (rawCaps && typeof rawCaps === "object") {
+    return {
+      tax: !isUniversal && !isSchool && Boolean(rawCaps.tax),
+      calc: !isSchool && rawCaps.calc !== false,
+      itActa: !isSchool && rawCaps.itActa !== false,
+      itChk: Boolean(rawCaps.itChk),
+      liptCodes: !isSchool && rawCaps.liptCodes !== false,
+      subGates: !isSchool && Boolean(rawCaps.subGates),
+      rehire: !isUniversal && !isSchool && Boolean(rawCaps.rehire)
+    };
+  }
+  return {
+    tax: !isUniversal && !isSchool && profile?.tax_regime === "MX_LISR_93",
+    calc: !isSchool,
+    itActa: !isSchool,
+    itChk: Array.isArray(profile?.kit_ventanilla?.it_backup_checklist) && profile.kit_ventanilla.it_backup_checklist.length > 0,
+    liptCodes: !isSchool,
+    subGates: !isSchool && Array.isArray(profile?.sub_gates) && profile.sub_gates.length > 0,
+    rehire: !isUniversal && !isSchool && Boolean(profile?.golden_bridge?.rehire_clause_text)
+  };
+}
+
 export function buildSpecialistGuide({ langCode = "es", jurisdictionId = "UNIVERSAL", ambito = "laboral", subGateId = "", guidePack = null } = {}) {
   const isPub = String(subGateId || "").includes("pub") || String(subGateId || "").includes("federal");
   const track = ambito === "escolar" ? "escolar" : (isPub ? "laboral_pub" : "laboral_priv");
@@ -202,7 +118,7 @@ export function buildSpecialistGuide({ langCode = "es", jurisdictionId = "UNIVER
     };
   }
   const b = baseLangKey(langCode);
-  const cfg = GUIDE_TEXT?.[b] || GUIDE_TEXT?.es;
+  const cfg = DEV_GUIDE_TEXT?.[b] || DEV_GUIDE_TEXT?.es;
   if (!cfg) {
     return { lblSearch: "", lblAvoid: "", lblVerify: "", lblFree: "", lblQuestions: "", lblPack: "", search: "", avoid: "", verify: "", freeRoute: "", questions: [], pack: "" };
   }
@@ -253,6 +169,16 @@ function hydrateProfile(raw) {
   return p;
 }
 
+function stripRegionalAcronymsForUniversal(text) {
+  if (typeof __BEYNORA_MX_TAX__ !== "undefined" && !__BEYNORA_MX_TAX__) return String(text || "").trim();
+  return String(text || "")
+    .replace(/\b(PROFEDET\s*\([^)]+\)|PROFEDET|CFCRL|SIPINNA|STPS|LFT|LISR|LGDNNA)\b/gi, "")
+    .replace(/\b(MP\/SEP|SEP|Fiscal[ií]a de Menores|L[ií]nea de la Vida\s*800-911-2000)\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([.,;:])/g, "$1")
+    .trim();
+}
+
 function buildUniversalProfiles(baseData, langCode) {
   const decoded = decodeGuidePack(baseData?.guide);
   const b = baseLangKey(langCode);
@@ -262,10 +188,12 @@ function buildUniversalProfiles(baseData, langCode) {
   const nativeSchool = hydrateProfile(baseData?.profiles?.k12_school_bullying || {});
   const univLabor = {
     ...nativeLabor,
+    id: "corporate_labor",
     title: tt.l,
     tax_regime: "NONE",
     recipient_authority: tt.sl,
     cc_authority: "",
+    caps: { ...(nativeLabor.caps || {}), tax: false, calc: true, itActa: true, liptCodes: true, subGates: subGates.length > 0, rehire: false },
     fiduciary_gate: { gate_type: "UNIVERSAL", primary_statute: subGates[0]?.primary_statute || tt.l, insurance_policy_type: "" },
     golden_bridge: {
       ...(nativeLabor.golden_bridge || {}),
@@ -278,22 +206,29 @@ function buildUniversalProfiles(baseData, langCode) {
     sub_gates: subGates,
     legal_drawer: { summary_label: tt.l, citations: subGates[0]?.legal_citations || [] }
   };
+  const schoolCitations = [t("bUniversalSchool")];
+  if (Array.isArray(nativeSchool.kit_ventanilla?.prebunks) && nativeSchool.kit_ventanilla.prebunks[0]) {
+    schoolCitations.push(nativeSchool.kit_ventanilla.prebunks[0]);
+  }
   const univSchool = {
     ...nativeSchool,
+    id: "k12_school_bullying",
     title: tt.s,
     tax_regime: "NONE",
     recipient_authority: tt.sc,
     cc_authority: "",
+    caps: { tax: false, calc: false, itActa: false, itChk: Boolean(nativeSchool.caps?.itChk || nativeSchool.kit_ventanilla?.it_backup_checklist?.length), liptCodes: false, subGates: false, rehire: false },
     fiduciary_gate: { gate_type: "UNIVERSAL_SCHOOL", primary_statute: tt.s, insurance_policy_type: "" },
     golden_bridge: {
       ...(nativeSchool.golden_bridge || {}),
-      bridge_title: t("b7"),
+      bridge_title: tt.bt || t("b7"),
       bridge_sheet_text: t("bUniversalSchool"),
       tax_guidance_text: t("bUniversalSchool")
     },
+    sub_gates: [],
     legal_drawer: {
       summary_label: tt.s,
-      citations: subGates[0]?.legal_citations || []
+      citations: schoolCitations
     }
   };
   return { corporate_labor: univLabor, k12_school_bullying: univSchool };
@@ -302,8 +237,9 @@ function buildUniversalProfiles(baseData, langCode) {
 export function resolveJurisdictionView({ data, jurisdictionId = null, ambito = "laboral", subGateId = "", paperSize = null } = {}) {
   const meta = data?.lang || getActiveLangMeta() || {};
   const nativeJurisdiction = meta.jurisdiction_id || "MX";
-  const effectiveJ = String(jurisdictionId || meta.defaultJurisdiction || "UNIVERSAL").toUpperCase();
-  const isUniversal = effectiveJ === "UNIVERSAL";
+  const overlay = getActiveOverlayDescriptor(data, jurisdictionId);
+  const effectiveJ = String(overlay?.id || jurisdictionId || meta.defaultJurisdiction || "UNIVERSAL").toUpperCase();
+  const isUniversal = Boolean(overlay?.is_universal ?? (effectiveJ === "UNIVERSAL"));
   const langCode = meta.code || "es";
   const profiles = isUniversal ? buildUniversalProfiles(data, langCode) : (data?.profiles || {});
   const profile = hydrateProfile(ambito === "laboral" ? (profiles.corporate_labor || {}) : (profiles.k12_school_bullying || {}));
@@ -311,29 +247,35 @@ export function resolveJurisdictionView({ data, jurisdictionId = null, ambito = 
   const activeSubGate = ambito === "laboral"
     ? (subGates.find((g) => g.id === subGateId) || subGates[0] || null)
     : null;
-  const isMxTax = !isUniversal && ambito === "laboral" && profile.tax_regime === "MX_LISR_93";
-  const resolvedStatus = isUniversal ? "universal_ready" : (meta.status || "draft_legal_review");
-  const resolvedPaper = paperSize || (isUniversal ? "A4" : (meta.page_size || "letter"));
+  const capabilities = getActiveCapabilities(profile, ambito, effectiveJ);
+  const isMxTax = capabilities.tax;
+  const resolvedStatus = overlay?.status || (isUniversal ? "universal_ready" : (meta.status || "draft_legal_review"));
+  const resolvedPaper = paperSize || overlay?.page_size || (isUniversal ? "A4" : (meta.page_size || "letter"));
   const warnDays = Number(activeSubGate?.prescription_warn_days)
     || Number(profile.prescription_warn_days)
     || (isUniversal ? 60 : Number(meta.prescriptionWarnDays))
     || 45;
   const universalEmergencyRules = isUniversal
-    ? (data?.emergencyTriageTerms || []).map((r) =>
-        Array.isArray(r) ? [r[0], r[1], t("em"), r[3]] : { ...r, guidance: t("em") }
-      )
+    ? (data?.emergencyTriageTerms || []).map((r) => {
+        if (Array.isArray(r)) {
+          return [r[0], r[1], stripRegionalAcronymsForUniversal(r[2]) || t("em"), r[3]];
+        }
+        return { ...r, guidance: stripRegionalAcronymsForUniversal(r.guidance) || t("em") };
+      })
     : (data?.emergencyTriageTerms || null);
 
   return {
     jurisdictionId: effectiveJ,
     nativeJurisdiction,
+    overlay,
     isUniversal,
     isMxTax,
+    capabilities,
     status: resolvedStatus,
     bannerMode: isUniversal ? "universal" : (resolvedStatus === "human" ? "none" : "draft"),
     paperSize: resolvedPaper,
-    currency: isUniversal ? "NONE" : (meta.currency || "MXN"),
-    locale: meta.locale || "es_MX",
+    currency: overlay?.currency || (isUniversal ? "NONE" : (meta.currency || "MXN")),
+    locale: overlay?.locale || meta.locale || "es_MX",
     profile,
     activeSubGate,
     prescriptionWarnDays: warnDays,

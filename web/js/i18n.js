@@ -168,7 +168,7 @@ const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYN
   tenureFmt: "{y} a {m} m",
   badgeDesk45s: "45 seg",
   specialistGuideTitle: "Cómo elegir abogado especialista en tu ciudad",
-  suiteBadge: "v3.1.0",
+  suiteBadge: "v3.2.0",
   btnCopyLawyerSummary: "Copiar resumen para abogado",
   lawyerSummaryCopied: "Resumen copiado. Pégalo en WhatsApp o correo.",
   timestampLadderNote: "SHA-256 prueba integridad. Fija fecha: 1) 2 copias selladas, 2) reenvíatelo hoy por correo, 3) notario u OTS.",
@@ -176,7 +176,66 @@ const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYN
   linkLawyerSatelliteLbl: "Guía para tu abogado",
   lblSchoolGrade: "Grado / grupo / iniciales",
   sheetMarkersSchool: "CONDUCTAS DOCUMENTADAS",
-  btnJumpSpecialist: "Ver guía de abogado (Paso 4)"
+  btnJumpSpecialist: "Ver guía de abogado",
+  chkOtherMarker: "Otra conducta",
+  lblMarkers: "Conductas vividas (mín. 1)",
+  chkFreqWeek: "≥ 1 vez/semana",
+  lblFacts: "Relato (Fechas y Personas)",
+  lblProposal: "Propuesta",
+  lblTaxEx: "Exento",
+  lblTaxNet: "Neto Mano",
+  historyColScope: "Ámbito",
+  historyColTenure: "Antigüedad",
+  historyColTax: "Exención",
+  histStatusAcuse: "Acuse sellado",
+  histStatusCorreo: "En proceso",
+  histStatusCorreoCert: "Correo certificado",
+  histStatusPendiente: "Pendiente",
+  histOutAceptado: "Acuerdo",
+  histOutNegociando: "Contraoferta",
+  histOutIgnorado: "Sin respuesta",
+  histOutPendiente: "Pendiente",
+  historyYes: "Sí",
+  historyNo: "No",
+  btnClearHistoryConfirm: "Confirmar borrado",
+  btnClearHistoryCancel: "Cancelar",
+  verifySummaryTitle: "Tarjeta forense del recibo",
+  verifyJsonLoaded: "Recibo verificado ({schema}) · {n} archivo(s) sellado(s).",
+  verifyFileMatched: "Archivo coincide con \"{name}\" del recibo.",
+  verifyFileNotInReceipt: "El archivo no corresponde a ningún hash del recibo cargado.",
+  verifyFileNoReceipt: "Carga primero el recibo JSON o ingresa el sello esperado arriba.",
+  verifyDropReceiptHint: "Carga tu archivo .json del recibo para validar contenido y anexos.",
+  verifyDropFileHint: "Luego selecciona tu foto, correo o PDF original para comprobar su SHA-256.",
+  verifyAttachedCountFmt: "{n} archivo(s) anexo(s) en recibo",
+  verifySchemaBadge: "Esquema {schema}",
+  verifyCopyFullHash: "Copiar SHA-256 completo",
+  btnRestorePhrase: "Restaurar frase",
+  dateFutureErr: "Fecha futura: corrige el día exacto del evento.",
+  datePrescriptionWarnFmt: "Han transcurrido {d} días: verifica plazos legales de presentación.",
+  btnCaseMenu: "Caso",
+  lblCaseMenuTitle: "Opciones del caso y copia portable",
+  linkGuidePortable: "Guía USB y espejos offline",
+  linkSha256Sums: "Sumas SHA256SUMS.txt",
+  btnCopyDisabledHint: "Completa los datos obligatorios para habilitar",
+  lblDomicilio: "Domicilio completo",
+  lblLangSelect: "Idioma",
+  lblJurisdictionSelect: "País / Marco legal",
+  qrAriaLabel: "Código QR con sello SHA-256 y resumen del caso",
+  qrTooLongWarn: "QR resumido al sello SHA-256 por límite de capacidad.",
+  btnViewCatalogFmt: "Ver lista ({n})",
+  dimA: "A. Comunicación y trato",
+  dimB: "B. Aislamiento social",
+  dimC: "C. Reputación y dignidad",
+  dimD: "D. Condiciones y rol",
+  dimE: "E. Integridad y seguridad",
+  lblUmaYearFmt: "Referencia UMA {year}",
+  btnTaxDetailToggle: "Ver detalle cálculo ISR Art. 96",
+  btnSpecialistGuide: "Cómo elegir abogado",
+  fileProtocolLangWarn: "Abierto como archivo único offline: cambia de idioma descargando la edición correspondiente desde la guía.",
+  deskRightEmptyTitle: "Kit de entrega y registro local",
+  deskRightEmptyBody: "Consulta tu historial, registra respuestas en 72h y descarga copias de resguardo sin conexión.",
+  verifyRightEmptyTitle: "Estado de verificación criptográfica",
+  verifyRightEmptyBody: "Carga un recibo JSON (v2 o v3) y compara los archivos originales contra su huella SHA-256."
 };
 
 export function detectLangSlugFromLocation(pathname = null) {
@@ -199,13 +258,11 @@ export function getActiveLangMeta() {
 }
 
 const DEV_LANG_META = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? {} : {
-  "es-mx": { code: "es", direction: "ltr", locale: "es_MX", currency: "MXN", prescriptionWarnDays: 45, status: "human" },
-  "en-us": { code: "en-us", direction: "ltr", locale: "en_US", currency: "USD", prescriptionWarnDays: 180, status: "draft_legal_review" },
-  "fr-fr": { code: "fr-fr", direction: "ltr", locale: "fr_FR", currency: "EUR", prescriptionWarnDays: 365, status: "draft_legal_review" },
-  "he-il": { code: "he-il", direction: "rtl", locale: "he_IL", currency: "ILS", prescriptionWarnDays: 365, status: "draft_legal_review" }
+  "es-mx": { code: "es", slug: "es-mx", jurisdiction_id: "MX", defaultJurisdiction: "MX", direction: "ltr", locale: "es_MX", currency: "MXN", page_size: "letter", prescriptionWarnDays: 45, status: "human" },
+  "en-us": { code: "en-us", slug: "en-us", jurisdiction_id: "US", defaultJurisdiction: "UNIVERSAL", direction: "ltr", locale: "en_US", currency: "USD", page_size: "letter", prescriptionWarnDays: 180, status: "draft_legal_review" },
+  "fr-fr": { code: "fr-fr", slug: "fr-fr", jurisdiction_id: "FR", defaultJurisdiction: "UNIVERSAL", direction: "ltr", locale: "fr_FR", currency: "EUR", page_size: "A4", prescriptionWarnDays: 365, status: "draft_legal_review" },
+  "he-il": { code: "he-il", slug: "he-il", jurisdiction_id: "IL", defaultJurisdiction: "UNIVERSAL", direction: "rtl", locale: "he_IL", currency: "ILS", page_size: "A4", prescriptionWarnDays: 900, status: "draft_legal_review" }
 };
-
-export const getPackConfig = getActiveLangMeta;
 
 export function t(key, _langCode = null) {
   const ssotStrings = typeof globalThis !== "undefined" ? globalThis.__BEYNORA_DATA__?.strings : null;

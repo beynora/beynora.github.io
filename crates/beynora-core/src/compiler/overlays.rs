@@ -15,7 +15,7 @@ pub struct OverlayDescriptor {
     pub is_universal: bool,
 }
 
-const PUBLIC_SUBGATE_IDS: &[&str] = &["federal_merit", "public_referent", "public_ombud", "univ_pub"];
+const PUBLIC_SUBGATE_IDS: &[&str] = &["federal_merit", "public_referent", "public_ombud", "univ_pub", "public_oic"];
 const FORBIDDEN_PUBLIC_PRIVATE_TERMS: &[&str] = &[
     "SOX",
     "D&O Liability",
@@ -96,6 +96,13 @@ mod tests {
             ]
         });
         assert!(validate_public_subgates_fail_closed(&good, "fr-fr").is_ok());
+
+        let bad_oic = serde_json::json!({
+            "sub_gates": [
+                { "id": "public_oic", "insurance_policy_type": "Póliza D&O Liability" }
+            ]
+        });
+        assert!(validate_public_subgates_fail_closed(&bad_oic, "es-mx").is_err());
     }
 
     #[test]

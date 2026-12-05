@@ -1,5 +1,5 @@
 // tests/archetypes_simulation.test.js
-// Suite E2E Determinista (EMET Tier 2 Sintético) de 5 Arquetipos v3.1.0 vía Edge Headless CDP
+// Suite E2E Determinista (EMET Tier 2 Sintético) de 5 Arquetipos + Matriz 4x2x2 v3.2.0 vía Edge Headless CDP
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, "..");
 
-test("v3.1.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff WhatsApp, Modo 3 + Satélites/SHA256SUMS y Escuela K-12", async () => {
+test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff WhatsApp, Modo 2+3 + Escuela K-12", async () => {
   assert.ok(fs.existsSync(EDGE_PATH), "Se requiere Microsoft Edge para simulación headless");
   const html = fs.readFileSync(path.join(ROOT, "dist", "index.html"), "utf-8");
   const headers = parseDistHeaders();
@@ -35,8 +35,8 @@ test("v3.1.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     const mobileStd = await cdp.evalJs(`(() => {
       const inp = document.getElementById('inputPromovente');
       const hdr = document.querySelector('header.apple-toolbar');
-      const drawer = document.getElementById('localeSettingsDrawer');
-      const selector = 'header.apple-toolbar button, .mobile-view-bar button, .case-utility-bar button, .case-utility-bar summary, #wizardStepper button, #stepPanel1 button, #stepPanel1 input';
+      const popover = document.getElementById('caseMenuPopover');
+      const selector = 'header.apple-toolbar button, .mobile-view-bar button, #wizardStepper button, #stepPanel1 button, #stepPanel1 input';
       const small = [];
       for (const el of document.querySelectorAll(selector)) {
         const r = el.getBoundingClientRect();
@@ -47,14 +47,14 @@ test("v3.1.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
         firstInputTop: Math.round(inp.getBoundingClientRect().top),
         headerHeight: Math.round(hdr.getBoundingClientRect().height),
         scrollWidth: document.documentElement.scrollWidth,
-        drawerOpen: Boolean(drawer?.open),
+        menuClosed: Boolean(popover?.classList.contains('hidden')),
         smallTargets: small
       };
     })()`);
     assert.ok(mobileStd.firstInputTop <= 320, `A1 estándar #inputPromovente y=${mobileStd.firstInputTop} > 320px`);
     assert.ok(mobileStd.headerHeight <= 56, `A1 toolbar height=${mobileStd.headerHeight} > 56px`);
     assert.ok(mobileStd.scrollWidth <= 360, `A1 overflow horizontal=${mobileStd.scrollWidth}`);
-    assert.equal(mobileStd.drawerOpen, false, "#localeSettingsDrawer debe iniciar cerrado");
+    assert.equal(mobileStd.menuClosed, true, "#caseMenuPopover debe iniciar cerrado");
     assert.deepEqual(mobileStd.smallTargets, [], `A1 Fitts < 48px: ${JSON.stringify(mobileStd.smallTargets)}`);
 
     // A1 WebView WhatsApp UA -> #webviewBanner visible y firstInputTop <= 370px
@@ -62,7 +62,11 @@ test("v3.1.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
       userAgent: "Mozilla/5.0 (Linux; Android 13; Moto G) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36 WhatsApp/2.24.1"
     });
     await cdp.send("Page.reload");
-    await new Promise((r) => setTimeout(r, 250));
+    for (let i = 0; i < 40; i++) {
+      const ready = await cdp.evalJs(`Boolean(document.getElementById('inputPromovente') && !document.getElementById('webviewBanner')?.classList.contains('hidden'))`);
+      if (ready) break;
+      await new Promise((r) => setTimeout(r, 80));
+    }
     const mobileWv = await cdp.evalJs(`(() => ({
       webviewHidden: document.getElementById('webviewBanner')?.classList.contains('hidden'),
       firstInputTop: Math.round(document.getElementById('inputPromovente').getBoundingClientRect().top)
@@ -96,10 +100,18 @@ test("v3.1.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     });
     assert.ok(summaryTxt.includes("ACME") && summaryTxt.includes("SHA-256:") && !/\b(LFT|LISR)\b/.test(summaryTxt));
 
-    // A3: Modo 2 jump -> Paso 4 + Modo 3 Verificador + satélites + SHA256SUMS.txt
-    await cdp.evalJs(`document.getElementById('tabModeDesk').click(); document.getElementById('btnJumpSpecialistGuide').click();`);
-    await new Promise((r) => setTimeout(r, 80));
-    assert.equal(await cdp.evalJs(`!document.getElementById('stepPanel4').classList.contains('hidden') && document.getElementById('specialistGuideStep4').open`), true);
+    // A3: Modo 2 contextual guide + Historial above-the-fold + Modo 3 Verificador
+    await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
+    await new Promise((r) => setTimeout(r, 100));
+    const deskCheck = await cdp.evalJs(`(() => {
+      const guideLen = (document.getElementById('deskSpecialistGuideBody')?.textContent || '').trim().length;
+      const hist = document.getElementById('historyTableWrap');
+      const histTop = hist ? Math.round(hist.getBoundingClientRect().top) : 9999;
+      return { guideLen, histTop, inDesk: !document.getElementById('modeDesk').classList.contains('hidden') };
+    })()`);
+    assert.equal(deskCheck.inDesk, true);
+    assert.ok(deskCheck.guideLen > 40, "Modo 2 debe renderizar guía especialista contextual");
+    assert.ok(deskCheck.histTop < 700, `Historial en Modo 2 debe ser visible above-the-fold (y=${deskCheck.histTop})`);
 
     await cdp.evalJs(`document.getElementById('tabModeVerify').click()`);
     const verifyInfo = await cdp.evalJs(`(() => ({
@@ -126,6 +138,12 @@ test("v3.1.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     assert.ok(school.dest.includes("Grado") && school.dest.includes("3B / A.M."), `Hoja escolar debe rotular grado: ${school.dest}`);
     assert.equal(school.markers.includes("LIPT-5D:"), false, `Hoja escolar no debe imprimir LIPT-5D: ${school.markers}`);
     assert.ok(school.markers.includes("CONDUCTAS DOCUMENTADAS:"), `Prefijo escolar esperado: ${school.markers}`);
+    await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
+    await new Promise((r) => setTimeout(r, 80));
+    const schoolDesk = await cdp.evalJs(`({ itCount: document.querySelectorAll('#itChecklist li').length, foliosHidden: document.getElementById('deskFoliosWrap')?.classList.contains('hidden'), actaHidden: document.getElementById('btnCopyActaIt')?.classList.contains('hidden') })`);
+    assert.ok(schoolDesk.itCount >= 3, `Modo 2 escolar debe conservar checklist de resguardo: ${schoolDesk.itCount}`);
+    assert.equal(schoolDesk.foliosHidden, true, "Escolar debe ocultar folios laborales");
+    assert.equal(schoolDesk.actaHidden, true, "Escolar debe ocultar btnCopyActaIt");
   } finally {
     await cleanup();
     server.closeAllConnections?.();
@@ -133,7 +151,7 @@ test("v3.1.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
   }
 });
 
-test("v3.1.0 Arquetipo A5 + Satélites + SHA256SUMS: Cero jerga interna, cero duplicación Universal EN y checksums íntegros", async () => {
+test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 2 ámbitos x 2 jurisdicciones)", async () => {
   const forbiddenRe = /piso cero|zero floor|zéro réseau|puente de oro|FECHA CIERTA:/i;
   for (const rel of ["abogados/index.html", "en-us/lawyers.html", "fr-fr/avocats.html", "he-il/lawyers.html", "guia/index.html"]) {
     const p = path.join(ROOT, "dist", rel);
@@ -176,5 +194,41 @@ test("v3.1.0 Arquetipo A5 + Satélites + SHA256SUMS: Cero jerga interna, cero du
     assert.equal(antiRetHits, 1, `Duplicación de cláusula Universal EN detectada (anti-retaliation=${antiRetHits}x): ${bridgeTxt}`);
   } finally {
     await cleanup();
+  }
+
+  // Matriz 4 idiomas x 2 ámbitos x 2 jurisdicciones sobre Quines compilados
+  const rawKeys = ["chkOtherMarker", "lblMarkers", "lblProposal", "historyColScope", "historyColTax"];
+  const mxTermsRe = /\b(LFT|LISR|CFCRL|STPS|PROFEDET|LGDNNA)\b/;
+  for (const [satRel, expectedHref] of [["en-us/lawyers.html", "./index.html"], ["fr-fr/avocats.html", "./index.html"], ["he-il/lawyers.html", "./index.html"]]) {
+    const sHtml = fs.readFileSync(path.join(ROOT, "dist", satRel), "utf-8");
+    assert.ok(sHtml.includes(`href="${expectedHref}"`), `Satélite ${satRel} debe enlazar a ${expectedHref}`);
+  }
+  for (const slug of ["es-mx", "en-us", "fr-fr", "he-il"]) {
+    const qPath = path.join(ROOT, "dist", slug, "index.html");
+    const qHtml = fs.readFileSync(qPath, "utf-8");
+    for (const k of rawKeys) assert.equal(qHtml.includes(`>${k}<`), false, `Clave cruda '${k}' filtrada en ${slug}`);
+    const { cdp, cleanup } = await launchEdgeCdp(pathToFileURL(qPath).href);
+    try {
+      for (let i = 0; i < 40; i++) {
+        const sha = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
+        if (/^[0-9a-f]{64}$/.test(sha) && !/^0+$/.test(sha)) break;
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      if (slug === "he-il") assert.equal(await cdp.evalJs(`document.documentElement.dir`), "rtl");
+      for (const jur of ["NATIVE", "UNIVERSAL"]) {
+        await cdp.evalJs(`(() => { const s=document.getElementById('selectJurisdiction'); if(s){ s.value='${jur}'; s.dispatchEvent(new Event('change',{bubbles:true})); } })()`);
+        for (const scope of ["laboral", "escolar"]) {
+          await cdp.evalJs(`document.getElementById('${scope === "escolar" ? "btnScopeEscolar" : "btnScopeLaboral"}')?.click()`);
+          await cdp.evalJs(`document.getElementById('tabModeDesk')?.click()`);
+          const stateSnap = await cdp.evalJs(`({ bodyLen: document.body.textContent.length, itCount: document.querySelectorAll('#itChecklist li').length, text: document.getElementById('sheetGoldenBridge')?.textContent || '' })`);
+          assert.ok(stateSnap.bodyLen > 100);
+          if (scope === "escolar") assert.ok(stateSnap.itCount >= 3, `${slug}/${jur}/escolar debe mostrar checklist IT`);
+          if (slug !== "es-mx" || jur === "UNIVERSAL") assert.equal(mxTermsRe.test(stateSnap.text), false, `Fuga MX en ${slug}/${jur}/${scope}`);
+          await cdp.evalJs(`document.getElementById('tabModePrepare')?.click()`);
+        }
+      }
+    } finally {
+      await cleanup();
+    }
   }
 });

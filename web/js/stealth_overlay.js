@@ -1,6 +1,6 @@
 // web/js/stealth_overlay.js
 // Treisman-Goffman HUM-011 & Sarter-Woods Anti-Capture-Slip (ARB-BEYNORA-24 / D-95)
-// Esc activa stealth neutral; botón Borrar abre confirmación 2-step (#confirmPurgeModal); Shift+Esc purga RAM siempre.
+// #btnPanic vive dentro del menú #caseMenuPopover separado de #btnStealthToggle; #brandWordmark siempre visible en móvil.
 
 import { t } from "./i18n.js";
 
@@ -41,10 +41,11 @@ export function bindStealthAndPanic({ onPanicPurge }) {
   const confirmModal = document.getElementById("confirmPurgeModal");
   const btnConfirmPurge = document.getElementById("btnConfirmPurge");
   const btnCancelPurge = document.getElementById("btnCancelPurge");
-  const stealthBrand = document.querySelector(".suite-brand");
+  const stealthBrand = document.getElementById("brandWordmark") || document.querySelector(".suite-brand");
 
   const runImmediatePurge = () => {
     closeAnyOpenDialogs();
+    document.getElementById("caseMenuPopover")?.classList.add("hidden");
     if (typeof onPanicPurge === "function") onPanicPurge();
     setStealthOverlay(true);
   };
@@ -54,6 +55,7 @@ export function bindStealthAndPanic({ onPanicPurge }) {
 
   if (btnPanic) {
     btnPanic.addEventListener("click", () => {
+      document.getElementById("caseMenuPopover")?.classList.add("hidden");
       if (confirmModal && typeof confirmModal.showModal === "function") {
         confirmModal.showModal();
       } else if (confirmModal) {
@@ -77,6 +79,11 @@ export function bindStealthAndPanic({ onPanicPurge }) {
       return;
     }
     if (e.key === "Escape") {
+      const menuPop = document.getElementById("caseMenuPopover");
+      if (menuPop && !menuPop.classList.contains("hidden")) {
+        menuPop.classList.add("hidden");
+        return;
+      }
       const openDialog = document.querySelector("dialog[open]");
       if (openDialog) {
         if (!e.isTrusted && typeof openDialog.close === "function") {
@@ -88,7 +95,7 @@ export function bindStealthAndPanic({ onPanicPurge }) {
     }
   });
 
-  // Doble toque en .suite-brand (izquierda) para móviles sin colisionar con acciones primarias
+  // Doble toque en #brandWordmark (siempre visible en 360px y escritorio) sin colisionar con acciones primarias
   let lastTap = 0;
   if (stealthBrand) {
     stealthBrand.addEventListener("touchend", (e) => {

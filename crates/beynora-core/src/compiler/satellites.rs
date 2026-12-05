@@ -21,6 +21,7 @@ struct SatelliteSpec {
     sums_href: &'static str,
     verify_lbl: &'static str,
     download_lbl: &'static str,
+    download_name: &'static str,
     sums_lbl: &'static str,
     sections: &'static [(&'static str, &'static str)],
 }
@@ -40,11 +41,12 @@ const SATELLITES: &[SatelliteSpec] = &[
         sums_href: "../SHA256SUMS.txt",
         verify_lbl: "Abrir herramienta / Verificar recibo",
         download_lbl: "Descargar archivo único (beynora.html)",
+        download_name: "beynora.html",
         sums_lbl: "Ver SHA256SUMS.txt",
         sections: &[
             ("1. Qué prueba y qué NO prueba el sello SHA-256", "El recibo JSON canónico RFC 8785 acredita integridad: demuestra que el relato, la fecha declarada y los hashes de archivos anexos no fueron alterados desde su generación."),
             ("2. Escalera de fecha en 3 niveles", "Un SHA-256 local no constituye fecha cierta ante terceros por sí solo. El cliente puede fijar fecha mediante: (a) acuse físico sellado y fechado al entregar 2 tantos, (b) reenvío por correo en la fecha del evento, o (c) fe pública / sello de tiempo autorizado."),
-            ("3. Verificación sin conexión", "Abra el archivo HTML portable o el modo Verificar en Beynora, cargue el recibo JSON o los archivos originales y confirme la coincidencia exacta en 0 ms y C = 0 bits."),
+            ("3. Verificación sin conexión", "Abra el archivo HTML portable o el modo Verificar en Beynora, cargue el recibo JSON o los archivos originales y confirme la coincidencia exacta en 0 ms y sin conexión a internet."),
         ],
     },
     SatelliteSpec {
@@ -55,10 +57,11 @@ const SATELLITES: &[SatelliteSpec] = &[
         title: "Beynora — Technical Brief for Attorneys & HR",
         lead: "Zero-network local documentation utility. Not legal counsel and not an official statutory court e-signature.",
         verify_href: "./index.html",
-        quine_href: "../beynora.html",
+        quine_href: "./index.html",
         sums_href: "../SHA256SUMS.txt",
         verify_lbl: "Open tool / Verify receipt",
-        download_lbl: "Download portable HTML (beynora.html)",
+        download_lbl: "Download localized portable HTML",
+        download_name: "beynora-en-us.html",
         sums_lbl: "View SHA256SUMS.txt",
         sections: &[
             ("1. What the SHA-256 receipt proves", "The RFC 8785 canonical JSON receipt proves data integrity from creation time across facts, declared date, and attached file hashes."),
@@ -74,10 +77,11 @@ const SATELLITES: &[SatelliteSpec] = &[
         title: "Beynora — Note Technique Avocats & RH",
         lead: "Outil local sans réseau ni serveur. Ne remplace pas un avocat ni une signature électronique qualifiée.",
         verify_href: "./index.html",
-        quine_href: "../beynora.html",
+        quine_href: "./index.html",
         sums_href: "../SHA256SUMS.txt",
         verify_lbl: "Ouvrir l'outil / Vérifier un reçu",
-        download_lbl: "Télécharger le fichier unique (beynora.html)",
+        download_lbl: "Télécharger la copie portable (FR)",
+        download_name: "beynora-fr-fr.html",
         sums_lbl: "Voir SHA256SUMS.txt",
         sections: &[
             ("1. Portée de l'empreinte SHA-256", "Le reçu JSON canonique RFC 8785 garantit l'intégrité du récit, de la date déclarée et des empreintes de pièces jointes."),
@@ -93,10 +97,11 @@ const SATELLITES: &[SatelliteSpec] = &[
         title: "Beynora — תדריך טכני לעורכי דין ומשאבי אנוש",
         lead: "כלי תיעוד מקומי ללא רשת. אינו מהווה ייעוץ משפטי או חתימה אלקטרונית מאושרת.",
         verify_href: "./index.html",
-        quine_href: "../beynora.html",
+        quine_href: "./index.html",
         sums_href: "../SHA256SUMS.txt",
         verify_lbl: "פתח כלי / אימות קבלה",
-        download_lbl: "הורד קובץ יחיד נייד (beynora.html)",
+        download_lbl: "הורד עותק נייד בעברית",
+        download_name: "beynora-he-il.html",
         sums_lbl: "צפה בקובץ SHA256SUMS.txt",
         sections: &[
             ("1. מה מוכיחה חתימת SHA-256", "קובץ ה-JSON הקנוני (RFC 8785) מוכיח שלמות תוכן מרגע היצירה עבור העובדות, התאריך ותמציות הקבצים המצורפים."),
@@ -116,6 +121,7 @@ const SATELLITES: &[SatelliteSpec] = &[
         sums_href: "../SHA256SUMS.txt",
         verify_lbl: "Abrir Beynora ahora",
         download_lbl: "Descargar beynora.html (archivo único)",
+        download_name: "beynora.html",
         sums_lbl: "Descargar SHA256SUMS.txt",
         sections: &[
             ("1. Copia en USB o teléfono (0 bits de red)", "Descarga beynora.html con clic derecho o desde el botón superior. Ábrelo desde cualquier USB o almacenamiento local con doble clic incluso sin Wi-Fi ni datos."),
@@ -132,7 +138,7 @@ fn render_satellite_html(spec: &SatelliteSpec) -> String {
         .map(|(h, p)| format!("<section><h2>{}</h2><p>{}</p></section>", h, p))
         .collect();
     format!(
-        "<!DOCTYPE html><html lang=\"{}\" dir=\"{}\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><title>{}</title><style>{}</style></head><body><main><h1>{}</h1><p>{}</p><div class=\"acts\"><a class=\"btn\" href=\"{}\">{}</a><a class=\"btn btn2\" href=\"{}\" download=\"beynora.html\">{}</a><a class=\"btn btn2\" href=\"{}\">{}</a></div>{}</main></body></html>",
+        "<!DOCTYPE html><html lang=\"{}\" dir=\"{}\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><title>{}</title><style>{}</style></head><body><main><h1>{}</h1><p>{}</p><div class=\"acts\"><a class=\"btn\" href=\"{}\">{}</a><a class=\"btn btn2\" href=\"{}\" download=\"{}\">{}</a><a class=\"btn btn2\" href=\"{}\">{}</a></div>{}</main></body></html>",
         spec.lang,
         spec.dir,
         spec.title,
@@ -142,6 +148,7 @@ fn render_satellite_html(spec: &SatelliteSpec) -> String {
         spec.verify_href,
         spec.verify_lbl,
         spec.quine_href,
+        spec.download_name,
         spec.download_lbl,
         spec.sums_href,
         spec.sums_lbl,
@@ -212,6 +219,10 @@ mod tests {
             let html = render_satellite_html(spec);
             assert!(!html.contains("<script"), "Satélite {} no debe incluir JS", spec.rel_path);
             assert!(html.contains("default-src 'none'"));
+            assert!(!html.contains("C = 0 bits"), "Satélite {} no debe mostrar jerga técnica", spec.rel_path);
+            if spec.lang != "es" {
+                assert!(!html.contains("../beynora.html"), "Satélite no-ES {} no debe descargar edición ES", spec.rel_path);
+            }
             let rep = audit_html_invariants(&html, 12_000, 80).expect("invariants");
             assert!(rep.size_bytes <= 12_000);
             audit_jurisdiction_anti_leak(&html, spec.jur).expect("anti leak");

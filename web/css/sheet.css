@@ -1,4 +1,4 @@
-/* BEYNORA v2.0.0 — Hoja Carta/A4 escalada sin fuga */
+/* BEYNORA v3.2.0 — Hoja Carta/A4 fluida sin recorte por margen negativo */
 .parchment-desk{background:var(--color-parchment-desk);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:16px}
 .sheet-scale-frame{width:var(--page-w);flex-shrink:0}
 .notarial-sheet{width:100%;max-width:var(--page-w);min-height:var(--page-h);background:var(--color-sheet-bg);box-shadow:var(--shadow-sheet);border-radius:4px;padding:12mm 14mm;display:flex;flex-direction:column;justify-content:space-between;font-size:9pt;line-height:1.3;color:#111820}
@@ -33,7 +33,7 @@
 .stamp-box-label{font-size:8.5px;font-weight:700;color:#1E293B;text-transform:uppercase}
 .stamp-box-sub,.stamp-box-seal{font-size:7.5px;color:#334155;margin-top:3px}
 @media (min-width:769px){
-  .sheet-scale-frame{transform:scale(.68);transform-origin:top center;margin-bottom:-340px}
+  .sheet-scale-frame{zoom:.72}
 }
 @media (max-width:768px){
   .parchment-desk{padding:10px}

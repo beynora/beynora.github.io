@@ -1,5 +1,5 @@
 // web/js/inspector_ui.js
-// Renderizado del Inspector Apple HIG leyendo exclusivamente __BEYNORA_DATA__.profiles (Cero duplicación DEBRIS-BEY-04)
+// Renderizado puro del Inspector (Paso 1-4, Linter + Undo, Cajas fiduciarias/legales, Kit, LCOM4=1)
 
 import { t } from "./i18n.js";
 
@@ -9,11 +9,6 @@ export function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
-}
-
-function activeProfileForScope(ambito) {
-  const pid = ambito === "laboral" ? "corporate_labor" : "k12_school_bullying";
-  return globalThis.__BEYNORA_DATA__?.profiles?.[pid] || {};
 }
 
 export function renderEmergencyAlerts(container, hits, escape = escapeHtml) {
@@ -39,7 +34,32 @@ export function renderSpecialistGuide(container, guide) {
     `</div>`;
 }
 
-export function renderLinterAlerts(container, alerts) {
+export function renderFiduciaryAndLegalDrawer($, { profile, subGateCfg, isLabor }) {
+  const fgBox = $("fiduciaryGateBox");
+  if (fgBox) {
+    const fg = profile?.fiduciary_gate;
+    const gateBasis = subGateCfg?.oversight_basis || subGateCfg?.primary_statute || fg?.primary_statute || "";
+    const gateIns = subGateCfg?.insurance_policy_type !== undefined ? subGateCfg.insurance_policy_type : (fg?.insurance_policy_type || "");
+    fgBox.innerHTML = (gateBasis || gateIns)
+      ? `<b>${escapeHtml(t("fiduciaryNoticeLbl"))}</b> ${escapeHtml(gateBasis)}${gateIns ? ` · ${escapeHtml(gateIns)}` : ""}`
+      : "";
+  }
+
+  if ($("legalDrawerSummary")) {
+    const label = isLabor && subGateCfg ? `${subGateCfg.label} (${subGateCfg.primary_statute})` : profile?.legal_drawer?.summary_label;
+    if (label) $("legalDrawerSummary").textContent = `⚖️ ${label}`;
+  }
+  if ($("legalDrawerContent")) {
+    const gateCitations = isLabor && Array.isArray(subGateCfg?.legal_citations) ? subGateCfg.legal_citations : [];
+    const baseCitations = Array.isArray(profile?.legal_drawer?.citations) ? profile.legal_drawer.citations : [];
+    const chosen = gateCitations.length > 0 && subGateCfg?.isolate_citations !== false
+      ? gateCitations
+      : [...new Set([...baseCitations, ...gateCitations])];
+    $("legalDrawerContent").innerHTML = chosen.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
+  }
+}
+
+export function renderLinterAlerts(container, alerts, onRestore = null) {
   if (!container) return;
   if (!Array.isArray(alerts) || !alerts.length) {
     container.innerHTML = "";
@@ -50,7 +70,7 @@ export function renderLinterAlerts(container, alerts) {
   container.innerHTML = alerts
     .map(
       (a, idx) =>
-        `<div class="linter-alert-card"><div class="linter-alert-row"><span><b>"${escapeHtml(a.matchedTerm)}"</b> → ${escapeHtml(a.replacement)}</span><button type="button" class="btn-link linter-why-btn" data-why-idx="${idx}" aria-expanded="false">${escapeHtml(t("whyToggle"))}</button></div><div class="linter-why-body hidden" id="linterWhy${idx}"><b>${escapeHtml(t("statutoryBasisLbl"))}</b> ${escapeHtml(a.statutoryBasis || "")}</div></div>`
+        `<div class="linter-alert-card"><div class="linter-alert-row"><span><b>"${escapeHtml(a.matchedTerm)}"</b> → ${escapeHtml(a.replacement)}</span><span class="linter-actions-inline">${typeof onRestore === "function" ? `<button type="button" class="btn-link linter-restore-btn" data-restore-idx="${idx}">${escapeHtml(t("btnRestorePhrase"))}</button>` : ""}<button type="button" class="btn-link linter-why-btn" data-why-idx="${idx}" aria-expanded="false">${escapeHtml(t("whyToggle"))}</button></span></div><div class="linter-why-body hidden" id="linterWhy${idx}"><b>${escapeHtml(t("statutoryBasisLbl"))}</b> ${escapeHtml(a.statutoryBasis || "")}</div></div>`
     )
     .join("");
   container.querySelectorAll(".linter-why-btn").forEach((btn) => {
@@ -61,6 +81,14 @@ export function renderLinterAlerts(container, alerts) {
       btn.setAttribute("aria-expanded", String(open));
     });
   });
+  if (typeof onRestore === "function") {
+    container.querySelectorAll(".linter-restore-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const alertItem = alerts[Number(btn.dataset.restoreIdx)];
+        if (alertItem) onRestore(alertItem);
+      });
+    });
+  }
 }
 
 export function normalizeLiptQuestions(raw) {

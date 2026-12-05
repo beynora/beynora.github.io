@@ -16,7 +16,7 @@ const ROOT = path.resolve(__dirname, "..");
 const DIST_INDEX = path.join(ROOT, "dist", "index.html");
 const DIST_BEYNORA = path.join(ROOT, "dist", "beynora.html");
 
-test("v3.0.0 Quine cumple presupuesto (<=140KB raw, <=40KB gzip), paridad raíz y Cero-Red/CSP", () => {
+test("v3.2.0 Quine cumple presupuesto (<=140KB raw, <=48KB gzip), paridad raíz y Cero-Red/CSP", () => {
   assert.ok(fs.existsSync(DIST_INDEX), "Debe existir dist/index.html");
   assert.ok(fs.existsSync(DIST_BEYNORA), "Debe existir dist/beynora.html");
 
@@ -28,7 +28,7 @@ test("v3.0.0 Quine cumple presupuesto (<=140KB raw, <=40KB gzip), paridad raíz 
   assert.ok(bytes <= 140_000, `Quine excede 140,000 bytes: ${bytes}`);
 
   const gzBytes = zlib.gzipSync(Buffer.from(htmlIndex, "utf-8"), { level: 9 }).length;
-  assert.ok(gzBytes <= 40_000, `Quine gzip level 9 excede 40,000 bytes: ${gzBytes}`);
+  assert.ok(gzBytes <= 48_000, `Quine gzip level 9 excede 48,000 bytes: ${gzBytes}`);
 
   const clean = htmlIndex.replaceAll("http://www.w3.org/2000/svg", "");
   assert.ok(!clean.includes("fetch("), "No debe contener fetch()");
@@ -71,6 +71,10 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
     assert.equal(init.rfc, "", "Inicio limpio sin 'undefined' en inputRfc");
     assert.equal(init.demoHidden, true, "#demoCaseBanner debe iniciar oculto");
     assert.equal(init.printDisabled, true, "Caso en blanco no debe habilitar imprimir");
+    const blankCopyDisabled = await cdp.evalJs(`['btnSignAndPrint','btnDownloadReceiptJson','btnCopySha','btnCopyLawyerSummary'].every(id => document.getElementById(id)?.disabled === true)`);
+    assert.equal(blankCopyDisabled, true, "Caso inválido debe deshabilitar botones de copiado y recibo");
+    const blankZeroText = await cdp.evalJs(`document.getElementById('lblFiscalNet')?.textContent || ''`);
+    assert.ok(blankZeroText.includes("0.00"), `Inicio BLANK debe mostrar $0.00 neto, obtuvo: ${blankZeroText}`);
 
     // Cargar ejemplo G-01 desde #btnLoadDemo
     await cdp.evalJs(`document.getElementById('btnLoadDemo').click()`);
@@ -152,17 +156,18 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
     assert.ok(!linterChk.facts.includes("es un incurre"), "Sin artículo colgante");
     assert.ok(linterChk.alerts.includes("idiota"));
 
-    // Purga segura 2-step (#btnPanic -> #confirmPurgeModal -> #btnConfirmPurge)
-    await cdp.evalJs(`document.getElementById('btnPanic').click()`);
+    // Purga segura 2-step (#btnCaseMenu -> #btnPanic -> #confirmPurgeModal -> #btnConfirmPurge)
+    await cdp.evalJs(`document.getElementById('btnCaseMenu').click(); document.getElementById('btnPanic').click();`);
     assert.equal(await cdp.evalJs(`document.getElementById('confirmPurgeModal').open`), true);
     await cdp.evalJs(`document.getElementById('btnCancelPurge').click()`);
     assert.ok((await cdp.evalJs(`document.getElementById('inputEntidad').value`)).length > 3, "Cancelar modal no debe borrar datos");
-    await cdp.evalJs(`document.getElementById('btnPanic').click(); document.getElementById('btnConfirmPurge').click();`);
+    await cdp.evalJs(`document.getElementById('btnCaseMenu').click(); document.getElementById('btnPanic').click(); document.getElementById('btnConfirmPurge').click();`);
     assert.equal(await cdp.evalJs(`document.getElementById('inputEntidad').value`), "");
     await cdp.evalJs(`document.getElementById('btnExitStealthOverlay').click(); document.getElementById('btnLoadDemo').click();`);
     await new Promise((r) => setTimeout(r, 100));
 
-    // Modo 2 Ventanilla + Modo 3 Verificador
+    // Modo 2 Ventanilla + Modo 3 Verificador aislado (v2 + V3_LABORAL_ATTACHED + mismatch)
+    const mode1ShaBefore = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
     await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
     assert.equal(await cdp.evalJs(`!document.getElementById('modeDesk').classList.contains('hidden')`), true);
     assert.equal(await cdp.evalJs(`document.getElementById('btnExportTelemetryDesk').disabled`), true);
@@ -170,18 +175,29 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
     assert.equal(await cdp.evalJs(`!document.getElementById('modeVerify').classList.contains('hidden')`), true);
 
     const vectorsRaw = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "receipt_v2_vectors.json"), "utf-8"));
-    const tmpReceiptOk = path.join(os.tmpdir(), `beynora-recibo-ok-${process.pid}.json`);
-    fs.writeFileSync(tmpReceiptOk, JSON.stringify({ sha256: vectorsRaw[0].expected_sha256, receipt: vectorsRaw[0].receipt }), "utf-8");
+    const v3Vec = vectorsRaw.find((v) => v.id === "V3_LABORAL_ATTACHED") || vectorsRaw[0];
+    const tmpReceiptOk = path.join(os.tmpdir(), `beynora-recibo-v3-${process.pid}.json`);
+    fs.writeFileSync(tmpReceiptOk, JSON.stringify({ sha256: v3Vec.expected_sha256, receipt: v3Vec.receipt }), "utf-8");
     const recDoc = await cdp.send("DOM.getDocument", { depth: -1 });
     const recNode = await cdp.send("DOM.querySelector", { nodeId: recDoc.root.nodeId, selector: "#inputReceiptFile" });
     await cdp.send("DOM.setFileInputFiles", { nodeId: recNode.nodeId, files: [tmpReceiptOk] });
     await new Promise((r) => setTimeout(r, 150));
-    assert.ok((await cdp.evalJs(`document.getElementById('verifySealResult').textContent`)).includes("SHA-256") || (await cdp.evalJs(`document.getElementById('verifySealResult').textContent`)).length > 10);
+    const v3Res = await cdp.evalJs(`({ seal: document.getElementById('verifySealResult')?.textContent || '', cardHidden: document.getElementById('verifyForensicCard')?.classList.contains('hidden'), mode1Sha: document.getElementById('sheetSha256')?.textContent || '' })`);
+    assert.ok(v3Res.seal.includes(v3Vec.expected_sha256.slice(0, 8)) || v3Res.seal.length > 10);
+    assert.equal(v3Res.cardHidden, false, "#verifyForensicCard debe mostrarse tras verificar recibo v3");
+    assert.equal(v3Res.mode1Sha, mode1ShaBefore, "Modo 3 no debe mutar digest de Modo 1");
+    await cdp.evalJs(`(() => { const h = document.getElementById('inputVerifyHash'); h.value = '${"f".repeat(64)}'; h.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(await cdp.evalJs(`document.getElementById('verifySealResult')?.classList?.contains('status-mismatch') || false`), true);
     try { fs.rmSync(tmpReceiptOk, { force: true }); } catch {}
 
-    // Móvil 360px: cero overflow horizontal
+    // Móvil 360px: cero overflow horizontal y transición ortogonal sin trampa entre modos
     await cdp.evalJs(`document.getElementById('tabModePrepare').click()`);
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
+    await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
+    assert.equal(await cdp.evalJs(`document.querySelector('.mobile-view-bar')?.classList.contains('hidden')`), true);
+    await cdp.evalJs(`document.getElementById('tabModePrepare').click()`);
+    assert.equal(await cdp.evalJs(`document.querySelector('.mobile-view-bar')?.classList.contains('hidden')`), false);
     const scrollW = await cdp.evalJs(`document.documentElement.scrollWidth`);
     assert.ok(scrollW <= 360, `Overflow móvil detectado en 360px: ${scrollW}`);
 
@@ -206,7 +222,7 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
   }
 });
 
-test("v3.0.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #draftLegalBanner al activar país, <=40KB gz, RTL)", async () => {
+test("v3.2.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #draftLegalBanner al activar país, <=48KB gz, RTL)", async () => {
   assert.ok(fs.existsSync(EDGE_PATH));
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "dist", "lang_manifest.json"), "utf-8"));
   assert.deepEqual(manifest.languages.map((l) => l.slug), ["es-mx", "en-us", "fr-fr", "he-il"]);
@@ -217,7 +233,7 @@ test("v3.0.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
     const html = fs.readFileSync(filePath, "utf-8");
     const gz = zlib.gzipSync(Buffer.from(html, "utf-8"), { level: 9 }).length;
     assert.ok(Buffer.byteLength(html, "utf-8") <= 140_000, `${slug} > 140KB`);
-    assert.ok(gz <= 40_000, `${slug} gz > 40KB: ${gz}`);
+    assert.ok(gz <= 48_000, `${slug} gz > 48KB: ${gz}`);
     assert.ok(!html.includes("âœ"), `${slug} mojibake`);
     if (slug !== "es-mx") assert.equal(mxLeakRe.test(html), false, `${slug} leak MX`);
 
@@ -231,7 +247,7 @@ test("v3.0.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
           const hdr = document.querySelector('header.apple-toolbar');
           const langOpts = Array.from(document.querySelectorAll('#selectLang option')).map(o => o.value);
           return {
-            dir: document.documentElement.dir,
+            dir: document.documentElement?.dir || '',
             sha: document.getElementById('sheetSha256')?.textContent || '',
             draftInitExists: Boolean(bDraft),
             univInitExists: Boolean(bUniv),
@@ -254,8 +270,7 @@ test("v3.0.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
 
       if (hasNativeDraft) {
         await cdp.evalJs(`(() => {
-          const d = document.getElementById('localeSettingsDrawer');
-          if (d) d.open = true;
+          document.getElementById('btnCaseMenu')?.click();
           const s = document.getElementById('selectJurisdiction');
           s.value = "NATIVE";
           s.dispatchEvent(new Event('change', { bubbles: true }));

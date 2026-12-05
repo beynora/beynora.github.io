@@ -48,5 +48,38 @@
       "golden_bridge_accepted": true
     },
     "expected_sha256": "430d82581608f114786582cef2daf77fd3c374bb89dbe399d478943e52b3e978"
+  },
+  {
+    "id": "V3_LABORAL_ATTACHED",
+    "receipt": {
+      "schema": "beynora.receipt.v3",
+      "jurisdiction_id": "MX",
+      "scope": "laboral",
+      "sub_gate": "corporate_sox",
+      "date": "2026-12-01",
+      "claimant_name": "Ana Ruiz",
+      "entity_name": "Empresa SA",
+      "rfc": "EMP010101AA1",
+      "domicilio": "Av. Central 10",
+      "evidence_channel": "Correo",
+      "facts_digest": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
+      "classification": "SystematicLipt5dAccredited",
+      "lipt_markers": [
+        "LIPT_12"
+      ],
+      "tenure_tenths": 30,
+      "settlement_proposed_cents": 18000000,
+      "exempt_cents": 3167370,
+      "golden_bridge_accepted": true,
+      "garden_leave_accepted": true,
+      "attached_files": [
+        {
+          "name": "correo.eml",
+          "size": 1024,
+          "sha256": "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
+        }
+      ]
+    },
+    "expected_sha256": "3ecd4b411b1b7e3d8108e82f05e66661e5de0f1ee76b3def004a1efbf56a900b"
   }
 ]

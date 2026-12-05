@@ -19,12 +19,12 @@
 
 ## 2. Esquema JSON Anónimo Local (Agregable Offline)
 
-Guardar copias locales **fuera de Git** si se recopila telemetría exportada desde `#btnExportTelemetry`, o consolidar en este formato anónimo (`C = 0 bits`):
+Guardar copias locales **fuera de Git** si se recopila telemetría exportada desde `#btnExportTelemetryDesk`, o consolidar en este formato anónimo (`C = 0 bits`):
 
 ```json
 {
   "schema": "beynora.pilot_n5.v1",
-  "app_version": "3.0.0",
+  "app_version": "3.2.0",
   "runs": [
     {
       "participant_code": "P1",

@@ -2,6 +2,8 @@
 // Minimalist Offline ISO/IEC 18004 QR SVG Encoder (Versión 4-L & 5-L, Byte mode, GF(256) 0x11D)
 // Cero dependencias externas (~2.4 KB), 100% compatible con @media print y CSP estricta.
 
+import { t } from "./i18n.js";
+
 const GF_EXP = new Uint8Array(512);
 const GF_LOG = new Uint8Array(256);
 (() => {
@@ -138,7 +140,14 @@ function penaltyScore(grid) {
  * Codifica una cadena ASCII/UTF-8 (<= 106 bytes) a una matriz booleana QR (Versión 4-L o 5-L).
  */
 export function encodeQrMatrix(text) {
-  const raw = new TextEncoder().encode(String(text || ""));
+  const str = String(text || "");
+  const encoder = new TextEncoder();
+  let raw = encoder.encode(str);
+  if (raw.length > 106) {
+    const shaHit = str.match(/SHA256\s*:\s*([0-9a-f]{12,64})/i);
+    const compacted = shaHit ? `BEYNORA | SHA256:${shaHit[1].slice(0, 64)}` : str.slice(0, 80);
+    raw = encoder.encode(compacted);
+  }
   const bytes = raw.length > 106 ? raw.slice(0, 106) : raw;
   const isV4 = bytes.length <= 78;
   const size = isV4 ? 33 : 37;
@@ -252,6 +261,7 @@ export function encodeQrMatrix(text) {
  * Renderiza el código QR como un `<svg>` vectorial de un único `<path>` (contraste puro blanco/negro).
  */
 export function renderQrSvg(text, quietZone = 2) {
+  const rawLen = new TextEncoder().encode(String(text || "")).length;
   const matrix = encodeQrMatrix(text);
   const size = matrix.length;
   const full = size + quietZone * 2;
@@ -263,5 +273,7 @@ export function renderQrSvg(text, quietZone = 2) {
       }
     }
   }
-  return `<svg viewBox="0 0 ${full} ${full}" role="img" aria-label="QR Verificación"><rect width="${full}" height="${full}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+  const ariaBase = t("qrAriaLabel").replace(/"/g, "&quot;");
+  const ariaLabel = rawLen > 106 ? `${ariaBase} (${t("qrTooLongWarn").replace(/"/g, "&quot;")})` : ariaBase;
+  return `<svg viewBox="0 0 ${full} ${full}" role="img" aria-label="${ariaLabel}"><rect width="${full}" height="${full}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
 }

@@ -58,8 +58,8 @@
     "leymannWeekly": false,
     "leymannSixMonths": false,
     "popperianChecks": [false, false, false, false],
-    "antiguedad": 1,
-    "salarioMensual": 20000,
-    "finiquitoPropuesto": 60000
+    "antiguedad": 0,
+    "salarioMensual": 0,
+    "finiquitoPropuesto": 0
   }
 }

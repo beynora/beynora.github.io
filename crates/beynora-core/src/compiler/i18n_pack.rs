@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct LanguagePack {
     pub code: String,
     pub slug: String,
@@ -16,6 +16,8 @@ pub struct LanguagePack {
     pub direction: String,
     pub script: String,
     pub font_family: String,
+    pub line_height_scale: f64,
+    pub font_size_scale: f64,
     pub page_size: String,
     pub locale: String,
     pub currency: String,
@@ -36,6 +38,8 @@ impl Default for LanguagePack {
             direction: "ltr".to_string(),
             script: "latin".to_string(),
             font_family: "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, sans-serif".to_string(),
+            line_height_scale: 1.0,
+            font_size_scale: 1.0,
             page_size: "letter".to_string(),
             locale: "es_MX".to_string(),
             currency: "MXN".to_string(),
@@ -130,6 +134,22 @@ pub fn parse_language_pack(toml_str: &str, dir_name: &str) -> Result<LanguagePac
         }
         None => 45,
     };
+    let parse_scale = |key: &str, default: f64| -> Result<f64, String> {
+        match m.get(key) {
+            Some(s) => {
+                let v: f64 = s.trim().parse().map_err(|_| {
+                    format!("{} inválido '{}' en lang.toml de '{}'", key, s, dir_name)
+                })?;
+                if !v.is_finite() || v <= 0.0 || v > 3.0 {
+                    return Err(format!("{} fuera de rango '{}' en lang.toml de '{}'", key, s, dir_name));
+                }
+                Ok(v)
+            }
+            None => Ok(default),
+        }
+    };
+    let line_height_scale = parse_scale("line_height_scale", 1.0)?;
+    let font_size_scale = parse_scale("font_size_scale", 1.0)?;
     Ok(LanguagePack {
         code,
         slug,
@@ -142,6 +162,8 @@ pub fn parse_language_pack(toml_str: &str, dir_name: &str) -> Result<LanguagePac
             "font_family",
             "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, sans-serif",
         ),
+        line_height_scale,
+        font_size_scale,
         page_size,
         locale: get("locale", "es_MX"),
         currency: get("currency", "MXN"),
@@ -363,44 +385,70 @@ pub fn hydrate_html_i18n(html: &str, strings: &serde_json::Value) -> String {
     final_out
 }
 
-pub fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bool) -> serde_json::Value {
-    const RUNTIME_KEYS: &[&str] = &[
-        "btnStealth", "btnStealthNormal", "factsPlaceholder", "integrityBadgeIncomplete",
-        "integrityBadgeComplete", "sheetTitleLaboral", "sheetTitleEscolar", "webviewWarning",
-        "capacityOk", "capacityCompact", "capacityOver", "minutaCopied", "minutaCopyError",
-        "overflowBlocked", "verifySealMatch", "verifySealMismatch", "actaItCopied",
-        "iframeBlockedWarning", "missingSalaryIsr", "missingSalaryNet",
-        "verifyReceiptOk", "verifyReceiptTampered", "verifyReceiptInvalid",
-        "evTag", "errFileInv", "errFileBig", "rcptPrefix",
-        "lp", "sp", "le", "se", "st", "la", "em", "df", "rx", "dc", "dp", "rg", "cl", "cp",
-        "tx", "ad", "at", "cc", "rl", "rs", "de", "pl", "ps", "pf", "nm", "sl", "ss",
+pub(crate) fn is_runtime_key_excluded_for_regime(key: &str, is_mx: bool) -> bool {
+    if !is_mx
+        && matches!(
+            key,
+            "b2" | "b3"
+                | "b4"
+                | "b5"
+                | "missingSalaryIsr"
+                | "missingSalaryNet"
+                | "tenureRoundBadge"
+                | "taxCapUmaFmt"
+        )
+    {
+        return true;
+    }
+    if is_mx && matches!(key, "b6" | "draftBanner") {
+        return true;
+    }
+    false
+}
+
+/// Proyecta claves dinámicas + todas las claves `t("...")` extraídas automáticamente desde `web/js/*.js`.
+pub fn project_runtime_strings_auto(
+    strings: &serde_json::Value,
+    extracted_js_keys: &[String],
+    is_mx: bool,
+) -> serde_json::Value {
+    // Únicamente claves construidas dinámicamente en JS (t(prefix + idx), mapas, etc.) + mínimos de compatibilidad test.
+    const DYNAMIC_RUNTIME_KEYS: &[&str] = &[
+        "btnStealth", "btnStealthNormal",
+        "lp", "sp", "le", "se", "pl", "ps", "sl", "ss",
+        "scopeLaboral", "scopeEscolar", "lblRfc", "lblSchoolGrade",
+        "sheetTitleLaboral", "sheetTitleEscolar", "sheetTitleUniversalLabor", "sheetTitleUniversalSchool",
         "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8",
-        "draftBanner", "universalBanner", "jurisdictionNative",
-        "sheetTitleUniversalLabor", "sheetTitleUniversalSchool", "bUniversalLabor", "bUniversalSchool",
-        "tenureFmt",
         "k0", "k1", "k2", "k3", "k4",
-        "dt", "dm", "dn", "mt", "mp", "me", "md", "ag", "al", "ac", "as", "af",
         "f0", "f1", "f2", "f3", "f4",
-        "anchorStepFmt", "scopeEscolar", "anchorReady", "anchorBlocked",
-        "tenureRoundBadge", "taxCapUmaFmt", "whyToggle", "statutoryBasisLbl", "liptRemoveChip",
-        "shaCopied", "filesAttachedFmt", "historyEmpty", "historyCountFmt", "historyColDate",
-        "historyColStatus", "historyColOutcome",
-        "fiduciaryNoticeLbl", "lblActaFolios", "lblActaAnexos", "lblActaObs", "scopeLaboral",
-        "lawyerSummaryCopied", "lblSchoolGrade", "sheetMarkersSchool", "lblRfc",
+        "dimA", "dimB", "dimC", "dimD", "dimE",
+        "histStatusAcuse", "histStatusCorreo", "histStatusCorreoCert", "histStatusPendiente",
+        "histOutAceptado", "histOutNegociando", "histOutIgnorado", "histOutPendiente",
+        "historyYes", "historyNo",
+        "capacityOk", "capacityCompact", "capacityOver",
+        "minutaCopied", "actaItCopied",
+        "verifyReceiptOk", "verifyReceiptTampered", "verifyReceiptInvalid", "verifySealMismatch", "verifyFileNoReceipt",
+        "draftBanner", "universalBanner", "jurisdictionNative", "bUniversalLabor", "bUniversalSchool",
     ];
+    let mut keys: std::collections::BTreeSet<&str> = DYNAMIC_RUNTIME_KEYS.iter().copied().collect();
+    for k in extracted_js_keys {
+        keys.insert(k.as_str());
+    }
     let mut out = serde_json::Map::new();
-    for k in RUNTIME_KEYS {
-        if !is_mx && matches!(*k, "b2" | "b3" | "b4" | "b5" | "missingSalaryIsr" | "missingSalaryNet" | "tenureRoundBadge" | "taxCapUmaFmt") {
+    for k in keys {
+        if is_runtime_key_excluded_for_regime(k, is_mx) {
             continue;
         }
-        if is_mx && matches!(*k, "b6" | "draftBanner") {
-            continue;
-        }
-        if let Some(v) = strings.get(*k) {
-            out.insert((*k).to_string(), v.clone());
+        if let Some(v) = strings.get(k) {
+            out.insert(k.to_string(), v.clone());
         }
     }
     serde_json::Value::Object(out)
+}
+
+#[cfg(test)]
+fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bool) -> serde_json::Value {
+    project_runtime_strings_auto(strings, &[], is_mx)
 }
 
 fn preset_sort_rank(id: &str) -> (u8, &str) {
