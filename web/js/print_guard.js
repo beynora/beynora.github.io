@@ -98,7 +98,12 @@ export function buildMinuta15m({ state, profile }) {
 export function buildActaIt({ state, profile }) {
   const m = docMeta(state);
   const base = profile?.kit_ventanilla?.acta_it_plantilla || t("af");
-  return `[${t("ag")} · ${m.fecha}]\n${t("al")}: ${m.prom}\n${t("ac")}: ${m.ent}\nSHA-256: ${m.hash}\n\n${base}\n${t("as")}\n`;
+  const extras = [];
+  if (state?.actaFolios?.trim()) extras.push(`${t("lblActaFolios")}: ${state.actaFolios.trim()}`);
+  if (state?.actaAnexos?.trim()) extras.push(`${t("lblActaAnexos")}: ${state.actaAnexos.trim()}`);
+  if (state?.actaObservaciones?.trim()) extras.push(`${t("lblActaObs")}: ${state.actaObservaciones.trim()}`);
+  const extraBlock = extras.length ? `${extras.join(" | ")}\n` : "";
+  return `[${t("ag")} · ${m.fecha}]\n${t("al")}: ${m.prom}\n${t("ac")}: ${m.ent}\nSHA-256: ${m.hash}\n\n${base}\n${extraBlock}${t("as")}\n`;
 }
 
 export async function copyTextToClipboard(text) {

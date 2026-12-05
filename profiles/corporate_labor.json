@@ -8,10 +8,34 @@
   "recipient_authority": "RRHH y Mesa de Partes",
   "cc_authority": "Auditoría y Seguro D&O",
   "lipt_questions": [
-    {"id": "LIPT-12", "marker": "LIPT_12", "dimension": "Aislamiento", "prompt": "¿Exclusión de juntas, correo o sistemas?", "legal_marker": "LIPT-12: Exclusión Canales"},
-    {"id": "LIPT-13", "marker": "LIPT_13", "dimension": "Aislamiento", "prompt": "¿Represalia tras reporte o disenso?", "legal_marker": "LIPT-13: Represalia Directa"},
-    {"id": "LIPT-03", "marker": "LIPT_03", "dimension": "Comunicación", "prompt": "¿Órdenes verbales contradictorias?", "legal_marker": "LIPT-03: Órdenes Contradictorias"},
-    {"id": "LIPT-07", "marker": "LIPT_07", "dimension": "Comunicación", "prompt": "¿Prohíben a colegas hablarte?", "legal_marker": "LIPT-07: Aislamiento Relacional"}
+    {
+      "id": "LIPT-12",
+      "marker": "LIPT_12",
+      "dimension": "Aislamiento",
+      "prompt": "¿Exclusión de juntas, correo o sistemas?",
+      "legal_marker": "LIPT-12: Exclusión Canales"
+    },
+    {
+      "id": "LIPT-13",
+      "marker": "LIPT_13",
+      "dimension": "Aislamiento",
+      "prompt": "¿Represalia tras reporte o disenso?",
+      "legal_marker": "LIPT-13: Represalia Directa"
+    },
+    {
+      "id": "LIPT-03",
+      "marker": "LIPT_03",
+      "dimension": "Comunicación",
+      "prompt": "¿Órdenes verbales contradictorias?",
+      "legal_marker": "LIPT-03: Órdenes Contradictorias"
+    },
+    {
+      "id": "LIPT-07",
+      "marker": "LIPT_07",
+      "dimension": "Comunicación",
+      "prompt": "¿Prohíben a colegas hablarte?",
+      "legal_marker": "LIPT-07: Aislamiento Relacional"
+    }
   ],
   "fiduciary_gate": {
     "gate_type": "SOX_WHISTLEBLOWER",
@@ -23,7 +47,7 @@
     "mechanism": "MUTUAL_AGREEMENT_SETTLEMENT",
     "statutory_article": "Art. 53-I LFT",
     "uma_daily_cents": 11731,
-    "exempt_umas_per_year": 90.0,
+    "exempt_umas_per_year": 90,
     "rehire_clause_text": "Eligible for Rehire / Sin Estigma",
     "garden_leave_enabled": true
   },
@@ -93,5 +117,232 @@
       "LISR 93-XIII (90 UMAs/a), 95 y 96 (2026).",
       "NOM-035 y póliza D&O."
     ]
-  }
+  },
+  "lipt_catalog": [
+    {
+      "marker": "LIPT_01",
+      "dimension": "A",
+      "label": "Superior restringe uso de palabra"
+    },
+    {
+      "marker": "LIPT_02",
+      "dimension": "A",
+      "label": "Interrupciones continuas al hablar"
+    },
+    {
+      "marker": "LIPT_03",
+      "dimension": "A",
+      "label": "Órdenes verbales contradictorias"
+    },
+    {
+      "marker": "LIPT_04",
+      "dimension": "A",
+      "label": "Gritos o insultos en público"
+    },
+    {
+      "marker": "LIPT_05",
+      "dimension": "A",
+      "label": "Crítica continua del trabajo"
+    },
+    {
+      "marker": "LIPT_06",
+      "dimension": "A",
+      "label": "Crítica sobre vida privada"
+    },
+    {
+      "marker": "LIPT_07",
+      "dimension": "A",
+      "label": "Prohibición de contacto relacional"
+    },
+    {
+      "marker": "LIPT_08",
+      "dimension": "A",
+      "label": "Llamadas o mensajes intimidatorios"
+    },
+    {
+      "marker": "LIPT_09",
+      "dimension": "A",
+      "label": "Amenazas verbales directas"
+    },
+    {
+      "marker": "LIPT_10",
+      "dimension": "A",
+      "label": "Amenazas o avisos por escrito"
+    },
+    {
+      "marker": "LIPT_11",
+      "dimension": "A",
+      "label": "Evitación o rechazo de trato"
+    },
+    {
+      "marker": "LIPT_12",
+      "dimension": "B",
+      "label": "Exclusión de juntas, correo o sistemas"
+    },
+    {
+      "marker": "LIPT_13",
+      "dimension": "B",
+      "label": "Represalia asimétrica tras reporte"
+    },
+    {
+      "marker": "LIPT_14",
+      "dimension": "B",
+      "label": "Traslado físico lejos del equipo"
+    },
+    {
+      "marker": "LIPT_15",
+      "dimension": "B",
+      "label": "Prohíben a colegas hablarte"
+    },
+    {
+      "marker": "LIPT_16",
+      "dimension": "B",
+      "label": "Trato invisible o ley del hielo"
+    },
+    {
+      "marker": "LIPT_17",
+      "dimension": "C",
+      "label": "Calumnias y rumores"
+    },
+    {
+      "marker": "LIPT_18",
+      "dimension": "C",
+      "label": "Burlas por origen o discapacidad"
+    },
+    {
+      "marker": "LIPT_19",
+      "dimension": "C",
+      "label": "Imitación ofensiva de voz o gestos"
+    },
+    {
+      "marker": "LIPT_20",
+      "dimension": "C",
+      "label": "Ataques a creencias o convicciones"
+    },
+    {
+      "marker": "LIPT_21",
+      "dimension": "C",
+      "label": "Burlas por nacionalidad"
+    },
+    {
+      "marker": "LIPT_22",
+      "dimension": "C",
+      "label": "Tareas humillantes forzadas"
+    },
+    {
+      "marker": "LIPT_23",
+      "dimension": "C",
+      "label": "Evaluación maliciosa del trabajo"
+    },
+    {
+      "marker": "LIPT_24",
+      "dimension": "C",
+      "label": "Decisiones cuestionadas sin criterio"
+    },
+    {
+      "marker": "LIPT_25",
+      "dimension": "C",
+      "label": "Palabras obscenas o injurias"
+    },
+    {
+      "marker": "LIPT_26",
+      "dimension": "C",
+      "label": "Insinuaciones sexuales no deseadas"
+    },
+    {
+      "marker": "LIPT_27",
+      "dimension": "C",
+      "label": "Reprensiones públicas"
+    },
+    {
+      "marker": "LIPT_28",
+      "dimension": "C",
+      "label": "Sarcasmo o comentarios hirientes"
+    },
+    {
+      "marker": "LIPT_29",
+      "dimension": "C",
+      "label": "Retención de información clave"
+    },
+    {
+      "marker": "LIPT_30",
+      "dimension": "C",
+      "label": "Plazos imposibles de cumplir"
+    },
+    {
+      "marker": "LIPT_31",
+      "dimension": "C",
+      "label": "Acusaciones fabricadas"
+    },
+    {
+      "marker": "LIPT_32",
+      "dimension": "D",
+      "label": "Retiro total de tareas (escritorio vacío)"
+    },
+    {
+      "marker": "LIPT_33",
+      "dimension": "D",
+      "label": "Tareas inútiles o absurdas"
+    },
+    {
+      "marker": "LIPT_34",
+      "dimension": "D",
+      "label": "Tareas muy inferiores a tu perfil"
+    },
+    {
+      "marker": "LIPT_35",
+      "dimension": "D",
+      "label": "Cambios constantes desmoralizadores"
+    },
+    {
+      "marker": "LIPT_36",
+      "dimension": "D",
+      "label": "Encargos diseñados para fallar"
+    },
+    {
+      "marker": "LIPT_37",
+      "dimension": "D",
+      "label": "Daño o sabotaje a equipo de trabajo"
+    },
+    {
+      "marker": "LIPT_38",
+      "dimension": "D",
+      "label": "Perjuicio económico o retención de pago"
+    },
+    {
+      "marker": "LIPT_39",
+      "dimension": "D",
+      "label": "Destrucción de objetos personales"
+    },
+    {
+      "marker": "LIPT_40",
+      "dimension": "E",
+      "label": "Cargas físicas como castigo"
+    },
+    {
+      "marker": "LIPT_41",
+      "dimension": "E",
+      "label": "Amenazas de violencia física"
+    },
+    {
+      "marker": "LIPT_42",
+      "dimension": "E",
+      "label": "Golpes o agresión física directa"
+    },
+    {
+      "marker": "LIPT_43",
+      "dimension": "E",
+      "label": "Daño físico o enfermedad provocada"
+    },
+    {
+      "marker": "LIPT_44",
+      "dimension": "E",
+      "label": "Evaluación degradante sin competencia"
+    },
+    {
+      "marker": "LIPT_45",
+      "dimension": "E",
+      "label": "Agresión sexual o tocamientos"
+    }
+  ]
 }

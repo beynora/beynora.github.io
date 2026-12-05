@@ -98,7 +98,10 @@ test("Isomorphic Forensic Linter Parity (Global, Boundaries, Ley IV Demonization
   const res = sanitizeFacts(raw);
   assert.equal(res.wasModified, true);
   assert.ok(!res.sanitizedText.toLowerCase().includes("idiota"));
+  assert.ok(!res.sanitizedText.includes("es un incurre en"), "Sin artículo colgante tras reemplazo compuesto");
   assert.ok(res.sanitizedText.includes("actos específicos atribuibles a personas identificadas"));
+  assert.ok(Array.isArray(res.alerts) && res.alerts.length >= 2);
+  assert.ok(res.alerts[0].statutoryBasis.length > 0);
 
   const safe = sanitizeFacts("Análisis de anticorrupto preventivo en acta.");
   assert.equal(safe.wasModified, false);

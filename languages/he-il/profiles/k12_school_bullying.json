@@ -8,22 +8,46 @@
   "recipient_authority": "הנהלה ופיקוח",
   "cc_authority": "יועצת ומחוז חינוך",
   "lipt_questions": [
-    {"id": "LIPT-42", "marker": "LIPT_42", "dimension": "פיזי", "prompt": "מכות או פגיעה פיזית?", "legal_marker": "LIPT-42: פיזי"},
-    {"id": "LIPT-17", "marker": "LIPT_17", "dimension": "מוניטין", "prompt": "חרם או פגיעה ברשת?", "legal_marker": "LIPT-17: רשת"},
-    {"id": "LIPT-11", "marker": "LIPT_11", "dimension": "השגחה", "prompt": "הופרו נהלי מוגנות?", "legal_marker": "LIPT-11: השגחה"},
-    {"id": "LIPT-39", "marker": "LIPT_39", "dimension": "ציוד", "prompt": "השחיתו ציוד לתלמיד?", "legal_marker": "LIPT-39: ציוד"}
+    {
+      "id": "LIPT-42",
+      "marker": "LIPT_42",
+      "dimension": "פיזי",
+      "prompt": "מכות או פגיעה פיזית?",
+      "legal_marker": "LIPT-42: פיזי"
+    },
+    {
+      "id": "LIPT-17",
+      "marker": "LIPT_17",
+      "dimension": "מוניטין",
+      "prompt": "חרם או פגיעה ברשת?",
+      "legal_marker": "LIPT-17: רשת"
+    },
+    {
+      "id": "LIPT-11",
+      "marker": "LIPT_11",
+      "dimension": "השגחה",
+      "prompt": "הופרו נהלי מוגנות?",
+      "legal_marker": "LIPT-11: השגחה"
+    },
+    {
+      "id": "LIPT-39",
+      "marker": "LIPT_39",
+      "dimension": "ציוד",
+      "prompt": "השחיתו ציוד לתלמיד?",
+      "legal_marker": "LIPT-39: ציוד"
+    }
   ],
   "fiduciary_gate": {
     "gate_type": "CIVIL_IN_VIGILANDO",
     "primary_statute": "חוזר מנכ\"ל וזכויות התלמיד",
     "insurance_policy_type": "ביטוח חינוך",
-    "deterrence_threshold": 0.80
+    "deterrence_threshold": 0.8
   },
   "golden_bridge": {
     "mechanism": "PEACEFUL_PROTECTION_ACCORD",
     "statutory_article": "חוזר מנכ\"ל חינוך",
     "uma_daily_cents": 1,
-    "exempt_umas_per_year": 0.0,
+    "exempt_umas_per_year": 0,
     "rehire_clause_text": "תוכנית מוגנות 24ש'",
     "garden_leave_enabled": false,
     "bridge_title": "מוגנות 24 שעות וחובת השגחה:",
@@ -41,11 +65,252 @@
     "anti_emboscada_regla": "ללא ויתור בעל פה; דרוש מסמך.",
     "minuta_15m_plantilla": "נדרשה מוגנות כתובה תוך 24ש'.",
     "aviso_opsec_impresion": "מחשב משותף: USB ומחק הורדות.",
-    "prebunks": ["דרוש אישור מסירה", "פנה להנהלה בלבד", "סכם תוך 15ד'", "ללא העברה כפויה", "שמור תיעוד"],
-    "it_backup_checklist": ["שמור צילומי מסך", "בקש דוח מרפאה", "רשום עדים ושעות", "הגן על פרטיות"]
+    "prebunks": [
+      "דרוש אישור מסירה",
+      "פנה להנהלה בלבד",
+      "סכם תוך 15ד'",
+      "ללא העברה כפויה",
+      "שמור תיעוד"
+    ],
+    "it_backup_checklist": [
+      "שמור צילומי מסך",
+      "בקש דוח מרפאה",
+      "רשום עדים ושעות",
+      "הגן על פרטיות"
+    ]
   },
   "legal_drawer": {
     "summary_label": "חוזר מנכ\"ל וזכויות התלמיד",
-    "citations": ["חוזר מנכ\"ל משרד החינוך.", "חובת זהירות וזכויות התלמיד."]
-  }
+    "citations": [
+      "חוזר מנכ\"ל משרד החינוך.",
+      "חובת זהירות וזכויות התלמיד."
+    ]
+  },
+  "lipt_catalog": [
+    {
+      "marker": "LIPT_01",
+      "dimension": "A",
+      "label": "הגבלת דיבור על ידי מנהל"
+    },
+    {
+      "marker": "LIPT_02",
+      "dimension": "A",
+      "label": "הפרעות רצופות בדיבור"
+    },
+    {
+      "marker": "LIPT_03",
+      "dimension": "A",
+      "label": "הוראות סותרות בעל פה"
+    },
+    {
+      "marker": "LIPT_04",
+      "dimension": "A",
+      "label": "צעקות או גידופים"
+    },
+    {
+      "marker": "LIPT_05",
+      "dimension": "A",
+      "label": "ביקורת מתמשכת על עבודה"
+    },
+    {
+      "marker": "LIPT_06",
+      "dimension": "A",
+      "label": "פגיעה בפרטיות"
+    },
+    {
+      "marker": "LIPT_07",
+      "dimension": "A",
+      "label": "ניתוק קשרים חברתיים"
+    },
+    {
+      "marker": "LIPT_08",
+      "dimension": "A",
+      "label": "שיחות או הודעות מאיימות"
+    },
+    {
+      "marker": "LIPT_09",
+      "dimension": "A",
+      "label": "איומים מילוליים"
+    },
+    {
+      "marker": "LIPT_10",
+      "dimension": "A",
+      "label": "איומים בכתב"
+    },
+    {
+      "marker": "LIPT_11",
+      "dimension": "A",
+      "label": "הימנעות מקשר ומענה"
+    },
+    {
+      "marker": "LIPT_12",
+      "dimension": "B",
+      "label": "הדרה מישיבות ומערכות"
+    },
+    {
+      "marker": "LIPT_13",
+      "dimension": "B",
+      "label": "התנכלות לאחר דיווח"
+    },
+    {
+      "marker": "LIPT_14",
+      "dimension": "B",
+      "label": "הרחקה פיזית מעמיתים"
+    },
+    {
+      "marker": "LIPT_15",
+      "dimension": "B",
+      "label": "איסור על עמיתים לדבר"
+    },
+    {
+      "marker": "LIPT_16",
+      "dimension": "B",
+      "label": "התעלמות מופגנת"
+    },
+    {
+      "marker": "LIPT_17",
+      "dimension": "C",
+      "label": "הפצת שמועות ולשון הרע"
+    },
+    {
+      "marker": "LIPT_18",
+      "dimension": "C",
+      "label": "לעג למוגבלות או מוצא"
+    },
+    {
+      "marker": "LIPT_19",
+      "dimension": "C",
+      "label": "חיקוי פוגעני"
+    },
+    {
+      "marker": "LIPT_20",
+      "dimension": "C",
+      "label": "תקיפת אמונות וערכים"
+    },
+    {
+      "marker": "LIPT_21",
+      "dimension": "C",
+      "label": "לעג ללאום"
+    },
+    {
+      "marker": "LIPT_22",
+      "dimension": "C",
+      "label": "משימות משפילות"
+    },
+    {
+      "marker": "LIPT_23",
+      "dimension": "C",
+      "label": "שיפוט עוין של עבודה"
+    },
+    {
+      "marker": "LIPT_24",
+      "dimension": "C",
+      "label": "ערעור שיטתי על החלטות"
+    },
+    {
+      "marker": "LIPT_25",
+      "dimension": "C",
+      "label": "קללות וניבול פה"
+    },
+    {
+      "marker": "LIPT_26",
+      "dimension": "C",
+      "label": "רמיזות והטרדה מינית"
+    },
+    {
+      "marker": "LIPT_27",
+      "dimension": "C",
+      "label": "נזיפות פומביות"
+    },
+    {
+      "marker": "LIPT_28",
+      "dimension": "C",
+      "label": "ציניות פוגענית"
+    },
+    {
+      "marker": "LIPT_29",
+      "dimension": "C",
+      "label": "מניעת מידע חיוני"
+    },
+    {
+      "marker": "LIPT_30",
+      "dimension": "C",
+      "label": "לוחות זמנים בלתי אפשריים"
+    },
+    {
+      "marker": "LIPT_31",
+      "dimension": "C",
+      "label": "האשמות שווא"
+    },
+    {
+      "marker": "LIPT_32",
+      "dimension": "D",
+      "label": "שולחן ריק ללא משימות"
+    },
+    {
+      "marker": "LIPT_33",
+      "dimension": "D",
+      "label": "מטלות סרק חסרות טעם"
+    },
+    {
+      "marker": "LIPT_34",
+      "dimension": "D",
+      "label": "מטלות מתחת לכישורים"
+    },
+    {
+      "marker": "LIPT_35",
+      "dimension": "D",
+      "label": "שינויים שוחקים תכופים"
+    },
+    {
+      "marker": "LIPT_36",
+      "dimension": "D",
+      "label": "משימות שנועדו לכישלון"
+    },
+    {
+      "marker": "LIPT_37",
+      "dimension": "D",
+      "label": "פגיעה בציוד עבודה"
+    },
+    {
+      "marker": "LIPT_38",
+      "dimension": "D",
+      "label": "פגיעה בשכר או עיכוב"
+    },
+    {
+      "marker": "LIPT_39",
+      "dimension": "D",
+      "label": "השחתת חפצים אישיים"
+    },
+    {
+      "marker": "LIPT_40",
+      "dimension": "E",
+      "label": "עבודה פיזית כעונש"
+    },
+    {
+      "marker": "LIPT_41",
+      "dimension": "E",
+      "label": "איומי אלימות פיזית"
+    },
+    {
+      "marker": "LIPT_42",
+      "dimension": "E",
+      "label": "תקיפה פיזית ישירה"
+    },
+    {
+      "marker": "LIPT_43",
+      "dimension": "E",
+      "label": "גרימת נזק גופני או חולי"
+    },
+    {
+      "marker": "LIPT_44",
+      "dimension": "E",
+      "label": "הערכה משפילה"
+    },
+    {
+      "marker": "LIPT_45",
+      "dimension": "E",
+      "label": "תקיפה או פגיעה מינית"
+    }
+  ]
 }

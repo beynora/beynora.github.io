@@ -15,7 +15,7 @@ import { evaluateDag } from "../web/js/dag_engine.js";
 import { calculateFiduciaryTax } from "../web/js/tax_calculator.js";
 import { renderNotarialSheet, formatMxnFromCents } from "../web/js/sheet_renderer.js";
 import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
-import { t } from "../web/js/i18n.js";
+import { t, detectLangSlugFromLocation } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
 import { canonicalizeAndHash, verifyReceiptJsonBundle, computeFileSha256 } from "../web/js/crypto_ots.js";
 import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt } from "../web/js/print_guard.js";
@@ -304,4 +304,25 @@ test("v1.0.1 SLICE-81/85/86: Presets en arreglo ordenado, defaultSubGate FR/HE, 
   } finally {
     globalThis.__BEYNORA_DATA__ = prevData;
   }
+});
+
+test("v2.0.0 Paridad UI: file:// i18n, Acta IT editable, resumen anónimo y catálogo 45 conductas", () => {
+  assert.equal(detectLangSlugFromLocation("/Users/demo/dist/en-us/index.html"), "en-us");
+  assert.equal(detectLangSlugFromLocation("/dist/fr-fr/index.html"), "fr-fr");
+  assert.equal(detectLangSlugFromLocation("/dist/he-il/index.html"), "he-il");
+  assert.equal(detectLangSlugFromLocation("/dist/index.html"), "es-mx");
+
+  const actaCustom = buildActaIt({
+    state: { fecha: "2026-10-15", promovente: "Ana", entidad: "Corp", digestSha256: "abc123456789", actaFolios: "4 hojas", actaAnexos: "2 USB", actaObservaciones: "Todo intacto" },
+    profile: {}
+  });
+  assert.ok(actaCustom.includes("4 hojas") && actaCustom.includes("2 USB") && actaCustom.includes("Todo intacto"));
+
+  assert.equal(typeof telemetry.getAnonymousTelemetrySummary, "function");
+  const summary = telemetry.getAnonymousTelemetrySummary();
+  assert.equal(summary.count, 0);
+
+  const profPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "profiles", "corporate_labor.json");
+  const corp = JSON.parse(fs.readFileSync(profPath, "utf-8"));
+  assert.equal(corp.lipt_catalog.length, 45);
 });

@@ -1,7 +1,7 @@
-# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v1.0.1)
+# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v2.0.0)
 ## Suite Local-First Multi-Quine LTR/RTL (`es-MX`, `en-US`, `fr-FR`, `he-IL`) — `$0.00/mes`, `C = 0 bits`
 
-> **Estado del Proyecto:** ✅ **Sistema 1 v1.0.1 (Multi-Quine Dual MX/INTL, Geometría Letter/A4, Compuerta Abjad HE y Verificador CLI Offline)**  
+> **Estado del Proyecto:** ✅ **Sistema 1 v2.0.0 (Wizard 3×4 Apple HIG, Catálogo 5D 45 Conductas, Paridad Backend↔UI 100%, RTL Nativo)**  
 > **Especificación Operativa Vigente:** [`SPEC_S1.md`](SPEC_S1.md) (ver también [`PROTOCOLO_PILOTO_5_USUARIOS.md`](PROTOCOLO_PILOTO_5_USUARIOS.md) y compuerta post-release en [`PILOTO_N5_BITACORA.md`](PILOTO_N5_BITACORA.md))  
 > **Hosting Primario & Espejo Público:** Cloudflare Pages (con `dist/_headers` HTTP reales) + Espejo GitHub Pages:  
 > · Español México (`Letter`, LTR): [`https://beynora.github.io/`](https://beynora.github.io/) / [`/es-mx/`](https://beynora.github.io/es-mx/)  
@@ -12,14 +12,14 @@
 > **Repositorio Clonable:** `git clone https://github.com/beynora/beynora.github.io.git`  
 > **Costo de Reposo y Monetización:** **Sin fines de lucro · \$0.00 USD/mes de por vida** (`dist/index.html` y `dist/beynora.html`)  
 > **Invarianza de Red:** **$C = 0\text{ bits}$** (CSP `connect-src 'none'`, `0` `fetch()`, `0` `data:text/css`, anti-`iframe`)  
-> **Presupuesto de Silicio:** **$\le 80\text{ KB}$ raw / $\le 27\text{ KB}$ gzip** (`zlib level 9`, $\le 350$ nodos DOM en `<body>`, compatible `file://` y móvil `<= 768px`)  
+> **Presupuesto de Silicio:** **$\le 140\text{ KB}$ raw / $\le 35\text{ KB}$ gzip** (`zlib level 9`, $\le 350$ nodos DOM en `<body>`, compatible `file://` y móvil `<= 768px`, targets `>= 48px`)  
 > **Salida Material:** **Exactamente 1 Hoja Carta física** (`215.9 × 279.4 mm`, QR texto plano verificable offline + recuadro de acuse `50 × 40 mm`)  
 
 ---
 
-## 🏛️ 1. Propósito y Alcance Verificado (v1.0.1)
+## 🏛️ 1. Propósito y Alcance Verificado (v2.0.0)
 
-Beynora interrumpe la conversión de la hostilidad laboral o escolar en daño material irreparable generando en $< 3\text{ minutos}$ una **Cédula Formal de Preclusión Fiduciaria** en exactamente **1 hoja Carta física**:
+Beynora interrumpe la conversión de la hostilidad laboral o escolar en daño material irreparable guiando al usuario en **3 Modos (`Preparar`, `Ventanilla`, `Verificar`) y 4 Pasos (`Datos`, `Hechos`, `Acuerdo`, `Sellar`)** con inicio limpio (`BLANK`) para emitir en $< 3\text{ minutos}$ una **Cédula Formal de Preclusión Fiduciaria** en exactamente **1 hoja física (`Letter` o `A4`)**:
 1. **Personalidad Jurídica, Sub-compuertas México y Evidencia Local (Nodo 0):** Promovente/Tutor (Art. 425 CCF), Entidad + domicilio opcional, destinatario formal (**Representante Legal con Poder General para Pleitos y Cobranzas** en laboral con selector `Corporativo SOX` / `PyME STPS` / `Gobierno OIC` y citas legales aisladas por sub-compuerta sin fuga SOX/D&O), Fecha Cierta con alerta Art. 518 LFT (`>= 45` días) y fechas futuras, Canal comprobable + hash SHA-256 local en RAM para archivos ($\le 25\text{ MB}$) y umbral narrativo Unicode (`chars().count() >= 15`).
 2. **Tipificación LIPT-5D + `LIPT_OTHER` + Triage Clínico:** Selección binaria de conductas observables + opción libre corta `LIPT_OTHER` (limpiada al cambiar ámbito), frecuencia/duración, detector no destructivo de absolutos (`redFlagBox`) y **Triage de Emergencia Física** (`emergencyTriageBox` con `911`/autoridad).
 3. **4 Preguntas Popperianas + Toggle Nodo 4 + Linter Forense SSOT:** Sustitución global segura Unicode (`profiles/forensic_rules.json`), control real del Puente de Oro (`Node4`) e indicador `#dagProgress` (`Paso X/5`).

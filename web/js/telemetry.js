@@ -1,5 +1,5 @@
 // web/js/telemetry.js
-// BEYNORA v0.8 — Telemetría Estadística Anónima Local (C = 0 bits salientes)
+// BEYNORA v2.0.0 — Telemetría Estadística Anónima Local (C = 0 bits salientes)
 // Los borradores de casos sensibles viven exclusivamente en RAM (nunca en texto plano en localStorage).
 
 const TELEMETRY_KEY = "beynora_anonymous_telemetry_v1";
@@ -30,11 +30,24 @@ export function recordAnonymousOutcome(outcome) {
 
 function getAnonymousTelemetry() {
   try {
+    if (typeof localStorage === "undefined") return [];
     const raw = localStorage.getItem(TELEMETRY_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
+}
+
+export function getAnonymousTelemetrySummary() {
+  const entries = getAnonymousTelemetry().map((r) => ({
+    ambito: r.ambito || "laboral",
+    resultadoRadicacion: r.resultadoRadicacion || "acuse_firmado",
+    respuestaPuenteOro: r.respuestaPuenteOro || "aceptado",
+    diasRespuesta: Number(r.diasRespuesta) || 0,
+    exencionArt93Aplicada: Boolean(r.exencionArt93Aplicada),
+    fechaRegistro: String(r.fechaRegistro || "")
+  }));
+  return { count: entries.length, entries };
 }
 
 export function exportAnonymousTelemetry() {

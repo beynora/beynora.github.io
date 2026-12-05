@@ -1,10 +1,11 @@
-/* BEYNORA v0.9.1 — 1 hoja Carta */
+/* BEYNORA v2.0.0 — 1 hoja Carta/A4 */
 @page{size:letter portrait;margin:12mm 14mm}
 @media print{
   html,body{width:var(--page-w);height:auto;max-height:259mm;overflow:hidden!important;background:#fff!important;color:#000!important;font-size:9pt!important;line-height:1.3!important;margin:0!important;padding:0!important}
-  .apple-toolbar,.apple-inspector,.mobile-view-bar,.webview-banner,.red-flag-box,.emergency-triage-box,.sheet-measure-host,.capacity-wrap,.verify-drawer,dialog,.stealth-overlay,.no-print,button,summary{display:none!important}
+  .apple-toolbar,.apple-inspector,.mobile-view-bar,.webview-banner,#draftLegalBanner,.red-flag-box,.emergency-triage-box,.sheet-measure-host,.capacity-wrap,.case-utility-bar,.wizard-stepper,.anchor-strip,.step-nav-footer,.blocker-list,.linter-alerts-list,dialog,.stealth-overlay,.no-print,button,summary{display:none!important}
   .workspace-grid{display:block!important;height:auto!important;overflow:visible!important}
   .parchment-desk{background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important;display:block!important}
+  .sheet-scale-frame{transform:none!important;margin:0!important;width:100%!important}
   .notarial-sheet{box-shadow:none!important;border:none!important;width:100%!important;max-width:100%!important;min-height:auto!important;height:auto!important;max-height:255mm!important;padding:0!important;margin:0!important;break-inside:avoid!important;page-break-inside:avoid!important;font-size:9pt!important;line-height:1.3!important}
   .notarial-sheet.sheet-compact{font-size:8pt!important;line-height:1.2!important}
   .sheet-compact .sheet-header{padding-bottom:4px!important;margin-bottom:5px!important}

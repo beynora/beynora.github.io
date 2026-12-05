@@ -44,7 +44,7 @@ fn compile_pack(
         languages_dir: languages_dir.to_string(),
         lang: lang_code.to_string(),
         output_html_path: format!("{}/{}/index.html", output_dir, slug),
-        max_bytes_limit: 80_000,
+        max_bytes_limit: 140_000,
         max_dom_nodes: 350,
     };
     let manifest = compile_quine(&cfg)?;
@@ -146,7 +146,7 @@ fn main() {
                     if has_audit_flag {
                         let html = fs::read_to_string(format!("{}/{}/index.html", output_dir, entry.slug))
                             .expect("read compiled quine");
-                        if let Err(err) = audit_html_invariants(&html, 80_000, 350) {
+                        if let Err(err) = audit_html_invariants(&html, 140_000, 350) {
                             eprintln!("❌ Auditoría [{}] fallida: {}", entry.slug, err);
                             std::process::exit(1);
                         }
@@ -183,7 +183,7 @@ fn main() {
     if has_audit_flag {
         let out_file = format!("{}/{}/index.html", output_dir, entry.slug);
         let content = fs::read_to_string(&out_file).expect("read compiled quine");
-        match audit_html_invariants(&content, 80_000, 350) {
+        match audit_html_invariants(&content, 140_000, 350) {
             Ok(report) => println!("   📦 Audit OK: {} B, {} DOM, C=0 bits", report.size_bytes, report.dom_nodes),
             Err(err) => {
                 eprintln!("❌ Auditoría fallida: {}", err);

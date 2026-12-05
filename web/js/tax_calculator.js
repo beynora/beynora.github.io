@@ -3,7 +3,11 @@
 // Espejo isomórfico 100% exacto de crates/beynora-core/src/tax.rs (Art. 93/95/96 LISR Anexo 8 RMF 2026)
 
 export const DEFAULT_UMA_DAILY_CENTS = 11731;
-const DISCLAIMER_ART_93_95 = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? "" : "Art. 93-XIII/95/96 LISR 2026; validar CFCRL.";
+const DEFAULT_UMA_YEAR = 2026;
+const DISCLAIMER_ART_93_95 =
+  (typeof __BEYNORA_MX_TAX__ !== "undefined" && !__BEYNORA_MX_TAX__)
+    ? ""
+    : "Art. 93-XIII y 95 LISR orientativo; validar CFCRL.";
 
 /** [limitInfCents, limitSupCents, fixedFeeCents, rateBps] */
 const ART96_2026_MONTHLY_BRACKETS = Object.freeze([
@@ -100,6 +104,8 @@ export function calculateFiduciaryTax(params) {
     settlementCents,
     totalSettlementCents: settlementCents,
     effectiveYears,
+    umaYear: DEFAULT_UMA_YEAR,
+    cap90UmaCents: exemptLimitCents,
     exemptLimitCents,
     exemptAmountCents,
     taxableAmountCents,

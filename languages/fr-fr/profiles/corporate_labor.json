@@ -8,10 +8,34 @@
   "recipient_authority": "Direction RH et Direction Générale",
   "cc_authority": "CSE (SSCT) et Médecine du travail",
   "lipt_questions": [
-    {"id": "LIPT-12", "marker": "LIPT_12", "dimension": "Isolement", "prompt": "Écarté des réunions, mails ou outils ?", "legal_marker": "LIPT-12 : Exclusion canaux"},
-    {"id": "LIPT-13", "marker": "LIPT_13", "dimension": "Isolement", "prompt": "Représailles après une alerte écrite ?", "legal_marker": "LIPT-13 : Représailles"},
-    {"id": "LIPT-03", "marker": "LIPT_03", "dimension": "Communication", "prompt": "Ordres contradictoires ou humiliants ?", "legal_marker": "LIPT-03 : Ordres contraires"},
-    {"id": "LIPT-07", "marker": "LIPT_07", "dimension": "Communication", "prompt": "Collègues dissuadés de vous parler ?", "legal_marker": "LIPT-07 : Isolement"}
+    {
+      "id": "LIPT-12",
+      "marker": "LIPT_12",
+      "dimension": "Isolement",
+      "prompt": "Écarté des réunions, mails ou outils ?",
+      "legal_marker": "LIPT-12 : Exclusion canaux"
+    },
+    {
+      "id": "LIPT-13",
+      "marker": "LIPT_13",
+      "dimension": "Isolement",
+      "prompt": "Représailles après une alerte écrite ?",
+      "legal_marker": "LIPT-13 : Représailles"
+    },
+    {
+      "id": "LIPT-03",
+      "marker": "LIPT_03",
+      "dimension": "Communication",
+      "prompt": "Ordres contradictoires ou humiliants ?",
+      "legal_marker": "LIPT-03 : Ordres contraires"
+    },
+    {
+      "id": "LIPT-07",
+      "marker": "LIPT_07",
+      "dimension": "Communication",
+      "prompt": "Collègues dissuadés de vous parler ?",
+      "legal_marker": "LIPT-07 : Isolement"
+    }
   ],
   "fiduciary_gate": {
     "gate_type": "SOX_WHISTLEBLOWER",
@@ -23,7 +47,7 @@
     "mechanism": "MUTUAL_AGREEMENT_SETTLEMENT",
     "statutory_article": "Art. L1152-1 / L4121-1 C. trav.",
     "uma_daily_cents": 1,
-    "exempt_umas_per_year": 0.0,
+    "exempt_umas_per_year": 0,
     "rehire_clause_text": "Certificat neutre / Départ apaisé",
     "garden_leave_enabled": true,
     "bridge_title": "PROTOCOLE D'ACCORD AMIABLE (L1152-1 / L4121-1) :",
@@ -36,7 +60,10 @@
       "primary_statute": "C. trav. L1152-1 & CSE",
       "cc_authority": "CSE et Référent Harcèlement",
       "clause_text": "Saisine CSE et obligation de sécurité (L4121-1).",
-      "legal_citations": ["Code du travail L1152-1 / L4121-1.", "CGI art. 80 duodecies."]
+      "legal_citations": [
+        "Code du travail L1152-1 / L4121-1.",
+        "CGI art. 80 duodecies."
+      ]
     },
     {
       "id": "pme_inspection",
@@ -44,7 +71,10 @@
       "primary_statute": "L1152-1 & DREETS",
       "cc_authority": "Inspection du travail et Médecin",
       "clause_text": "Prévention et conciliation avant Prud'hommes.",
-      "legal_citations": ["C. trav. L1152-1 & Inspection.", "CGI art. 80 duodecies."]
+      "legal_citations": [
+        "C. trav. L1152-1 & Inspection.",
+        "CGI art. 80 duodecies."
+      ]
     },
     {
       "id": "public_referent",
@@ -52,7 +82,10 @@
       "primary_statute": "CGFP L133-2 & Sapin II",
       "cc_authority": "Référent & Défenseur des droits",
       "clause_text": "Protection fonctionnelle Sapin II sans représailles.",
-      "legal_citations": ["CGFP L133-2 & Sapin II.", "CGI art. 80 duodecies."]
+      "legal_citations": [
+        "CGFP L133-2 & Sapin II.",
+        "CGI art. 80 duodecies."
+      ]
     }
   ],
   "popperian_questions": [
@@ -88,5 +121,232 @@
       "Code du travail L1152-1 et obligation L4121-1.",
       "CGI art. 80 duodecies (régime fiscal)."
     ]
-  }
+  },
+  "lipt_catalog": [
+    {
+      "marker": "LIPT_01",
+      "dimension": "A",
+      "label": "Parole restreinte par supérieur"
+    },
+    {
+      "marker": "LIPT_02",
+      "dimension": "A",
+      "label": "Interruptions constantes"
+    },
+    {
+      "marker": "LIPT_03",
+      "dimension": "A",
+      "label": "Ordres contradictoires"
+    },
+    {
+      "marker": "LIPT_04",
+      "dimension": "A",
+      "label": "Cris ou injures en public"
+    },
+    {
+      "marker": "LIPT_05",
+      "dimension": "A",
+      "label": "Critique incessante du travail"
+    },
+    {
+      "marker": "LIPT_06",
+      "dimension": "A",
+      "label": "Atteinte à la vie privée"
+    },
+    {
+      "marker": "LIPT_07",
+      "dimension": "A",
+      "label": "Isolement relationnel imposé"
+    },
+    {
+      "marker": "LIPT_08",
+      "dimension": "A",
+      "label": "Appels ou messages intimidants"
+    },
+    {
+      "marker": "LIPT_09",
+      "dimension": "A",
+      "label": "Menaces verbales directes"
+    },
+    {
+      "marker": "LIPT_10",
+      "dimension": "A",
+      "label": "Menaces ou avertissements écrits"
+    },
+    {
+      "marker": "LIPT_11",
+      "dimension": "A",
+      "label": "Refus de contact ou dialogue"
+    },
+    {
+      "marker": "LIPT_12",
+      "dimension": "B",
+      "label": "Écarté des réunions ou outils"
+    },
+    {
+      "marker": "LIPT_13",
+      "dimension": "B",
+      "label": "Représailles après signalement"
+    },
+    {
+      "marker": "LIPT_14",
+      "dimension": "B",
+      "label": "Déplacement isolé de l'équipe"
+    },
+    {
+      "marker": "LIPT_15",
+      "dimension": "B",
+      "label": "Collègues dissuadés de parler"
+    },
+    {
+      "marker": "LIPT_16",
+      "dimension": "B",
+      "label": "Ignoré comme invisible"
+    },
+    {
+      "marker": "LIPT_17",
+      "dimension": "C",
+      "label": "Calomnies et rumeurs"
+    },
+    {
+      "marker": "LIPT_18",
+      "dimension": "C",
+      "label": "Moqueries sur handicap ou origine"
+    },
+    {
+      "marker": "LIPT_19",
+      "dimension": "C",
+      "label": "Imitation vexatoire de gestes"
+    },
+    {
+      "marker": "LIPT_20",
+      "dimension": "C",
+      "label": "Attaques sur convictions"
+    },
+    {
+      "marker": "LIPT_21",
+      "dimension": "C",
+      "label": "Moqueries sur nationalité"
+    },
+    {
+      "marker": "LIPT_22",
+      "dimension": "C",
+      "label": "Tâches humiliantes imposées"
+    },
+    {
+      "marker": "LIPT_23",
+      "dimension": "C",
+      "label": "Évaluation malveillante"
+    },
+    {
+      "marker": "LIPT_24",
+      "dimension": "C",
+      "label": "Décisions systématiquement niées"
+    },
+    {
+      "marker": "LIPT_25",
+      "dimension": "C",
+      "label": "Propos obscènes ou injurieux"
+    },
+    {
+      "marker": "LIPT_26",
+      "dimension": "C",
+      "label": "Avances sexuelles non désirées"
+    },
+    {
+      "marker": "LIPT_27",
+      "dimension": "C",
+      "label": "Réprimandes en public"
+    },
+    {
+      "marker": "LIPT_28",
+      "dimension": "C",
+      "label": "Sarcasmes dévalorisants"
+    },
+    {
+      "marker": "LIPT_29",
+      "dimension": "C",
+      "label": "Rétention d'infos clés"
+    },
+    {
+      "marker": "LIPT_30",
+      "dimension": "C",
+      "label": "Délais impossibles à tenir"
+    },
+    {
+      "marker": "LIPT_31",
+      "dimension": "C",
+      "label": "Accusations fabriquées"
+    },
+    {
+      "marker": "LIPT_32",
+      "dimension": "D",
+      "label": "Placardisation sans tâches"
+    },
+    {
+      "marker": "LIPT_33",
+      "dimension": "D",
+      "label": "Tâches absurdes ou vaines"
+    },
+    {
+      "marker": "LIPT_34",
+      "dimension": "D",
+      "label": "Tâches sous-qualifiées"
+    },
+    {
+      "marker": "LIPT_35",
+      "dimension": "D",
+      "label": "Changements incessants"
+    },
+    {
+      "marker": "LIPT_36",
+      "dimension": "D",
+      "label": "Missions vouées à l'échec"
+    },
+    {
+      "marker": "LIPT_37",
+      "dimension": "D",
+      "label": "Sabotage ou matériel abîmé"
+    },
+    {
+      "marker": "LIPT_38",
+      "dimension": "D",
+      "label": "Préjudice salarial ou retenue"
+    },
+    {
+      "marker": "LIPT_39",
+      "dimension": "D",
+      "label": "Biens personnels détruits"
+    },
+    {
+      "marker": "LIPT_40",
+      "dimension": "E",
+      "label": "Tâches physiques punitives"
+    },
+    {
+      "marker": "LIPT_41",
+      "dimension": "E",
+      "label": "Menaces de violence physique"
+    },
+    {
+      "marker": "LIPT_42",
+      "dimension": "E",
+      "label": "Coups ou agression physique"
+    },
+    {
+      "marker": "LIPT_43",
+      "dimension": "E",
+      "label": "Atteinte à la santé physique"
+    },
+    {
+      "marker": "LIPT_44",
+      "dimension": "E",
+      "label": "Évaluation dégradante"
+    },
+    {
+      "marker": "LIPT_45",
+      "dimension": "E",
+      "label": "Agression sexuelle ou gestes"
+    }
+  ]
 }

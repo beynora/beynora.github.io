@@ -52,7 +52,6 @@ const DEV_FALLBACK_PRESETS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && 
   BLANK: {
     id: "BLANK",
     shortLabel: "+ Tu Caso",
-    nombre: "+ Caso en Blanco",
     ambito: "laboral",
     subGate: "corporate_sox",
     promovente: "",
@@ -66,9 +65,9 @@ const DEV_FALLBACK_PRESETS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && 
     leymannWeekly: false,
     leymannSixMonths: false,
     popperianChecks: [false, false, false, false],
-    antiguedad: 1,
-    salarioMensual: 20000,
-    finiquitoPropuesto: 60000
+    antiguedad: 0,
+    salarioMensual: 0,
+    finiquitoPropuesto: 0
   }
 };
 

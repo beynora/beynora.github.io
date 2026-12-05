@@ -319,6 +319,7 @@ fn test_v101_multilang_profiles_packs_and_geometry_guard() {
             let prof: Profile = serde_json::from_str(&read_workspace_file(&p_path))
                 .unwrap_or_else(|e| panic!("JSON inválido {}: {}", p_path, e));
             assert!(prof.validate().is_ok(), "Perfil inválido {}", p_path);
+            assert_eq!(prof.lipt_catalog.len(), 45, "Catálogo 5D incompleto en {}", p_path);
         }
     }
 

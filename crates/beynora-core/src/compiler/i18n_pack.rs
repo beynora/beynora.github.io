@@ -357,7 +357,7 @@ pub fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bo
         "integrityBadgeComplete", "sheetTitleLaboral", "sheetTitleEscolar", "webviewWarning",
         "capacityOk", "capacityCompact", "capacityOver", "minutaCopied", "minutaCopyError",
         "overflowBlocked", "verifySealMatch", "verifySealMismatch", "actaItCopied",
-        "fileHashAttached", "iframeBlockedWarning", "missingSalaryIsr", "missingSalaryNet",
+        "iframeBlockedWarning", "missingSalaryIsr", "missingSalaryNet",
         "verifyReceiptOk", "verifyReceiptTampered", "verifyReceiptInvalid",
         "evTag", "errFileInv", "errFileBig", "rcptPrefix",
         "lp", "sp", "le", "se", "st", "la", "em", "df", "rx", "dc", "dp", "rg", "cl", "cp",
@@ -366,6 +366,11 @@ pub fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bo
         "k0", "k1", "k2", "k3", "k4",
         "dt", "dm", "dn", "mt", "mp", "me", "md", "ag", "al", "ac", "as", "af",
         "f0", "f1", "f2", "f3", "f4",
+        "anchorStepFmt", "scopeEscolar", "anchorReady", "anchorBlocked",
+        "tenureRoundBadge", "taxCapUmaFmt", "whyToggle", "statutoryBasisLbl", "liptRemoveChip",
+        "shaCopied", "filesAttachedFmt", "historyEmpty", "historyCountFmt", "historyColDate",
+        "historyColStatus", "historyColOutcome",
+        "fiduciaryNoticeLbl", "lblActaFolios", "lblActaAnexos", "lblActaObs", "scopeLaboral",
     ];
     let mut out = serde_json::Map::new();
     for k in RUNTIME_KEYS {
@@ -422,9 +427,7 @@ pub fn project_ui_presets(presets: &serde_json::Value) -> serde_json::Value {
         }
         for k in ["subGate", "promovente", "entidad", "rfc", "canal", "hechos", "domicilio", "fecha"] {
             if let Some(v) = pval.get(k).and_then(|s| s.as_str()) {
-                if !v.is_empty() {
-                    m.insert(k.to_string(), serde_json::json!(v));
-                }
+                m.insert(k.to_string(), serde_json::json!(v));
             }
         }
         for k in ["leymannWeekly", "leymannSixMonths"] {

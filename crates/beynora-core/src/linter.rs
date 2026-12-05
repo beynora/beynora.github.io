@@ -288,4 +288,17 @@ mod tests {
         let clean = detect_emergency_triage("Me excluyeron de la junta semanal de equipo.");
         assert!(clean.is_empty());
     }
+
+    #[test]
+    fn test_compound_insult_grammar_no_dangling_article() {
+        let raw = "Mi jefe es un idiota y es un psicópata frente al equipo.";
+        let res = sanitize_facts(raw);
+        assert!(res.was_modified);
+        assert!(
+            !res.sanitized_text.contains("es un incurre en"),
+            "No debe dejar artículo colgante: {}",
+            res.sanitized_text
+        );
+        assert!(res.sanitized_text.starts_with("Mi jefe incurre en conducta"));
+    }
 }

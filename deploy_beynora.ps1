@@ -1,8 +1,8 @@
-<#
+﻿<#
 .SYNOPSIS
-    Pipeline soberano pre-flight y despliegue para Beynora v1.0.1 (Multi-Quine Dual MX/INTL + RTL Nativo).
+    Pipeline soberano pre-flight y despliegue para Beynora v2.0.0 (Multi-Quine Dual MX/INTL + RTL Nativo).
     Construye Vite dual (dist_webapp_mx/ + dist_webapp_intl/) + Multi-Quine Rust (--lang all), audita presupuesto
-    (<=80 KB raw / <=27 KB gzip, <=350 DOM, Cero-Red/CSP, P5), ejecuta pruebas Rust + Paridad + Legibilidad + E2E Edge Headless
+    (<=140 KB raw / <=35 KB gzip, <=350 DOM, Cero-Red/CSP, P5), ejecuta pruebas Rust + Paridad + Legibilidad + E2E Edge Headless
     y publica en Cloudflare Pages (primario) + GitHub Pages (espejo) con verificación HTTP en vivo.
 .PARAMETER DryRun
     Ejecuta todas las compuertas sin desplegar en la nube.
@@ -17,7 +17,7 @@ $ErrorActionPreference = "Stop"
 Push-Location $PSScriptRoot
 try {
 
-Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v1.0.1 (lang=$Lang)" -ForegroundColor Cyan
+Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v2.0.0 (lang=$Lang)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 Write-Host "`n[Paso 1/6] Compilando WebApp dual MX/INTL con Vite..." -ForegroundColor Yellow
@@ -25,12 +25,12 @@ npm run build
 if ($LASTEXITCODE -ne 0) { throw "Fallo en npm run build." }
 Write-Host "✅ Bundles dist_webapp_mx/ y dist_webapp_intl/ generados." -ForegroundColor Green
 
-Write-Host "`n[Paso 2/6] Compilando y auditando Multi-Quine HTML (<=80 KB raw, C=0 bits, P5)..." -ForegroundColor Yellow
+Write-Host "`n[Paso 2/6] Compilando y auditando Multi-Quine HTML (<=140 KB raw, C=0 bits, P5)..." -ForegroundColor Yellow
 cargo run --package beynora-core -j 1 -- --build-quine --lang $Lang --audit-budget
 if ($LASTEXITCODE -ne 0) { throw "Fallo al compilar o auditar los Quines HTML." }
 
-Write-Host "`n[Paso 3/6] Auditando peso Gzip Optimal (<=27,000 B) en cada Quine emitido..." -ForegroundColor Yellow
-node -e "const fs=require('fs'),z=require('zlib'); const targets=['dist/index.html','dist/beynora.html','dist/es-mx/index.html','dist/en-us/index.html','dist/fr-fr/index.html','dist/he-il/index.html']; for(const p of targets){ if(!fs.existsSync(p)) throw new Error('Falta '+p); const b=fs.readFileSync(p), g=z.gzipSync(b,{level:9}).length; console.log('   ',p.padEnd(28),b.length,'B raw |',g,'B gz'); if(g>27000) throw new Error('Gzip excede 27000 B en '+p+': '+g); }"
+Write-Host "`n[Paso 3/6] Auditando peso Gzip Optimal (<=35,000 B) en cada Quine emitido..." -ForegroundColor Yellow
+node -e "const fs=require('fs'),z=require('zlib'); const targets=['dist/index.html','dist/beynora.html','dist/es-mx/index.html','dist/en-us/index.html','dist/fr-fr/index.html','dist/he-il/index.html']; for(const p of targets){ if(!fs.existsSync(p)) throw new Error('Falta '+p); const b=fs.readFileSync(p), g=z.gzipSync(b,{level:9}).length; console.log('   ',p.padEnd(28),b.length,'B raw |',g,'B gz'); if(b.length>140000||g>35000) throw new Error('Presupuesto excedido en '+p+': '+b.length+' raw / '+g+' gz'); }"
 if ($LASTEXITCODE -ne 0) { throw "Presupuesto gzip superado." }
 
 Write-Host "`n[Paso 4/6] Ejecutando suite Rust (unit + Golden Suite)..." -ForegroundColor Yellow

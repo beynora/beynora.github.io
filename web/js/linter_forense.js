@@ -9,9 +9,21 @@ const FALLBACK_FORENSIC_RULES = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" 
     id: "RULE_INSULT_SUPERVISOR",
     lang: "es",
     pattern_terms: [
+      "es un incompetente",
       "es un desgraciado",
+      "es un psicópata",
+      "es un psicopata",
+      "es un corrupto",
+      "es un maldito",
+      "es una maldita",
+      "es una idiota",
+      "es un imbécil",
+      "es un imbecil",
+      "es un idiota",
       "incompetente",
       "corrupto",
+      "imbécil",
+      "imbecil",
       "idiota",
       "psicopata",
       "psicópata",
@@ -165,21 +177,30 @@ export function sanitizeFacts(rawText, customRules = null) {
   const rules = resolveSsotList(customRules, "forensicRules", FALLBACK_FORENSIC_RULES);
   let currentText = text;
   const applied = [];
+  const alerts = [];
 
   for (const rule of rules) {
     const rawTerms = rule.pattern_terms || rule.patternTerms || [];
     const terms = [...rawTerms].sort((a, b) => b.length - a.length || a.localeCompare(b));
     let ruleTriggered = false;
+    let firstMatchedTerm = "";
 
     for (const term of terms) {
       const res = replaceTermGlobalBoundary(currentText, term, rule.replacement);
       if (res.replaced) {
+        if (!ruleTriggered) firstMatchedTerm = term;
         ruleTriggered = true;
         currentText = res.text;
       }
     }
     if (ruleTriggered) {
       applied.push(rule.id);
+      alerts.push({
+        id: rule.id,
+        matchedTerm: firstMatchedTerm,
+        replacement: rule.replacement,
+        statutoryBasis: rule.statutory_basis || rule.statutoryBasis || ""
+      });
     }
   }
 
@@ -187,6 +208,7 @@ export function sanitizeFacts(rawText, customRules = null) {
     originalText: text,
     sanitizedText: currentText,
     rulesApplied: applied,
+    alerts,
     wasModified: currentText !== text
   };
 }
@@ -198,6 +220,7 @@ export function sanitizeForensicText(rawText, customRules = null) {
     sanitized: res.sanitizedText,
     replacementsCount: res.rulesApplied.length,
     rulesApplied: res.rulesApplied,
+    alerts: res.alerts,
     wasModified: res.wasModified
   };
 }

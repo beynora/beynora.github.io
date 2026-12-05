@@ -1,5 +1,5 @@
 // crates/beynora-core/src/compiler/audit.rs
-// Auditoría determinista de presupuesto físico (<= 80 KB), nodos DOM (<= 350), Cero-Red/CSP y P5 i18n
+// Auditoría determinista de presupuesto físico (<= 140 KB raw / <= 35 KB gz), nodos DOM (<= 350), Cero-Red/CSP y P5 i18n
 
 use std::fs;
 use std::path::Path;

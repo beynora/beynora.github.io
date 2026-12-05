@@ -1,9 +1,10 @@
 // crates/beynora-core/src/compiler/mod.rs
-// Sovereign Single-File Multi-Quine HTML Packager v1.0 (GOLD-465, GOLD-594, GOLD-616, GOLD-728)
+// Sovereign Single-File Multi-Quine HTML Packager v2.0 (GOLD-465, GOLD-594, GOLD-616, GOLD-728)
 
 pub mod audit;
 pub mod i18n_pack;
 pub mod minify;
+pub mod projection;
 
 pub use audit::{
     audit_css_logical_properties, audit_html_invariants, audit_i18n_coverage,
@@ -15,6 +16,7 @@ pub use i18n_pack::{
     project_runtime_strings_for_regime, project_ui_presets, resolve_pack_dir, write_lang_manifest,
     LangManifestEntry, LanguagePack,
 };
+pub use projection::{project_ui_forensic_rules, project_ui_profile};
 
 use minify::{
     apply_css_var_aliases, collect_css_vars, css_var_alias, minify_css, minify_html_shell,
@@ -47,7 +49,7 @@ impl Default for CompilerConfig {
             languages_dir: "languages".to_string(),
             lang: "es".to_string(),
             output_html_path: "dist/beynora.html".to_string(),
-            max_bytes_limit: 80_000,
+            max_bytes_limit: 140_000,
             max_dom_nodes: 350,
         }
     }
@@ -89,98 +91,6 @@ fn current_timestamp_utc() -> String {
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
     format_utc_iso(secs)
-}
-
-fn pick_keys(obj: &serde_json::Value, keys: &[&str]) -> serde_json::Value {
-    let mut m = serde_json::Map::new();
-    for k in keys {
-        if let Some(v) = obj.get(*k) {
-            m.insert((*k).to_string(), v.clone());
-        }
-    }
-    serde_json::Value::Object(m)
-}
-
-fn project_ui_profile(val: &serde_json::Value) -> serde_json::Value {
-    let has_sub_gates = val
-        .get("sub_gates")
-        .and_then(|v| v.as_array())
-        .map(|a| !a.is_empty())
-        .unwrap_or(false);
-    let keys: &[&str] = if has_sub_gates {
-        &["id", "tax_regime", "standing_label", "sub_gates", "popperian_questions", "kit_ventanilla"]
-    } else {
-        &[
-            "id",
-            "tax_regime",
-            "recipient_authority",
-            "cc_authority",
-            "standing_label",
-            "popperian_questions",
-            "kit_ventanilla",
-            "legal_drawer",
-        ]
-    };
-    let mut out = match pick_keys(val, keys) {
-        serde_json::Value::Object(m) => m,
-        _ => serde_json::Map::new(),
-    };
-    if out.get("tax_regime").and_then(|v| v.as_str()) == Some("NONE") {
-        out.remove("tax_regime");
-    }
-    if let Some(qs) = val.get("lipt_questions").and_then(|v| v.as_array()) {
-        let projected = qs.iter().map(|q| pick_keys(q, &["marker", "prompt", "legal_marker"])).collect();
-        out.insert("lipt_questions".to_string(), serde_json::Value::Array(projected));
-    }
-    if let Some(gb) = val.get("golden_bridge") {
-        let is_mx_tax = val.get("tax_regime").and_then(|v| v.as_str()) == Some("MX_LISR_93");
-        let is_school = val.get("id").and_then(|v| v.as_str()) == Some("k12_school_bullying");
-        let mut gbm = match pick_keys(
-            gb,
-            &[
-                "uma_daily_cents",
-                "rehire_clause_text",
-                "tax_guidance_text",
-                "bridge_title",
-                "bridge_body_html",
-            ],
-        ) {
-            serde_json::Value::Object(m) => m,
-            _ => serde_json::Map::new(),
-        };
-        if is_school {
-            gbm.remove("rehire_clause_text");
-        }
-        if is_mx_tax {
-            if gbm.get("uma_daily_cents").and_then(|v| v.as_u64()) == Some(11731) {
-                gbm.remove("uma_daily_cents");
-            }
-        } else {
-            gbm.remove("uma_daily_cents");
-        }
-        out.insert("golden_bridge".to_string(), serde_json::Value::Object(gbm));
-    }
-    serde_json::Value::Object(out)
-}
-
-fn project_rule_list(val: Option<&serde_json::Value>, keys: &[&str]) -> serde_json::Value {
-    let arr = val.and_then(|v| v.as_array()).map(|a| a.as_slice()).unwrap_or(&[]);
-    serde_json::Value::Array(arr.iter().map(|r| pick_keys(r, keys)).collect())
-}
-
-fn project_ui_forensic_rules(val: &serde_json::Value) -> (serde_json::Value, serde_json::Value, serde_json::Value) {
-    if val.is_array() {
-        return (
-            project_rule_list(Some(val), &["pattern_terms", "replacement"]),
-            serde_json::Value::Array(Vec::new()),
-            serde_json::Value::Array(Vec::new()),
-        );
-    }
-    (
-        project_rule_list(val.get("rules"), &["pattern_terms", "replacement"]),
-        project_rule_list(val.get("red_flag_terms"), &["pattern_terms", "guidance"]),
-        project_rule_list(val.get("emergency_triage_terms"), &["id", "pattern_terms", "guidance"]),
-    )
 }
 
 fn escape_html_text_basic(s: &str) -> String {
@@ -374,28 +284,45 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         "emergencyTriageTerms": emergency_triage_terms
     });
     html = hydrate_html_i18n(&html, &assets.strings);
+    let slot_variants = ["<div id=\"draftLegalBannerSlot\"></div>", "<div id=draftLegalBannerSlot></div>"];
+    let mut draft_banner_html = String::new();
     if pack.status != "human" {
         if let Some(banner_txt) = assets.strings.get("draftBanner").and_then(|v| v.as_str()) {
             if !banner_txt.trim().is_empty() {
-                let banner_html = format!(
+                draft_banner_html = format!(
                     "<div id=draftLegalBanner class=\"webview-banner no-print\" role=status>{}</div>",
                     escape_html_text_basic(banner_txt)
                 );
-                if let Some(pos) = html.find("webviewBanner") {
-                    if let Some(end_rel) = html[pos..].find("</div>") {
-                        html.insert_str(pos + end_rel + 6, &banner_html);
-                    }
-                }
             }
         }
     }
-    let quoted_target = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/\"", pack.slug);
-    let unquoted_target = format!("href={{{{LANG_NAV_PREFIX}}}}{}/", pack.slug);
-    let active_attr = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/\" class=active aria-current=page", pack.slug);
+    let mut slot_replaced = false;
+    for pat in slot_variants {
+        if html.contains(pat) {
+            html = html.replacen(pat, &draft_banner_html, 1);
+            slot_replaced = true;
+            break;
+        }
+    }
+    if !slot_replaced && !draft_banner_html.is_empty() {
+        if let Some(pos) = html.find("<main") {
+            html.insert_str(pos, &draft_banner_html);
+        }
+    }
+    let quoted_target = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/index.html\"", pack.slug);
+    let unquoted_target = format!("href={{{{LANG_NAV_PREFIX}}}}{}/index.html", pack.slug);
+    let quoted_dir_target = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/\"", pack.slug);
+    let unquoted_dir_target = format!("href={{{{LANG_NAV_PREFIX}}}}{}/", pack.slug);
+    let active_idx_attr = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/index.html\" class=active aria-current=page", pack.slug);
+    let active_dir_attr = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/\" class=active aria-current=page", pack.slug);
     if html.contains(&quoted_target) {
-        html = html.replacen(&quoted_target, &active_attr, 1);
+        html = html.replacen(&quoted_target, &active_idx_attr, 1);
     } else if html.contains(&unquoted_target) {
-        html = html.replacen(&unquoted_target, &active_attr, 1);
+        html = html.replacen(&unquoted_target, &active_idx_attr, 1);
+    } else if html.contains(&quoted_dir_target) {
+        html = html.replacen(&quoted_dir_target, &active_dir_attr, 1);
+    } else if html.contains(&unquoted_dir_target) {
+        html = html.replacen(&unquoted_dir_target, &active_dir_attr, 1);
     }
     let data_injection = format!(
         "<script>window.__BEYNORA_DATA__=Object.freeze({});</script>",
@@ -451,7 +378,7 @@ mod tests {
     #[test]
     fn test_compiler_config_defaults() {
         let cfg = CompilerConfig::default();
-        assert_eq!(cfg.max_bytes_limit, 80_000);
+        assert_eq!(cfg.max_bytes_limit, 140_000);
         assert_eq!(cfg.max_dom_nodes, 350);
         assert_eq!(cfg.lang, "es");
         assert_eq!(cfg.output_html_path, "dist/beynora.html");

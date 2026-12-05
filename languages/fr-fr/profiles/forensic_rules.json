@@ -3,7 +3,7 @@
     {
       "id": "RULE_INSULT_SUPERVISOR",
       "lang": "fr-fr",
-      "pattern_terms": ["est un incapable", "incompétent", "corrompu", "idiot", "psychopathe"],
+      "pattern_terms": ["est un psychopathe", "est un incapable", "est incompétent", "est corrompu", "est un idiot", "incompétent", "corrompu", "idiot", "psychopathe"],
       "replacement": "a adopté un comportement asymétrique sans justification fonctionnelle ni conformité interne",
       "statutory_basis": "Protection contre la diffamation (Anti-DARVO)."
     },

@@ -3,7 +3,7 @@
     {
       "id": "RULE_INSULT_SUPERVISOR",
       "lang": "en-us",
-      "pattern_terms": ["is a jerk", "incompetent", "corrupt", "idiot", "psychopath", "scumbag"],
+      "pattern_terms": ["is a psychopath", "is incompetent", "is a scumbag", "is an idiot", "is corrupt", "is a jerk", "incompetent", "corrupt", "idiot", "psychopath", "scumbag"],
       "replacement": "engaged in asymmetric conduct lacking operational justification and inconsistent with internal policy",
       "statutory_basis": "Anti-DARVO defamation guard."
     },

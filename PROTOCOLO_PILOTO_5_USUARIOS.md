@@ -10,7 +10,7 @@
 
 ## 2. Protocolo Paso a Paso (Cero Nube, OPSEC Estricta)
 1. **Entrega offline o URL HTTPS:** Abrir `https://beynora.github.io/` o copia local `beynora.html` en Chrome/Safari/Edge (evitar visores in-app de WhatsApp/Instagram; verificar ausencia de `#iframeBlockBanner`).
-2. **Medición de energía de activación ($T_0 \le 10\text{ min}$):** Cronometrar desde apertura en blanco (`BLANK`) hasta vista previa de impresión sin ayuda técnica externa.
+2. **Medición de energía de activación ($T_0 \le 10\text{ min}$):** Cronometrar desde inicio limpio (`BLANK`) en el Paso 1 hasta vista previa en el Paso 4 sin ayuda técnica externa (sin pulsar `#btnLoadDemo`).
 3. **Verificación de salvaguardas clínicas/legales:**
    - Si aparece `#emergencyTriageBox` (riesgo físico/amenaza grave), confirmar que el usuario entiende el canal `911`/autoridad y decide libremente continuar o buscar resguardo inmediato.
    - Si aparece `#dateAlertBox` (Art. 518 LFT o fecha futura), verificar corrección o priorización urgente ante PROFEDET/CFCRL.

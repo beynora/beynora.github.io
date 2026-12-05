@@ -3,7 +3,7 @@
     {
       "id": "RULE_INSULT_SUPERVISOR",
       "lang": "he-il",
-      "pattern_terms": ["טיפש", "אידיוט", "מושחת", "פסיכופת"],
+      "pattern_terms": ["הוא פסיכופת", "הוא אידיוט", "הוא מושחת", "הוא טיפש", "טיפש", "אידיוט", "מושחת", "פסיכופת"],
       "replacement": "נהג באופן חריג ללא הצדקה תפעולית",
       "statutory_basis": "Anti-DARVO"
     },

@@ -192,24 +192,46 @@ export async function verifyReceiptJsonBundle(rawJsonText, expectedHashOrQr = ""
   try {
     parsed = JSON.parse(String(rawJsonText || ""));
   } catch {
-    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "" };
+    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "", expectedSha256: "", meta: null };
   }
   const receipt = parsed?.receipt && typeof parsed.receipt === "object"
     ? parsed.receipt
     : (parsed?.schema === "beynora.receipt.v2" ? parsed : null);
   if (!receipt || receipt.schema !== "beynora.receipt.v2") {
-    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "" };
+    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "", expectedSha256: "", meta: null };
   }
   const computedSha256 = await canonicalizeAndHash(receipt);
   const declaredSha256 = String(parsed?.sha256 || "").trim().toLowerCase();
+  const meta = {
+    schema: receipt.schema,
+    scope: receipt.scope || "",
+    date: receipt.date || ""
+  };
   if (declaredSha256 && computedSha256 !== declaredSha256) {
-    return { ok: false, status: "tampered", computedSha256, declaredSha256 };
+    return { ok: false, status: "tampered", computedSha256, declaredSha256, expectedSha256: declaredSha256, meta };
   }
   if (String(expectedHashOrQr || "").trim()) {
     const res = verifySealHash(computedSha256, expectedHashOrQr);
     if (!res.valid) {
-      return { ok: false, status: "mismatch", computedSha256, declaredSha256 };
+      return { ok: false, status: "mismatch", computedSha256, declaredSha256, expectedSha256: res.normalizedCandidate, meta };
     }
+    return { ok: true, status: "valid", computedSha256, declaredSha256, expectedSha256: res.normalizedCandidate, meta };
   }
-  return { ok: true, status: "valid", computedSha256, declaredSha256 };
+  return { ok: true, status: "valid", computedSha256, declaredSha256, expectedSha256: declaredSha256, meta };
+}
+
+export async function compareFileToSeal(file, expectedHashOrQr = "") {
+  const computedSha256 = await computeFileSha256(file);
+  const cand = String(expectedHashOrQr || "").trim();
+  if (!cand) {
+    return { ok: true, status: "valid", computedSha256, expectedSha256: "", meta: { fileName: file?.name || "" } };
+  }
+  const res = verifySealHash(computedSha256, cand);
+  return {
+    ok: res.valid,
+    status: res.valid ? "valid" : "mismatch",
+    computedSha256,
+    expectedSha256: res.normalizedCandidate,
+    meta: { fileName: file?.name || "" }
+  };
 }

@@ -1,6 +1,6 @@
 // web/js/stealth_overlay.js
-// Treisman-Goffman HUM-011 & Sarter-Woods Anti-Capture-Slip (ARB-BEYNORA-24 / D-19)
-// Si existe un <dialog open>, Esc cierra el modal antes de activar Stealth; Shift+Esc purga RAM siempre.
+// Treisman-Goffman HUM-011 & Sarter-Woods Anti-Capture-Slip (ARB-BEYNORA-24 / D-95)
+// Esc activa stealth neutral; botón Borrar abre confirmación 2-step (#confirmPurgeModal); Shift+Esc purga RAM siempre.
 
 import { t } from "./i18n.js";
 
@@ -38,25 +38,42 @@ export function bindStealthAndPanic({ onPanicPurge }) {
   const btnStealth = document.getElementById("btnStealthToggle");
   const btnExitOverlay = document.getElementById("btnExitStealthOverlay");
   const btnPanic = document.getElementById("btnPanic");
+  const confirmModal = document.getElementById("confirmPurgeModal");
+  const btnConfirmPurge = document.getElementById("btnConfirmPurge");
+  const btnCancelPurge = document.getElementById("btnCancelPurge");
   const stealthBrand = document.querySelector(".suite-brand");
+
+  const runImmediatePurge = () => {
+    closeAnyOpenDialogs();
+    if (typeof onPanicPurge === "function") onPanicPurge();
+    setStealthOverlay(true);
+  };
 
   if (btnStealth) btnStealth.addEventListener("click", toggleStealthOverlay);
   if (btnExitOverlay) btnExitOverlay.addEventListener("click", () => setStealthOverlay(false));
 
   if (btnPanic) {
     btnPanic.addEventListener("click", () => {
-      closeAnyOpenDialogs();
-      if (typeof onPanicPurge === "function") onPanicPurge();
-      setStealthOverlay(true);
+      if (confirmModal && typeof confirmModal.showModal === "function") {
+        confirmModal.showModal();
+      } else if (confirmModal) {
+        confirmModal.setAttribute("open", "true");
+      } else {
+        runImmediatePurge();
+      }
     });
   }
+
+  btnCancelPurge?.addEventListener("click", () => {
+    if (typeof confirmModal?.close === "function") confirmModal.close();
+    else confirmModal?.removeAttribute("open");
+  });
+  btnConfirmPurge?.addEventListener("click", runImmediatePurge);
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && e.shiftKey) {
       e.preventDefault();
-      closeAnyOpenDialogs();
-      if (typeof onPanicPurge === "function") onPanicPurge();
-      setStealthOverlay(true);
+      runImmediatePurge();
       return;
     }
     if (e.key === "Escape") {
@@ -71,7 +88,7 @@ export function bindStealthAndPanic({ onPanicPurge }) {
     }
   });
 
-  // Doble toque en .suite-brand (izquierda) para móviles sin colisionar con Borrar/Imprimir (HUM-011)
+  // Doble toque en .suite-brand (izquierda) para móviles sin colisionar con acciones primarias
   let lastTap = 0;
   if (stealthBrand) {
     stealthBrand.addEventListener("touchend", (e) => {

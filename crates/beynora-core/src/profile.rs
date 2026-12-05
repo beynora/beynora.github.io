@@ -121,6 +121,14 @@ pub struct LiptQuestion {
     pub legal_marker: String,           // Código procesal impreso en la Cédula
 }
 
+/// Entrada del catálogo completo LIPT-5D (45 conductas en 5 dimensiones A–E)
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct LiptCatalogEntry {
+    pub marker: LeymannMarker,
+    pub dimension: String,
+    pub label: String,
+}
+
 /// Configuración de la compuerta fiduciaria y seguro civil
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct FiduciaryGateConfig {
@@ -212,6 +220,8 @@ pub struct Profile {
     pub sub_gates: Vec<SubGateConfig>,
     #[serde(default)]
     pub kit_ventanilla: Option<KitVentanilla>,
+    #[serde(default)]
+    pub lipt_catalog: Vec<LiptCatalogEntry>,
 }
 
 impl Profile {

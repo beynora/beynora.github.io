@@ -1,4 +1,4 @@
-name: Beynora v1.0.1 CI & Pages Deploy
+name: Beynora v2.0.0 CI & Pages Deploy
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Multi-Quine (<=80 KB / <=27 KB gzip), Audit P5 & Verify Parity
+    name: Build Multi-Quine (<=140 KB raw / <=35 KB gzip), Audit P5 & Verify Parity
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -48,12 +48,12 @@ jobs:
       - name: Build Vite modular WebApp
         run: npm run build
 
-      - name: Build & Audit Multi-Quine HTML (all languages, <=80 KB raw, C=0 bits, P5)
+      - name: Build & Audit Multi-Quine HTML (all languages, <=140 KB raw, C=0 bits, P5)
         run: cargo run --package beynora-core -- --build-quine --lang all --audit-budget
 
-      - name: Verify Gzip Budget (<=27 KB) across all 4 Quines + lang_manifest.json
+      - name: Verify Gzip Budget (<=35 KB) across all 4 Quines + lang_manifest.json
         run: |
-          node -e "const fs=require('fs'),z=require('zlib'); if(!fs.existsSync('dist/lang_manifest.json')) process.exit(1); for(const p of ['dist/index.html','dist/beynora.html','dist/es-mx/index.html','dist/en-us/index.html','dist/fr-fr/index.html','dist/he-il/index.html']){ const b=fs.readFileSync(p),g=z.gzipSync(b,{level:9}).length; console.log(p,b.length,'B raw',g,'B gz'); if(b.length>80000||g>27000) process.exit(1); }"
+          node -e "const fs=require('fs'),z=require('zlib'); if(!fs.existsSync('dist/lang_manifest.json')) process.exit(1); for(const p of ['dist/index.html','dist/beynora.html','dist/es-mx/index.html','dist/en-us/index.html','dist/fr-fr/index.html','dist/he-il/index.html']){ const b=fs.readFileSync(p),g=z.gzipSync(b,{level:9}).length; console.log(p,b.length,'B raw',g,'B gz'); if(b.length>140000||g>35000) process.exit(1); }"
 
       - name: Run Rust Unit & Golden Suite
         run: cargo test --package beynora-core

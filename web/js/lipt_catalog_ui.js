@@ -1,0 +1,116 @@
+// web/js/lipt_catalog_ui.js — Catálogo interactivo LIPT-5D (45 conductas · LCOM4=1)
+
+import { t } from "./i18n.js";
+import { escapeHtml } from "./inspector_ui.js";
+
+const DIM_NAMES = Object.freeze({
+  A: "A (01–11)",
+  B: "B (12–16)",
+  C: "C (17–31)",
+  D: "D (32–39)",
+  E: "E (40–45)"
+});
+
+function normalizeCatalog(raw) {
+  return (Array.isArray(raw) ? raw : []).map((item) => {
+    if (typeof item === "string") {
+      const [dimension, rawM, ...rest] = item.split("|");
+      const marker = rawM.startsWith("LIPT_") ? rawM : `LIPT_${rawM}`;
+      return { dimension, marker, label: rest.join("|") };
+    }
+    return item;
+  });
+}
+
+export function renderExtraMarkerChips({ wrap, profile, state, onChange }) {
+  if (!wrap) return;
+  const quickSet = new Set((profile?.lipt_questions || []).map((q) => q.marker));
+  const rawCat = profile?.lipt_catalog?.length ? profile.lipt_catalog : (globalThis.__BEYNORA_DATA__?.profiles?.corporate_labor?.lipt_catalog || []);
+  const catalog = normalizeCatalog(rawCat);
+  const extras = (state.liptMarkers || []).filter((m) => !quickSet.has(m));
+  wrap.innerHTML = extras
+    .map((m) => {
+      const entry = catalog.find((x) => x.marker === m);
+      const text = entry ? `${m.replace("_", "-")}: ${entry.label}` : m;
+      return `<span class="marker-chip">${escapeHtml(text)} <button type="button" class="chip-rm" data-rm-marker="${escapeHtml(m)}" aria-label="${escapeHtml(t("liptRemoveChip"))}">×</button></span>`;
+    })
+    .join("");
+  wrap.querySelectorAll("button[data-rm-marker]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.rmMarker;
+      state.liptMarkers = state.liptMarkers.filter((x) => x !== target);
+      onChange?.();
+    });
+  });
+}
+
+function renderLiptCatalogModal({ bodyEl, query = "", profile, state, onChange }) {
+  if (!bodyEl) return;
+  const rawCat = Array.isArray(profile?.lipt_catalog) && profile.lipt_catalog.length
+    ? profile.lipt_catalog
+    : (globalThis.__BEYNORA_DATA__?.profiles?.corporate_labor?.lipt_catalog || []);
+  const catalog = normalizeCatalog(rawCat);
+  const needle = String(query || "").trim().toLowerCase();
+  const filtered = needle
+    ? catalog.filter((item) =>
+        `${item.marker} ${item.dimension} ${item.label}`.toLowerCase().includes(needle)
+      )
+    : catalog;
+
+  const byDim = new Map();
+  for (const item of filtered) {
+    const dim = item.dimension || "A";
+    if (!byDim.has(dim)) byDim.set(dim, []);
+    byDim.get(dim).push(item);
+  }
+
+  let html = "";
+  for (const [dim, items] of byDim.entries()) {
+    const dimTitle = DIM_NAMES[dim] || dim;
+    html += `<div class="lipt-dim-group"><div class="lipt-dim-title">${escapeHtml(dimTitle)}</div><div class="tl">`;
+    for (const item of items) {
+      const checked = state.liptMarkers.includes(item.marker);
+      html += `<label class="touch-check-card${checked ? " checked" : ""}"><input type="checkbox" data-cat-marker="${escapeHtml(item.marker)}" ${checked ? "checked" : ""}><span><b>${escapeHtml(item.marker.replace("_", "-"))}</b>: ${escapeHtml(item.label)}</span></label>`;
+    }
+    html += `</div></div>`;
+  }
+  bodyEl.innerHTML = html || `<p class="fh">${escapeHtml(t("nm"))}</p>`;
+
+  bodyEl.querySelectorAll("input[data-cat-marker]").forEach((cb) => {
+    cb.addEventListener("change", () => {
+      const m = cb.dataset.catMarker;
+      if (cb.checked && !state.liptMarkers.includes(m)) state.liptMarkers.push(m);
+      if (!cb.checked) state.liptMarkers = state.liptMarkers.filter((x) => x !== m);
+      cb.closest(".touch-check-card")?.classList.toggle("checked", cb.checked);
+      onChange?.();
+    });
+  });
+}
+
+export function bindLiptCatalogModal({ $, getState, getActiveProfile, onChange }) {
+  const dlg = $("liptCatalogModal");
+  const bodyEl = $("liptCatalogBody");
+  const searchEl = $("liptSearchInput");
+  if (!dlg || !bodyEl) return;
+
+  const rerender = () =>
+    renderLiptCatalogModal({
+      bodyEl,
+      query: searchEl?.value || "",
+      profile: getActiveProfile(),
+      state: getState(),
+      onChange
+    });
+
+  $("btnOpenLiptCatalog")?.addEventListener("click", () => {
+    if (searchEl) searchEl.value = "";
+    rerender();
+    if (typeof dlg.showModal === "function") dlg.showModal();
+    else dlg.setAttribute("open", "true");
+  });
+  searchEl?.addEventListener("input", rerender);
+  $("btnCloseLiptModal")?.addEventListener("click", () => {
+    if (typeof dlg.close === "function") dlg.close();
+    else dlg.removeAttribute("open");
+  });
+}
