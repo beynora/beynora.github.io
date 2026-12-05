@@ -1,5 +1,5 @@
 {
-  "suiteBadge": "v1.0.0·S1",
+  "suiteBadge": "v1.0.1·S1",
   "btnStealth": "🕶️ Ocultar",
   "btnStealthNormal": "☀️ Volver",
   "btnPanic": "🗑️ Borrar",
@@ -35,6 +35,11 @@
   "verifyReceiptOk": "✅ Recibo JSON íntegro y verificado sin red.",
   "verifyReceiptTampered": "❌ Recibo alterado: su sello SHA-256 no coincide.",
   "verifyReceiptInvalid": "⚠️ Archivo JSON inválido o no coincide.",
+  "draftBanner": "Edición revisada (es-MX).",
+  "errFileInv": "Archivo inválido.",
+  "errFileBig": "Archivo supera 25 MB.",
+  "rcptPrefix": "beynora-recibo",
+  "evTag": "SHA-256 archivo",
   "mobInspector": "Llenar",
   "mobSheet": "Ver Carta",
   "sec1Title": "1. Datos",

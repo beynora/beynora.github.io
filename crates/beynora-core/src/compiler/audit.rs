@@ -177,6 +177,23 @@ pub fn audit_jurisdiction_anti_leak(html: &str, jurisdiction_id: &str) -> Result
     Ok(())
 }
 
+/// Veto determinista anti-Letter en compilaciones declaradas como A4 (`fr-fr`, `he-il`).
+pub fn audit_paper_geometry_anti_letter(html: &str, page_size: &str) -> Result<(), String> {
+    if !page_size.eq_ignore_ascii_case("A4") {
+        return Ok(());
+    }
+    let lower = html.to_ascii_lowercase();
+    for forbidden in ["215.9mm", "279.4mm", "size:letter"] {
+        if lower.contains(forbidden) {
+            return Err(format!(
+                "Contaminación Letter ('{}') detectada en build A4",
+                forbidden
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Audita que todo CSS fuente use propiedades lógicas RTL-compatibles en lugar de izquierda/derecha física.
 pub fn audit_css_content_logical(css: &str, label: &str) -> Result<(), String> {
     let lower = css.to_ascii_lowercase();
@@ -248,5 +265,8 @@ mod tests {
         assert!(audit_jurisdiction_anti_leak("<p>Art. 51 LFT</p>", "MX").is_ok());
         assert!(audit_css_content_logical(".box{border-inline-start:4px solid #000}", "test.css").is_ok());
         assert!(audit_css_content_logical(".box{border-left:4px solid #000}", "test.css").is_err());
+        assert!(audit_paper_geometry_anti_letter("@page{size:A4 portrait}.s{width:210mm}", "A4").is_ok());
+        assert!(audit_paper_geometry_anti_letter(".s{width:215.9mm}", "A4").is_err());
+        assert!(audit_paper_geometry_anti_letter(".s{width:215.9mm}", "letter").is_ok());
     }
 }

@@ -17,8 +17,9 @@ import { renderNotarialSheet, formatMxnFromCents } from "../web/js/sheet_rendere
 import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
 import { t } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
-import { canonicalizeAndHash, verifyReceiptJsonBundle } from "../web/js/crypto_ots.js";
+import { canonicalizeAndHash, verifyReceiptJsonBundle, computeFileSha256 } from "../web/js/crypto_ots.js";
 import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt } from "../web/js/print_guard.js";
+import { defaultSubGate } from "../web/js/events_binder.js";
 
 const VECTORS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "receipt_v2_vectors.json");
 
@@ -129,7 +130,7 @@ test("v0.9 Triage de Emergencia, Prescripción Art. 518 LFT y Guardia Monotónic
     isLabor: true,
     now: new Date("2026-03-10T12:00:00Z")
   });
-  assert.equal(rxPast?.type, "prescription_art518");
+  assert.equal(rxPast?.type, "prescription_warn");
   assert.ok(rxPast.daysElapsed >= 45);
 
   const rxFuture = evaluatePrescriptionAlert({
@@ -274,4 +275,33 @@ test("v1.0.0 SLICE-76: Régimen fiscal declarativo no-MX y formato moneda multi-
   }
   assert.ok(bridgeBox.innerHTML.includes("IRC §104(a)(2)"));
   assert.ok(!bridgeBox.innerHTML.includes("LFT") && !bridgeBox.innerHTML.includes("LISR") && !bridgeBox.innerHTML.includes("CFCRL"));
+});
+
+test("v1.0.1 SLICE-81/85/86: Presets en arreglo ordenado, defaultSubGate FR/HE, prescriptionWarnDays multi-país y errores localizados", async () => {
+  const prevData = globalThis.__BEYNORA_DATA__;
+  try {
+    globalThis.__BEYNORA_DATA__ = {
+      lang: { code: "fr-fr", locale: "fr_FR", currency: "EUR", prescriptionWarnDays: 300, status: "draft_legal_review" },
+      strings: { errFileInv: "Fichier invalide.", errFileBig: "Le fichier dépasse 25 Mo.", rx: "Délai ({d}j)" },
+      presets: [
+        { id: "G-01", shortLabel: "Travail", ambito: "laboral" },
+        { id: "G-11", shortLabel: "École", ambito: "escolar" },
+        { id: "BLANK", shortLabel: "+ Cas vierge", ambito: "laboral" }
+      ]
+    };
+    assert.deepEqual(getPresetList().map((x) => x.id), ["G-01", "G-11", "BLANK"]);
+    assert.equal(defaultSubGate({ sub_gates: [{ id: "enterprise_cse" }, { id: "pme_inspection" }] }), "enterprise_cse");
+    assert.equal(defaultSubGate({ sub_gates: [{ id: "corp_board" }] }), "corp_board");
+
+    // 100 días < umbral FR (300d): sin alerta; 320 días >= 300d: activa alerta localizada FR
+    const okFr = evaluatePrescriptionAlert({ fechaStr: "2026-08-26", isLabor: true, now: new Date("2026-12-04T12:00:00Z") });
+    assert.equal(okFr, null);
+    const warnFr = evaluatePrescriptionAlert({ fechaStr: "2026-01-10", isLabor: true, now: new Date("2026-12-04T12:00:00Z") });
+    assert.equal(warnFr?.type, "prescription_warn");
+    assert.equal(warnFr?.warnDays, 300);
+
+    await assert.rejects(() => computeFileSha256(null), { message: "Fichier invalide." });
+  } finally {
+    globalThis.__BEYNORA_DATA__ = prevData;
+  }
 });

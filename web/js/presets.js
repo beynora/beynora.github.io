@@ -72,14 +72,17 @@ const DEV_FALLBACK_PRESETS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && 
   }
 };
 
-function getPresetsMap() {
+function getPresetsArray() {
   const compiled = typeof globalThis !== "undefined" ? globalThis.__BEYNORA_DATA__?.presets : null;
-  if (compiled && typeof compiled === "object" && Object.keys(compiled).length > 0) return compiled;
-  return DEV_FALLBACK_PRESETS;
+  if (Array.isArray(compiled) && compiled.length > 0) return compiled;
+  if (compiled && typeof compiled === "object" && Object.keys(compiled).length > 0) {
+    return Object.values(compiled);
+  }
+  return Object.values(DEV_FALLBACK_PRESETS);
 }
 
 export function getPresetList() {
-  return Object.values(getPresetsMap()).map((p) => ({
+  return getPresetsArray().map((p) => ({
     id: p.id,
     shortLabel: p.shortLabel,
     nombre: p.nombre,
@@ -88,8 +91,8 @@ export function getPresetList() {
 }
 
 export function getPresetById(id, now = new Date()) {
-  const map = getPresetsMap();
-  const base = map[id] || map.BLANK || Object.values(map)[0] || {};
+  const list = getPresetsArray();
+  const base = list.find((p) => p.id === id) || list.find((p) => p.id === "BLANK") || list[0] || {};
   return {
     ...base,
     fecha: typeof base.daysAgo === "number" ? recentIsoDate(base.daysAgo, now) : (base.fecha || ""),

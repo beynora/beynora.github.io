@@ -1,6 +1,6 @@
 /* BEYNORA v0.7 — Hoja Carta */
 .parchment-desk{background:var(--color-parchment-desk);overflow:auto;display:flex;justify-content:center;padding:20px 16px}
-.notarial-sheet{width:100%;max-width:215.9mm;min-height:279.4mm;background:var(--color-sheet-bg);box-shadow:var(--shadow-sheet);border-radius:4px;padding:12mm 14mm;display:flex;flex-direction:column;justify-content:space-between;font-size:9pt;line-height:1.3;color:#111820}
+.notarial-sheet{width:100%;max-width:var(--page-w);min-height:var(--page-h);background:var(--color-sheet-bg);box-shadow:var(--shadow-sheet);border-radius:4px;padding:12mm 14mm;display:flex;flex-direction:column;justify-content:space-between;font-size:9pt;line-height:1.3;color:#111820}
 .sheet-header{border-bottom:2px solid #111820;padding-bottom:8px;margin-bottom:10px}
 .sheet-badge-top{font-size:8px;font-weight:700;color:#475569;letter-spacing:.8px;margin-bottom:3px}
 .sheet-meta-val{font-size:10.5px}

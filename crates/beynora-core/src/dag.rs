@@ -3,6 +3,7 @@
 // 6-Node Reactive State Machine with Krene Fail-Fast Veto & Leymann Objective Bounds (ARB-BEYNORA-17)
 
 use serde::{Deserialize, Serialize};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum DagNode {
@@ -42,6 +43,8 @@ pub struct DagState {
     pub settlement_cents: u64,
     pub monthly_salary_cents: u64,
     pub tenure_years: f64,
+    #[serde(default)]
+    pub incident_date: Option<String>,
 }
 
 impl Default for DagState {
@@ -62,8 +65,64 @@ impl Default for DagState {
             settlement_cents: 0,
             monthly_salary_cents: 0,
             tenure_years: 1.0,
+            incident_date: None,
         }
     }
+}
+
+fn is_leap_year(year: i32) -> bool {
+    (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
+}
+
+fn days_in_month(year: i32, month: u32) -> u32 {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => if is_leap_year(year) { 29 } else { 28 },
+        _ => 0,
+    }
+}
+
+pub fn utc_today_ymd() -> (i32, u32, u32) {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let days = (secs / 86_400) as i64;
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32;
+    let year = (y + if m <= 2 { 1 } else { 0 }) as i32;
+    (year, m, d)
+}
+
+/// Validates strict `YYYY-MM-DD` Gregorian calendar date not exceeding `today_ymd` (zero external crates).
+pub fn is_valid_non_future_iso_date(date_str: &str, today_ymd: (i32, u32, u32)) -> bool {
+    let s = date_str.trim();
+    if !s.is_ascii() {
+        return false;
+    }
+    let b = s.as_bytes();
+    if b.len() != 10 || b.get(4) != Some(&b'-') || b.get(7) != Some(&b'-') {
+        return false;
+    }
+    let Some(Ok(year)) = s.get(0..4).map(str::parse::<i32>) else { return false; };
+    let Some(Ok(month)) = s.get(5..7).map(str::parse::<u32>) else { return false; };
+    let Some(Ok(day)) = s.get(8..10).map(str::parse::<u32>) else { return false; };
+    if !(1..=12).contains(&month) || year < 1900 {
+        return false;
+    }
+    let max_d = days_in_month(year, month);
+    if day == 0 || day > max_d {
+        return false;
+    }
+    (year, month, day) <= today_ymd
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -74,19 +133,30 @@ pub struct DagEvaluation {
     pub fail_fast_reason: Option<String>,
 }
 
-/// Evalúa el grafo acíclico dirigido y aplica la Ley del Veto Inmediato (Fail-Fast de Krene)
+/// Evalúa el grafo acíclico dirigido usando la fecha UTC actual.
 pub fn evaluate_dag(state: &DagState) -> DagEvaluation {
+    evaluate_dag_on_date(state, utc_today_ymd())
+}
+
+/// Evalúa el grafo acíclico dirigido contra una fecha de referencia determinista (Ley del Veto Inmediato).
+pub fn evaluate_dag_on_date(state: &DagState, today_ymd: (i32, u32, u32)) -> DagEvaluation {
     let classification = if state.leymann_weekly_freq && state.leymann_six_months {
         DagClassification::SystematicLipt5dAccredited
     } else {
         DagClassification::PreventiveEarlyWarning
     };
 
+    let date_ok = state.has_certain_date
+        && match state.incident_date.as_deref() {
+            Some(d) => is_valid_non_future_iso_date(d, today_ymd),
+            None => true,
+        };
+
     // Nodo 0: Personalidad jurídica mínima, fecha cierta, canal comprobable y hechos observables (>= 15 chars UTF-8)
     if state.claimant_name.trim().is_empty()
         || state.entity_name.trim().is_empty()
         || state.evidence_channel.trim().is_empty()
-        || !state.has_certain_date
+        || !date_ok
         || state.fact_description.trim().chars().count() < 15
     {
         return DagEvaluation {
@@ -277,5 +347,28 @@ mod tests {
         let no_bridge = evaluate_dag(&state);
         assert_eq!(no_bridge.current_unlocked_node, DagNode::Node4GoldenBridge);
         assert!(!no_bridge.can_emit_cedula);
+    }
+
+    #[test]
+    fn test_gregorian_iso_date_and_future_veto() {
+        let today = (2026, 12, 4);
+        assert!(is_valid_non_future_iso_date("2024-02-29", today));
+        assert!(!is_valid_non_future_iso_date("2025-02-29", today));
+        assert!(!is_valid_non_future_iso_date("2026-12-05", today));
+        assert!(!is_valid_non_future_iso_date("2026-02-30", today));
+        assert!(!is_valid_non_future_iso_date("2026-12", today));
+
+        let mut state = DagState::default();
+        state.has_certain_date = true;
+        state.fact_description = "Exclusión sistemática comprobada con minuta.".to_string();
+        state.selected_markers = vec!["LIPT_12".to_string()];
+        state.incident_date = Some("2026-12-10".to_string());
+        let future_eval = evaluate_dag_on_date(&state, today);
+        assert_eq!(future_eval.current_unlocked_node, DagNode::Node0ObservableFact);
+        assert!(!future_eval.can_emit_cedula);
+
+        state.incident_date = Some("2026-12-01".to_string());
+        let ok_eval = evaluate_dag_on_date(&state, today);
+        assert!(ok_eval.can_emit_cedula);
     }
 }

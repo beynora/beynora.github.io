@@ -87,6 +87,87 @@ pub fn compute_canonical_sha256(canonical_json: &str) -> String {
     hex::encode(hasher.finalize())
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReceiptVerificationReport {
+    pub computed_sha256: String,
+    pub declared_sha256: Option<String>,
+    pub schema: String,
+}
+
+fn normalize_expected_hex(candidate: &str) -> Option<String> {
+    let trimmed = candidate.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let hex_part = trimmed
+        .rsplit("SHA256:")
+        .next()
+        .unwrap_or(trimmed)
+        .split('|')
+        .next()
+        .unwrap_or(trimmed);
+    let cleaned: String = hex_part
+        .chars()
+        .filter(|c| !c.is_ascii_whitespace())
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if (12..=64).contains(&cleaned.len()) && cleaned.chars().all(|c| c.is_ascii_hexdigit()) {
+        Some(cleaned)
+    } else {
+        Some(String::new())
+    }
+}
+
+/// Verifica offline un recibo JSON (`{ sha256, receipt }` o `beynora.receipt.v2` directo) contra RFC 8785 + SHA-256.
+pub fn verify_receipt_json_bundle(
+    raw_json: &str,
+    expected_hash_or_qr: Option<&str>,
+) -> Result<ReceiptVerificationReport, String> {
+    let parsed: serde_json::Value =
+        serde_json::from_str(raw_json).map_err(|e| format!("JSON inválido: {}", e))?;
+
+    let (declared_sha256, receipt_val) = if let Some(inner) = parsed.get("receipt") {
+        let decl = parsed
+            .get("sha256")
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty());
+        (decl, inner.clone())
+    } else {
+        (None, parsed)
+    };
+
+    let receipt: ReceiptPayloadV2 = serde_json::from_value(receipt_val)
+        .map_err(|e| format!("Esquema beynora.receipt.v2 inválido: {}", e))?;
+    if receipt.schema != "beynora.receipt.v2" {
+        return Err(format!("Esquema inesperado '{}'", receipt.schema));
+    }
+
+    let computed_sha256 = canonical_receipt_v2_sha256(&receipt)?;
+    if let Some(ref decl) = declared_sha256 {
+        if decl != &computed_sha256 {
+            return Err(format!(
+                "Recibo alterado: sha256 declarado {} != calculado {}",
+                decl, computed_sha256
+            ));
+        }
+    }
+
+    if let Some(cand_raw) = expected_hash_or_qr {
+        if let Some(cand) = normalize_expected_hex(cand_raw) {
+            if cand.is_empty() || !computed_sha256.starts_with(&cand) {
+                return Err("El hash esperado / QR no coincide con el recibo calculado".to_string());
+            }
+        }
+    }
+
+    Ok(ReceiptVerificationReport {
+        computed_sha256,
+        declared_sha256,
+        schema: receipt.schema,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,6 +258,18 @@ mod tests {
         for vec in vectors {
             let actual = canonical_receipt_v2_sha256(&vec.receipt).unwrap();
             assert_eq!(actual, vec.expected_sha256, "Divergencia Rust<->JS en vector {}", vec.id);
+
+            let bundle = serde_json::json!({
+                "sha256": vec.expected_sha256,
+                "receipt": vec.receipt
+            })
+            .to_string();
+            let rep = verify_receipt_json_bundle(&bundle, Some(&format!("BEYNORA v2 | SHA256:{}", &vec.expected_sha256[..16]))).unwrap();
+            assert_eq!(rep.computed_sha256, vec.expected_sha256);
+
+            let tampered = bundle.replace(&vec.receipt.date, "2099-01-01");
+            assert!(verify_receipt_json_bundle(&tampered, None).is_err());
         }
+        assert!(verify_receipt_json_bundle("{invalid", None).is_err());
     }
 }

@@ -13,4 +13,5 @@ locale = "fr_FR"
 currency = "EUR"
 status = "draft_legal_review"
 approved = true
+prescription_warn_days = 300
 jurisdiction = "Code du travail L1152-1 / CSE / CGI 80 duodecies / pHARe"

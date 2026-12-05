@@ -1,7 +1,10 @@
 # Beynora Public Repository Ignore (Zero-Dispersal & Build Artifacts)
 target/
 dist_webapp/
-dist/*.tmp
+dist_webapp_mx/
+dist_webapp_intl/
+dist/*
+!dist/_headers
 *.log
 .DS_Store
 Thumbs.db

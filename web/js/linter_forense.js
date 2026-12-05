@@ -1,4 +1,4 @@
-import { t } from "./i18n.js";
+import { t, getPackConfig } from "./i18n.js";
 
 // web/js/linter_forense.js
 // Sovereign Forensic Lexicon Sanitizer Mirror in JavaScript (GOLD-467 & Ley IV Landry 2022)
@@ -257,9 +257,9 @@ export function isValidNonFutureIsoDate(fechaStr = "", now = new Date()) {
 }
 
 /**
- * Valida fechas futuras inválidas y alerta cercanía al plazo perentorio de prescripción laboral (Art. 518 LFT: 2 meses).
+ * Valida fechas futuras inválidas y alerta cercanía al plazo perentorio de prescripción configurado por jurisdicción.
  */
-export function evaluatePrescriptionAlert({ fechaStr = "", isLabor = true, now = new Date() } = {}) {
+export function evaluatePrescriptionAlert({ fechaStr = "", isLabor = true, now = new Date(), warnDays = null } = {}) {
   const targetMs = parseIsoCalendarUtcMs(fechaStr);
   if (targetMs === null) return null;
   const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
@@ -267,10 +267,14 @@ export function evaluatePrescriptionAlert({ fechaStr = "", isLabor = true, now =
   if (diffDays < 0) {
     return { type: "future", daysElapsed: diffDays, message: t("df") };
   }
-  if (isLabor && diffDays >= 45) {
+  const threshold = Number.isFinite(warnDays) && warnDays > 0
+    ? warnDays
+    : (Number(getPackConfig()?.prescriptionWarnDays) || 45);
+  if (isLabor && diffDays >= threshold) {
     return {
-      type: "prescription_art518",
+      type: "prescription_warn",
       daysElapsed: diffDays,
+      warnDays: threshold,
       message: t("rx").replace("{d}", String(diffDays))
     };
   }

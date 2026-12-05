@@ -1,8 +1,9 @@
-﻿<#
+<#
 .SYNOPSIS
-    Pipeline soberano pre-flight y despliegue para Beynora v1.0.0 (Multi-Quine + RTL Nativo).
-    Construye Vite + Multi-Quine Rust (--lang all), audita presupuesto (<=80 KB raw / <=27 KB gzip, <=350 DOM, Cero-Red/CSP, P5),
-    ejecuta pruebas Rust + Paridad + Legibilidad + E2E Edge Headless y publica en GitHub Pages.
+    Pipeline soberano pre-flight y despliegue para Beynora v1.0.1 (Multi-Quine Dual MX/INTL + RTL Nativo).
+    Construye Vite dual (dist_webapp_mx/ + dist_webapp_intl/) + Multi-Quine Rust (--lang all), audita presupuesto
+    (<=80 KB raw / <=27 KB gzip, <=350 DOM, Cero-Red/CSP, P5), ejecuta pruebas Rust + Paridad + Legibilidad + E2E Edge Headless
+    y publica en Cloudflare Pages (primario) + GitHub Pages (espejo) con verificación HTTP en vivo.
 .PARAMETER DryRun
     Ejecuta todas las compuertas sin desplegar en la nube.
 #>
@@ -16,13 +17,13 @@ $ErrorActionPreference = "Stop"
 Push-Location $PSScriptRoot
 try {
 
-Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v1.0.0 (lang=$Lang)" -ForegroundColor Cyan
+Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v1.0.1 (lang=$Lang)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-Write-Host "`n[Paso 1/6] Compilando WebApp modular con Vite..." -ForegroundColor Yellow
+Write-Host "`n[Paso 1/6] Compilando WebApp dual MX/INTL con Vite..." -ForegroundColor Yellow
 npm run build
 if ($LASTEXITCODE -ne 0) { throw "Fallo en npm run build." }
-Write-Host "✅ Bundle dist_webapp generado." -ForegroundColor Green
+Write-Host "✅ Bundles dist_webapp_mx/ y dist_webapp_intl/ generados." -ForegroundColor Green
 
 Write-Host "`n[Paso 2/6] Compilando y auditando Multi-Quine HTML (<=80 KB raw, C=0 bits, P5)..." -ForegroundColor Yellow
 cargo run --package beynora-core -j 1 -- --build-quine --lang $Lang --audit-budget
@@ -61,10 +62,26 @@ if ($DryRun) {
     exit 0
 }
 
-Write-Host "`nEmpujando rama main hacia GitHub para activar GitHub Pages (.github/workflows/deploy_pages.yml)..." -ForegroundColor Yellow
+if (Get-Command wrangler -ErrorAction SilentlyContinue) {
+    Write-Host "`nDesplegando dist/ en Cloudflare Pages (hosting primario con _headers reales)..." -ForegroundColor Yellow
+    wrangler pages deploy dist --project-name beynora
+    if ($LASTEXITCODE -ne 0) { Write-Warning "wrangler pages deploy no completado; valida autenticación Cloudflare." }
+} else {
+    Write-Host "`nℹ️ wrangler CLI no instalado: publica dist/ vía Cloudflare Pages (con _headers reales) o configura CLOUDFLARE_API_TOKEN en CI." -ForegroundColor DarkYellow
+}
+
+Write-Host "`nEmpujando rama main hacia GitHub para actualizar espejo GitHub Pages (.github/workflows/deploy_pages.yml)..." -ForegroundColor Yellow
 git push origin main
 if ($LASTEXITCODE -ne 0) { throw "Fallo en git push origin main." }
-Write-Host "🎉 Push completado. GitHub Pages publicará /, /en-us/, /fr-fr/, /he-il/ en https://beynora.github.io/" -ForegroundColor Green
+Write-Host "🎉 Push completado. Verificando rutas vivas en https://beynora.github.io/ ..." -ForegroundColor Green
+foreach ($route in @("https://beynora.github.io/", "https://beynora.github.io/en-us/", "https://beynora.github.io/fr-fr/", "https://beynora.github.io/he-il/")) {
+    try {
+        $resp = Invoke-WebRequest -Uri $route -Method Head -UseBasicParsing -TimeoutSec 15
+        Write-Host ("   LIVE HTTP {0} -> {1}" -f $resp.StatusCode, $route) -ForegroundColor Cyan
+    } catch {
+        Write-Warning "No se pudo consultar $route inmediatamente: $($_.Exception.Message)"
+    }
+}
 } finally {
     Pop-Location
 }

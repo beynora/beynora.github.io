@@ -2,7 +2,7 @@
 // Sovereign Single-Language SSOT Adapter: reads __BEYNORA_DATA__.strings in Quine builds (tree-shaken in prod)
 
 const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? {} : {
-  suiteBadge: "v1.0.0·S1",
+  suiteBadge: "v1.0.1·S1",
   btnStealth: "🕶️ Ocultar",
   btnStealthNormal: "☀️ Volver",
   btnPanic: "🗑️ Borrar",
@@ -38,6 +38,11 @@ const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYN
   verifyReceiptOk: "✅ Recibo JSON íntegro y verificado sin red.",
   verifyReceiptTampered: "❌ Recibo alterado: su sello SHA-256 no coincide.",
   verifyReceiptInvalid: "⚠️ Archivo JSON inválido o no coincide.",
+  draftBanner: "Edición revisada (es-MX).",
+  errFileInv: "Archivo inválido.",
+  errFileBig: "Archivo supera 25 MB.",
+  rcptPrefix: "beynora-recibo",
+  evTag: "SHA-256 archivo",
   lp: "Tu Nombre",
   sp: "Padre / Madre / Tutor",
   le: "Empresa",
@@ -101,8 +106,19 @@ const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYN
 export function getActiveLangMeta() {
   const compiled = typeof globalThis !== "undefined" ? globalThis.__BEYNORA_DATA__?.lang : null;
   if (compiled && compiled.code) return compiled;
-  return { code: "es", direction: "ltr", locale: "es_MX", currency: "MXN" };
+  return (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__)
+    ? {}
+    : {
+        code: "es",
+        direction: "ltr",
+        locale: "es_MX",
+        currency: "MXN",
+        prescriptionWarnDays: 45,
+        status: "human"
+      };
 }
+
+export const getPackConfig = getActiveLangMeta;
 
 export function t(key, _langCode = null) {
   const ssotStrings = typeof globalThis !== "undefined" ? globalThis.__BEYNORA_DATA__?.strings : null;

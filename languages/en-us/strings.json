@@ -1,5 +1,5 @@
 {
-  "suiteBadge": "v1.0.0·S1",
+  "suiteBadge": "v1.0.1·S1",
   "btnStealth": "🕶️ Hide",
   "btnStealthNormal": "☀️ Return",
   "btnPanic": "🗑️ Clear All",
@@ -35,6 +35,11 @@
   "verifyReceiptOk": "✅ Offline JSON receipt verified.",
   "verifyReceiptTampered": "❌ Tampered receipt: SHA-256 does not match.",
   "verifyReceiptInvalid": "⚠️ Invalid JSON file or hash mismatch.",
+  "draftBanner": "Draft pending independent US counsel review — verify statutory deadlines before filing.",
+  "errFileInv": "Invalid file.",
+  "errFileBig": "File exceeds 25 MB.",
+  "rcptPrefix": "beynora-receipt",
+  "evTag": "File SHA-256",
   "mobInspector": "Edit",
   "mobSheet": "View Sheet",
   "sec1Title": "1. Details",

@@ -13,4 +13,5 @@ locale = "en_US"
 currency = "USD"
 status = "draft_legal_review"
 approved = true
+prescription_warn_days = 150
 jurisdiction = "Title VII / EEOC / SOX 301 / IRC 104(a)(2) / Title VI & FERPA"

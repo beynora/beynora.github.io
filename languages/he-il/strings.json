@@ -1,5 +1,5 @@
 {
-  "suiteBadge": "v1.0.0·S1",
+  "suiteBadge": "v1.0.1·S1",
   "btnStealth": "🕶️ הסתר",
   "btnStealthNormal": "☀️ חזור",
   "btnPanic": "🗑️ נקה",
@@ -35,6 +35,11 @@
   "verifyReceiptOk": "✅ קובץ JSON אומת.",
   "verifyReceiptTampered": "❌ הקובץ שונה: חותם לא תואם.",
   "verifyReceiptInvalid": "⚠️ JSON לא תקין.",
+  "draftBanner": "טיוטה לפני סקירה משפטית — יש לאמת מועדים בחוק לפני מסירה.",
+  "errFileInv": "קובץ לא תקין.",
+  "errFileBig": "הקובץ חורג מ-25 מ\"ב.",
+  "rcptPrefix": "beynora-kabala",
+  "evTag": "SHA-256 קובץ",
   "mobInspector": "מילוי",
   "mobSheet": "מסמך",
   "sec1Title": "1. פרטים",

@@ -1,25 +1,17 @@
-// web/js/app.js — Orquestador delgado Beynora v0.9 (Sistema 1 Puro · Apple HIG · C = 0 bits)
+// web/js/app.js — Orquestador delgado Beynora v1.0.1 (Sistema 1 Puro · Apple HIG · C = 0 bits)
 
 import { calculateFiduciaryTax, DEFAULT_UMA_DAILY_CENTS } from "./tax_calculator.js";
 import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "./linter_forense.js";
 import { evaluateDag, DagNode } from "./dag_engine.js";
-import { canonicalizeAndHash, buildReceiptPayload, computeFileSha256, verifySealHash, verifyReceiptJsonBundle, downloadCanonicalReceiptJson } from "./crypto_ots.js";
+import { canonicalizeAndHash, buildReceiptPayload, verifySealHash } from "./crypto_ots.js";
 import { getPresetById } from "./presets.js";
 import { initLanguageMeta, applyDomTranslations, t } from "./i18n.js";
 import { renderNotarialSheet, renderSheetSeal, formatMxnFromCents } from "./sheet_renderer.js";
 import { escapeHtml, activeProfileForScope, renderPresetPills, renderProfileControls } from "./inspector_ui.js";
 import { bindStealthAndPanic } from "./stealth_overlay.js";
-import { recordAnonymousOutcome, downloadAnonymousTelemetryJson, purgeAllLocalData } from "./telemetry.js";
-import {
-  isInAppBrowser,
-  estimateSheetCapacity,
-  measureSheetOverflow,
-  applySheetCapacityUi,
-  bindPrePrintModal,
-  buildMinuta15m,
-  buildActaIt,
-  copyTextToClipboard
-} from "./print_guard.js";
+import { purgeAllLocalData } from "./telemetry.js";
+import { isInAppBrowser, estimateSheetCapacity, measureSheetOverflow, applySheetCapacityUi } from "./print_guard.js";
+import { bindEvents, resolveSubGate } from "./events_binder.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,7 +20,7 @@ let lastReceiptPayload = null;
 
 const state = {
   ambito: "laboral",
-  subGate: "corporate_sox",
+  subGate: "",
   lang: "es",
   presetId: "G-01",
   promovente: "",
@@ -49,7 +41,7 @@ const state = {
   antiguedad: 3,
   salarioMensual: 30000,
   finiquitoPropuesto: 180000,
-  umaDiariaPesos: DEFAULT_UMA_DAILY_CENTS / 100,
+  umaDiariaPesos: (typeof __BEYNORA_MX_TAX__ === "undefined" || __BEYNORA_MX_TAX__) ? DEFAULT_UMA_DAILY_CENTS / 100 : 0,
   digestSha256: "0".repeat(64),
   esValido: false
 };
@@ -79,7 +71,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
   renderPresetPills({ wrap: $("presetPills"), presetId: state.presetId, onSelect: loadPreset });
-  bindEvents();
+  bindEvents(
+    $,
+    state,
+    activeProfile,
+    syncInputsFromState,
+    updateScopeUi,
+    recalculateAll,
+    updateVerifySealStatus,
+    clearVolatileStateSync,
+    () => lastReceiptPayload,
+    TXT_FIELD_MAP,
+    NUM_FIELD_MAP
+  );
   bindStealthAndPanic({ onPanicPurge: executePanicPurge });
   loadPreset("G-01");
 });
@@ -88,7 +92,8 @@ function loadPreset(id) {
   const p = getPresetById(id);
   state.presetId = p.id;
   state.ambito = p.ambito;
-  state.subGate = p.ambito === "laboral" ? (p.subGate || "corporate_sox") : "";
+  const prof = activeProfile();
+  state.subGate = p.ambito === "laboral" ? resolveSubGate(prof, p.subGate) : "";
   state.promovente = p.promovente;
   state.entidad = p.entidad;
   state.rfc = p.rfc;
@@ -101,7 +106,7 @@ function loadPreset(id) {
   state.liptOtherText = "";
   state.leymannWeekly = Boolean(p.leymannWeekly);
   state.leymannSixMonths = Boolean(p.leymannSixMonths);
-  const qLen = activeProfile()?.popperian_questions?.length || 4;
+  const qLen = prof?.popperian_questions?.length || 4;
   const fallbackChecks = Array(qLen).fill(true);
   state.popperianChecks = [...(p.popperianChecks || fallbackChecks)].slice(0, qLen);
   while (state.popperianChecks.length < qLen) state.popperianChecks.push(true);
@@ -109,7 +114,8 @@ function loadPreset(id) {
   state.antiguedad = p.antiguedad;
   state.salarioMensual = p.salarioMensual;
   state.finiquitoPropuesto = p.finiquitoPropuesto;
-  state.umaDiariaPesos = (activeProfile()?.golden_bridge?.uma_daily_cents || DEFAULT_UMA_DAILY_CENTS) / 100;
+  const defaultUmaCents = (typeof __BEYNORA_MX_TAX__ === "undefined" || __BEYNORA_MX_TAX__) ? DEFAULT_UMA_DAILY_CENTS : 0;
+  state.umaDiariaPesos = (prof?.golden_bridge?.uma_daily_cents || defaultUmaCents) / 100;
 
   document.querySelectorAll(".preset-pill").forEach((b) => b.classList.toggle("active", b.dataset.preset === p.id));
   syncInputsFromState();
@@ -188,139 +194,6 @@ function updateVerifySealStatus() {
   out.textContent = res.valid ? t("verifySealMatch") : t("verifySealMismatch");
 }
 
-function bindEvents() {
-  [["btnScopeLaboral", "laboral"], ["btnScopeEscolar", "escolar"]].forEach(([id, scope]) =>
-    $(id)?.addEventListener("click", () => {
-      state.ambito = scope;
-      state.subGate = scope === "laboral" ? (state.subGate || "corporate_sox") : "";
-      state.liptMarkers = [];
-      state.liptOtherEnabled = false;
-      state.liptOtherText = "";
-      syncInputsFromState();
-      updateScopeUi();
-      recalculateAll();
-    })
-  );
-
-  document.querySelectorAll(".subgate-btn").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      state.subGate = btn.dataset.subgate || "corporate_sox";
-      document.querySelectorAll(".subgate-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      recalculateAll();
-    })
-  );
-
-  TXT_FIELD_MAP.forEach(([id, key]) => $("input" + id)?.addEventListener("input", (e) => { state[key] = e.target.value; recalculateAll(); }));
-
-  NUM_FIELD_MAP.forEach(([id, key, min]) => $("input" + id)?.addEventListener("input", (e) => {
-    const val = parseFloat(e.target.value);
-    state[key] = Number.isFinite(val) ? Math.max(min, val) : min;
-    recalculateAll();
-  }));
-
-  [["chkLeymannWeekly", "leymannWeekly"], ["chkLeymannSixMonths", "leymannSixMonths"], ["chkGoldenBridge", "goldenBridgeAccepted"]].forEach(([id, key]) =>
-    $(id)?.addEventListener("change", (e) => {
-      state[key] = e.target.checked;
-      e.target.closest(".touch-check-card")?.classList.toggle("checked", e.target.checked);
-      recalculateAll();
-    })
-  );
-
-  $("chkLiptOther")?.addEventListener("change", (e) => {
-    state.liptOtherEnabled = e.target.checked;
-    e.target.closest(".touch-check-card")?.classList.toggle("checked", e.target.checked);
-    $("inputLiptOther")?.classList.toggle("hidden", !state.liptOtherEnabled);
-    recalculateAll();
-  });
-
-  $("inputEvidenceFile")?.addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    const status = $("evidenceFileHashStatus");
-    if (!file) return;
-    try {
-      const hex = await computeFileSha256(file);
-      const tag = `[SHA-256 archivo: ${hex.slice(0, 16)}]`;
-      state.canal = state.canal?.trim() ? `${state.canal.replace(/\s*\[SHA-256 archivo:[^\]]*\]/g, "").trim()} ${tag}` : tag;
-      if ($("inputCanal")) $("inputCanal").value = state.canal;
-      if (status) status.textContent = t("fileHashAttached");
-      recalculateAll();
-    } catch (err) {
-      if (status) status.textContent = `⚠️ ${err.message}`;
-    } finally {
-      e.target.value = "";
-    }
-  });
-
-  $("inputVerifyHash")?.addEventListener("input", updateVerifySealStatus);
-  $("inputReceiptFile")?.addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    const out = $("verifySealResult");
-    if (!file || !out) return;
-    try {
-      const res = await verifyReceiptJsonBundle(await file.text(), $("inputVerifyHash")?.value || "");
-      out.textContent = res.ok ? t("verifyReceiptOk") : (res.status === "tampered" ? t("verifyReceiptTampered") : t("verifyReceiptInvalid"));
-    } catch {
-      out.textContent = t("verifyReceiptInvalid");
-    } finally {
-      e.target.value = "";
-    }
-  });
-  $("btnDownloadReceiptJson")?.addEventListener("click", () => { if (state.esValido) downloadCanonicalReceiptJson(lastReceiptPayload, state.digestSha256); });
-
-  $("btnSignAndPrint")?.addEventListener("click", () => {
-    if (!state.esValido) return;
-    const preDlg = $("prePrintModal");
-    if (preDlg && typeof preDlg.showModal === "function") preDlg.showModal();
-    else window.print();
-  });
-
-  bindPrePrintModal({
-    dialogEl: $("prePrintModal"),
-    btnConfirmEl: $("btnConfirmPrint"),
-    btnCancelEl: $("btnCancelPrint"),
-    onConfirmPrint: () => window.print()
-  });
-
-  [["btnCopyMinuta", buildMinuta15m, "minutaCopied"], ["btnCopyActaIt", buildActaIt, "actaItCopied"]].forEach(([btnId, builder, okKey]) =>
-    $(btnId)?.addEventListener("click", async () => {
-      const ok = await copyTextToClipboard(builder({ state, profile: activeProfile() }));
-      const status = $("minutaCopyStatus");
-      if (status) status.textContent = ok ? t(okKey) : t("minutaCopyError");
-    })
-  );
-
-  const setPane = (pane) => {
-    document.body.setAttribute("data-mobile-pane", pane);
-    $("btnMobInspector")?.classList.toggle("btn-apple-primary", pane === "inspector");
-    $("btnMobInspector")?.classList.toggle("btn-apple-secondary", pane !== "inspector");
-    $("btnMobSheet")?.classList.toggle("btn-apple-primary", pane === "sheet");
-    $("btnMobSheet")?.classList.toggle("btn-apple-secondary", pane !== "sheet");
-  };
-  $("btnMobInspector")?.addEventListener("click", () => setPane("inspector"));
-  $("btnMobSheet")?.addEventListener("click", () => setPane("sheet"));
-
-  const modal = $("feedbackModal");
-  $("btnOpenFeedback")?.addEventListener("click", () => {
-    if (modal && typeof modal.showModal === "function") modal.showModal();
-  });
-  $("btnCloseFeedback")?.addEventListener("click", () => modal?.close?.());
-  $("btnExportTelemetry")?.addEventListener("click", () => downloadAnonymousTelemetryJson());
-  $("btnSubmitFeedback")?.addEventListener("click", () => {
-    recordAnonymousOutcome({
-      ambito: state.ambito,
-      antiguedad: state.antiguedad,
-      resultadoRadicacion: document.querySelector('input[name="fbResultado"]:checked')?.value,
-      respuestaPuenteOro: document.querySelector('input[name="fbRespuesta"]:checked')?.value,
-      exencionArt93Aplicada: state.ambito === "laboral" && ($("fbExencionCheck")?.checked ?? false)
-    });
-    modal?.close?.();
-  });
-
-  window.addEventListener("pagehide", (e) => {
-    if (!e.persisted) clearVolatileStateSync();
-  });
-}
-
 async function recalculateAll() {
   const mySeq = ++renderSeq;
   const prof = activeProfile();
@@ -370,7 +243,7 @@ async function recalculateAll() {
   if (sheetEl) sheetEl.classList.toggle("sheet-compact", forceCompact);
 
   let tax = null;
-  if (state.ambito === "laboral" && prof.tax_regime === "MX_LISR_93") {
+  if ((typeof __BEYNORA_MX_TAX__ === "undefined" || __BEYNORA_MX_TAX__) && state.ambito === "laboral" && prof.tax_regime === "MX_LISR_93") {
     tax = calculateFiduciaryTax({
       settlementCents: Math.round(state.finiquitoPropuesto * 100),
       monthlySalaryCents: Math.round(state.salarioMensual * 100),

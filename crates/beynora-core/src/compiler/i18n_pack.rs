@@ -22,6 +22,7 @@ pub struct LanguagePack {
     pub status: String,
     pub approved: bool,
     pub jurisdiction: String,
+    pub prescription_warn_days: u32,
 }
 
 impl Default for LanguagePack {
@@ -41,6 +42,7 @@ impl Default for LanguagePack {
             status: "human".to_string(),
             approved: true,
             jurisdiction: String::new(),
+            prescription_warn_days: 45,
         }
     }
 }
@@ -115,6 +117,18 @@ pub fn parse_language_pack(toml_str: &str, dir_name: &str) -> Result<LanguagePac
         return Err(format!("page_size inválido '{}' en lang.toml de '{}'", page_size, dir_name));
     }
     let approved = m.get("approved").map(|s| s == "true").unwrap_or(false);
+    let prescription_warn_days = match m.get("prescription_warn_days") {
+        Some(s) => {
+            let n: u32 = s.trim().parse().map_err(|_| {
+                format!("prescription_warn_days inválido '{}' en lang.toml de '{}'", s, dir_name)
+            })?;
+            if n == 0 {
+                return Err(format!("prescription_warn_days debe ser > 0 en lang.toml de '{}'", dir_name));
+            }
+            n
+        }
+        None => 45,
+    };
     Ok(LanguagePack {
         code,
         slug,
@@ -133,6 +147,7 @@ pub fn parse_language_pack(toml_str: &str, dir_name: &str) -> Result<LanguagePac
         status: get("status", "draft_legal_review"),
         approved,
         jurisdiction: get("jurisdiction", ""),
+        prescription_warn_days,
     })
 }
 
@@ -336,7 +351,7 @@ pub fn hydrate_html_i18n(html: &str, strings: &serde_json::Value) -> String {
     final_out
 }
 
-pub fn project_runtime_strings(strings: &serde_json::Value) -> serde_json::Value {
+pub fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bool) -> serde_json::Value {
     const RUNTIME_KEYS: &[&str] = &[
         "btnStealth", "btnStealthNormal", "factsPlaceholder", "integrityBadgeIncomplete",
         "integrityBadgeComplete", "sheetTitleLaboral", "sheetTitleEscolar", "webviewWarning",
@@ -344,6 +359,7 @@ pub fn project_runtime_strings(strings: &serde_json::Value) -> serde_json::Value
         "overflowBlocked", "verifySealMatch", "verifySealMismatch", "actaItCopied",
         "fileHashAttached", "iframeBlockedWarning", "missingSalaryIsr", "missingSalaryNet",
         "verifyReceiptOk", "verifyReceiptTampered", "verifyReceiptInvalid",
+        "evTag", "errFileInv", "errFileBig", "rcptPrefix",
         "lp", "sp", "le", "se", "st", "la", "em", "df", "rx", "dc", "dp", "rg", "cl", "cp",
         "tx", "ad", "at", "cc", "rl", "rs", "de", "pl", "ps", "pf", "nm", "sl", "ss",
         "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8",
@@ -353,6 +369,12 @@ pub fn project_runtime_strings(strings: &serde_json::Value) -> serde_json::Value
     ];
     let mut out = serde_json::Map::new();
     for k in RUNTIME_KEYS {
+        if !is_mx && matches!(*k, "b2" | "b3" | "b4" | "b5" | "missingSalaryIsr" | "missingSalaryNet") {
+            continue;
+        }
+        if is_mx && *k == "b6" {
+            continue;
+        }
         if let Some(v) = strings.get(*k) {
             out.insert((*k).to_string(), v.clone());
         }
@@ -360,14 +382,40 @@ pub fn project_runtime_strings(strings: &serde_json::Value) -> serde_json::Value
     serde_json::Value::Object(out)
 }
 
+pub fn project_runtime_strings(strings: &serde_json::Value) -> serde_json::Value {
+    project_runtime_strings_for_regime(strings, true)
+}
+
+fn preset_sort_rank(id: &str) -> (u8, &str) {
+    match id {
+        "G-01" => (0, id),
+        "G-11" => (1, id),
+        "BLANK" => (3, id),
+        _ => (2, id),
+    }
+}
+
 pub fn project_ui_presets(presets: &serde_json::Value) -> serde_json::Value {
-    let Some(obj) = presets.as_object() else {
-        return serde_json::json!({});
+    let mut entries: Vec<(String, &serde_json::Value)> = if let Some(obj) = presets.as_object() {
+        obj.iter().map(|(k, v)| (k.clone(), v)).collect()
+    } else if let Some(arr) = presets.as_array() {
+        arr.iter()
+            .filter_map(|v| {
+                v.get("id")
+                    .and_then(|s| s.as_str())
+                    .map(|id| (id.to_string(), v))
+            })
+            .collect()
+    } else {
+        return serde_json::json!([]);
     };
-    let mut out = serde_json::Map::new();
-    for (id, pval) in obj {
+    entries.sort_by(|(a, _), (b, _)| preset_sort_rank(a).cmp(&preset_sort_rank(b)));
+
+    let mut out = Vec::with_capacity(entries.len());
+    for (id, pval) in entries {
         let mut m = serde_json::Map::new();
-        for k in ["id", "shortLabel", "ambito", "daysAgo", "liptMarkers", "popperianChecks"] {
+        m.insert("id".to_string(), serde_json::json!(id));
+        for k in ["shortLabel", "ambito", "daysAgo", "liptMarkers", "popperianChecks"] {
             if let Some(v) = pval.get(k) {
                 m.insert(k.to_string(), v.clone());
             }
@@ -391,9 +439,9 @@ pub fn project_ui_presets(presets: &serde_json::Value) -> serde_json::Value {
                 }
             }
         }
-        out.insert(id.clone(), serde_json::Value::Object(m));
+        out.push(serde_json::Value::Object(m));
     }
-    serde_json::Value::Object(out)
+    serde_json::Value::Array(out)
 }
 
 #[cfg(test)]
@@ -421,7 +469,8 @@ mod tests {
         let s = serde_json::json!({
             "btnPrintNow": "Print",
             "phDom": "Street & Ave",
-            "btnStealth": "Hide"
+            "btnStealth": "Hide",
+            "b5": "Art 93"
         });
         let raw = r#"<button id=b data-i18n=btnPrintNow disabled></button><input data-i18n-placeholder="phDom">"#;
         let out = hydrate_html_i18n(raw, &s);
@@ -429,5 +478,22 @@ mod tests {
         let proj = project_runtime_strings(&s);
         assert!(proj.get("btnStealth").is_some());
         assert!(proj.get("btnPrintNow").is_none());
+        assert!(proj.get("b5").is_some());
+        let proj_intl = project_runtime_strings_for_regime(&s, false);
+        assert!(proj_intl.get("b5").is_none());
+    }
+
+    #[test]
+    fn test_project_ui_presets_orders_g01_before_blank() {
+        let raw = serde_json::json!({
+            "BLANK": { "id": "BLANK", "shortLabel": "Blank", "ambito": "laboral" },
+            "G-11": { "id": "G-11", "shortLabel": "School", "ambito": "escolar" },
+            "G-01": { "id": "G-01", "shortLabel": "Work", "ambito": "laboral" }
+        });
+        let arr = project_ui_presets(&raw);
+        let items = arr.as_array().expect("presets must serialize as ordered array");
+        assert_eq!(items[0]["id"], "G-01");
+        assert_eq!(items[1]["id"], "G-11");
+        assert_eq!(items[2]["id"], "BLANK");
     }
 }

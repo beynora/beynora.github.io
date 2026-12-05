@@ -127,6 +127,7 @@ fn test_twenty_golden_calibration_cases() {
             settlement_cents: inputs["settlement_cents"].as_u64().unwrap_or(0),
             monthly_salary_cents: inputs["monthly_salary_cents"].as_u64().unwrap_or(0),
             tenure_years: inputs["tenure_years"].as_f64().unwrap_or(1.0),
+            incident_date: None,
         };
 
         let eval = evaluate_dag(&dag_state);
@@ -275,4 +276,64 @@ fn test_v091_emergency_triage_and_receipt_v2() {
     };
     let h = beynora_core::crypto::canonical_receipt_v2_sha256(&receipt).expect("SHA receipt v2");
     assert_eq!(h.len(), 64);
+}
+
+#[test]
+fn test_v101_multilang_profiles_packs_and_geometry_guard() {
+    use beynora_core::compiler::{
+        audit_paper_geometry_anti_letter, discover_complete_packs, load_language_pack,
+        project_ui_presets,
+    };
+    use beynora_core::crypto::verify_receipt_json_bundle;
+    use beynora_core::dag::is_valid_non_future_iso_date;
+    use std::path::Path;
+
+    let lang_dir = if Path::new("languages").exists() {
+        Path::new("languages")
+    } else {
+        Path::new("../../languages")
+    };
+    let prof_dir = if Path::new("profiles").exists() {
+        Path::new("profiles")
+    } else {
+        Path::new("../../profiles")
+    };
+
+    let packs = discover_complete_packs(lang_dir).expect("discover 4 complete packs");
+    let slugs: Vec<&str> = packs.iter().map(|p| p.slug.as_str()).collect();
+    assert_eq!(slugs, vec!["es-mx", "en-us", "fr-fr", "he-il"]);
+    for pack in &packs {
+        assert!(pack.prescription_warn_days >= 45, "warn days missing on {}", pack.slug);
+        let assets = load_language_pack(lang_dir, &pack.slug, prof_dir).expect("load pack");
+        let presets = project_ui_presets(&assets.presets);
+        let arr = presets.as_array().expect("ordered array");
+        assert_eq!(arr[0]["id"], "G-01", "first preset must be G-01 in {}", pack.slug);
+        assert_eq!(arr.last().unwrap()["id"], "BLANK", "BLANK must be last in {}", pack.slug);
+
+        for pname in ["corporate_labor.json", "k12_school_bullying.json"] {
+            let p_path = if pack.slug == "es-mx" {
+                format!("profiles/{}", pname)
+            } else {
+                format!("languages/{}/profiles/{}", pack.slug, pname)
+            };
+            let prof: Profile = serde_json::from_str(&read_workspace_file(&p_path))
+                .unwrap_or_else(|e| panic!("JSON inválido {}: {}", p_path, e));
+            assert!(prof.validate().is_ok(), "Perfil inválido {}", p_path);
+        }
+    }
+
+    assert!(audit_paper_geometry_anti_letter("<html><style>@page{size:A4 portrait}</style></html>", "A4").is_ok());
+    assert!(audit_paper_geometry_anti_letter("<html><style>.s{width:215.9mm}</style></html>", "A4").is_err());
+
+    assert!(is_valid_non_future_iso_date("2024-02-29", (2026, 12, 4)));
+    assert!(!is_valid_non_future_iso_date("2025-02-29", (2026, 12, 4)));
+
+    let vectors_raw = read_workspace_file("tests/receipt_v2_vectors.json");
+    let vecs: Value = serde_json::from_str(&vectors_raw).expect("vectors json");
+    let b = serde_json::json!({
+        "sha256": vecs[0]["expected_sha256"],
+        "receipt": vecs[0]["receipt"]
+    })
+    .to_string();
+    assert!(verify_receipt_json_bundle(&b, None).is_ok());
 }

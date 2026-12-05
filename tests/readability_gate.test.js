@@ -176,3 +176,59 @@ test("v1.0.0 SLICE-79: Cobertura 100% Multi-Quine y legibilidad EN (Flesch >= 60
     assert.ok(res.score >= minScore, `${slug} legibilidad baja: ${res.score.toFixed(2)} (< ${minScore})`);
   }
 });
+
+export function scoreHebrewAbjadReadability(text) {
+  const clean = String(text || "").trim();
+  const hebrewWords = clean.match(/[\u05D0-\u05EA]+/g) || [];
+  if (hebrewWords.length < 5) {
+    return { skippedShortCowan: true, words: hebrewWords.length, meanLettersPerWord: 0, meanWordsPerSentence: 0 };
+  }
+  const sentences = clean
+    .split(/[.!?:\n]+/)
+    .map((s) => (s.match(/[\u05D0-\u05EA]+/g) || []).length)
+    .filter((cnt) => cnt > 0);
+  const totalLetters = hebrewWords.reduce((acc, w) => acc + w.length, 0);
+  const sCount = Math.max(1, sentences.length);
+  return {
+    skippedShortCowan: false,
+    words: hebrewWords.length,
+    sentences: sCount,
+    meanLettersPerWord: totalLetters / hebrewWords.length,
+    meanWordsPerSentence: hebrewWords.length / sCount
+  };
+}
+
+test("v1.0.1 SLICE-89: Compuerta Abjad he-IL (<= 5.8 letras/palabra, <= 14 palabras/oración + control negativo)", () => {
+  const strHe = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", "he-il", "strings.json"), "utf-8"));
+  const corpHe = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", "he-il", "profiles", "corporate_labor.json"), "utf-8"));
+  const schHe = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", "he-il", "profiles", "k12_school_bullying.json"), "utf-8"));
+
+  const corpusItems = [
+    strHe.integrityBadgeIncomplete,
+    strHe.integrityBadgeComplete,
+    strHe.webviewWarning,
+    strHe.overflowBlocked,
+    strHe.verifyReceiptOk,
+    strHe.verifyReceiptTampered,
+    strHe.draftBanner,
+    strHe.errFileInv,
+    strHe.errFileBig,
+    ...corpHe.lipt_questions.map((q) => q.prompt),
+    ...corpHe.popperian_questions,
+    ...schHe.lipt_questions.map((q) => q.prompt),
+    ...schHe.popperian_questions
+  ].filter(Boolean);
+
+  const score = scoreHebrewAbjadReadability(corpusItems.join("\n"));
+  assert.equal(score.skippedShortCowan, false);
+  assert.ok(score.meanLettersPerWord <= 5.8, `he-IL promedio letras/palabra Abjad excede 5.8: ${score.meanLettersPerWord.toFixed(2)}`);
+  assert.ok(score.meanWordsPerSentence <= 14.0, `he-IL promedio palabras/oración excede 14: ${score.meanWordsPerSentence.toFixed(2)}`);
+
+  const denseHebrewLegalese =
+    "בהתארגנויותיו הבירוקרטיות האינטנסיביות המתמשכות בהתאמה לתקנותיהם המינהליות המורכבות של הרשויות המוניציפליות וההתנהלותיות האזוריות מתגבשת אחריותיותם הפיקוחית המצטברת שאינה מתיישבת עקרונית עם חובותיהם החוקתיות והמוסדיות המתמשכות בכל נסיבותיהן הקודמות והנוכחיות ללא סייג";
+  const neg = scoreHebrewAbjadReadability(denseHebrewLegalese);
+  assert.ok(
+    neg.meanLettersPerWord > 5.8 || neg.meanWordsPerSentence > 14.0,
+    `Control negativo hebreo debe reprobar (letras=${neg.meanLettersPerWord.toFixed(2)}, pal/or=${neg.meanWordsPerSentence.toFixed(2)})`
+  );
+});

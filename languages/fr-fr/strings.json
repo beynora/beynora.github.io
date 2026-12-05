@@ -1,5 +1,5 @@
 {
-  "suiteBadge": "v1.0.0·S1",
+  "suiteBadge": "v1.0.1·S1",
   "btnStealth": "🕶️ Masquer",
   "btnStealthNormal": "☀️ Revenir",
   "btnPanic": "🗑️ Effacer",
@@ -35,6 +35,11 @@
   "verifyReceiptOk": "✅ Reçu JSON vérifié hors ligne.",
   "verifyReceiptTampered": "❌ Reçu altéré : SHA-256 non conforme.",
   "verifyReceiptInvalid": "⚠️ Fichier JSON invalide ou différent.",
+  "draftBanner": "Brouillon en attente de revue juridique — vérifiez les délais légaux avant envoi.",
+  "errFileInv": "Fichier invalide.",
+  "errFileBig": "Le fichier dépasse 25 Mo.",
+  "rcptPrefix": "beynora-recu",
+  "evTag": "SHA-256 fichier",
   "mobInspector": "Saisir",
   "mobSheet": "Voir Acte",
   "sec1Title": "1. Identité",

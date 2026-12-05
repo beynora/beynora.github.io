@@ -1,7 +1,7 @@
 /* BEYNORA v0.9.1 — 1 hoja Carta */
 @page{size:letter portrait;margin:12mm 14mm}
 @media print{
-  html,body{width:215.9mm;height:auto;max-height:259mm;overflow:hidden!important;background:#fff!important;color:#000!important;font-size:9pt!important;line-height:1.3!important;margin:0!important;padding:0!important}
+  html,body{width:var(--page-w);height:auto;max-height:259mm;overflow:hidden!important;background:#fff!important;color:#000!important;font-size:9pt!important;line-height:1.3!important;margin:0!important;padding:0!important}
   .apple-toolbar,.apple-inspector,.mobile-view-bar,.webview-banner,.red-flag-box,.emergency-triage-box,.sheet-measure-host,.capacity-wrap,.verify-drawer,dialog,.stealth-overlay,.no-print,button,summary{display:none!important}
   .workspace-grid{display:block!important;height:auto!important;overflow:visible!important}
   .parchment-desk{background:#fff!important;padding:0!important;margin:0!important;overflow:visible!important;display:block!important}

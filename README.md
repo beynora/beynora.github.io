@@ -1,9 +1,9 @@
-# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v1.0.0)
+# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v1.0.1)
 ## Suite Local-First Multi-Quine LTR/RTL (`es-MX`, `en-US`, `fr-FR`, `he-IL`) — `$0.00/mes`, `C = 0 bits`
 
-> **Estado del Proyecto:** ✅ **Sistema 1 v1.0.0 (Multi-Quine Bipolar LTR/RTL Verificado End-to-End en Silicio)**  
-> **Especificación Operativa Vigente:** [`SPEC_S1.md`](SPEC_S1.md) (ver también [`PROTOCOLO_PILOTO_5_USUARIOS.md`](PROTOCOLO_PILOTO_5_USUARIOS.md) y [`PILOTO_N5_BITACORA.md`](PILOTO_N5_BITACORA.md))  
-> **Ediciones Públicas en Vivo (GitHub Pages):**  
+> **Estado del Proyecto:** ✅ **Sistema 1 v1.0.1 (Multi-Quine Dual MX/INTL, Geometría Letter/A4, Compuerta Abjad HE y Verificador CLI Offline)**  
+> **Especificación Operativa Vigente:** [`SPEC_S1.md`](SPEC_S1.md) (ver también [`PROTOCOLO_PILOTO_5_USUARIOS.md`](PROTOCOLO_PILOTO_5_USUARIOS.md) y compuerta post-release en [`PILOTO_N5_BITACORA.md`](PILOTO_N5_BITACORA.md))  
+> **Hosting Primario & Espejo Público:** Cloudflare Pages (con `dist/_headers` HTTP reales) + Espejo GitHub Pages:  
 > · Español México (`Letter`, LTR): [`https://beynora.github.io/`](https://beynora.github.io/) / [`/es-mx/`](https://beynora.github.io/es-mx/)  
 > · English US (`Letter`, LTR, *draft legal review*): [`/en-us/`](https://beynora.github.io/en-us/)  
 > · Français FR (`A4`, LTR, *draft legal review*): [`/fr-fr/`](https://beynora.github.io/fr-fr/)  
@@ -17,7 +17,7 @@
 
 ---
 
-## 🏛️ 1. Propósito y Alcance Verificado (v0.9.1)
+## 🏛️ 1. Propósito y Alcance Verificado (v1.0.1)
 
 Beynora interrumpe la conversión de la hostilidad laboral o escolar en daño material irreparable generando en $< 3\text{ minutos}$ una **Cédula Formal de Preclusión Fiduciaria** en exactamente **1 hoja Carta física**:
 1. **Personalidad Jurídica, Sub-compuertas México y Evidencia Local (Nodo 0):** Promovente/Tutor (Art. 425 CCF), Entidad + domicilio opcional, destinatario formal (**Representante Legal con Poder General para Pleitos y Cobranzas** en laboral con selector `Corporativo SOX` / `PyME STPS` / `Gobierno OIC` y citas legales aisladas por sub-compuerta sin fuga SOX/D&O), Fecha Cierta con alerta Art. 518 LFT (`>= 45` días) y fechas futuras, Canal comprobable + hash SHA-256 local en RAM para archivos ($\le 25\text{ MB}$) y umbral narrativo Unicode (`chars().count() >= 15`).
@@ -36,17 +36,17 @@ Beynora interrumpe la conversión de la hostilidad laboral o escolar en daño ma
 beynora/
 ├── Cargo.toml                          # Workspace Rust 2024
 ├── package.json                        # Vite + Node test runner (isomorphic, features, E2E Edge)
-├── vite.config.js                      # modulePreload: false, assetsInlineLimit: 0
-├── deploy_beynora.ps1                  # Pre-flight unificado y push a GitHub Pages
-├── .github/workflows/deploy_pages.yml  # CI/CD Ubuntu -> GitHub Pages (.nojekyll + CSP <meta> + gzip <= 27KB)
-├── SPEC_S1.md & PROTOCOLO_PILOTO_5_USUARIOS.md
-├── crates/beynora-core/src/            # Oráculo Art. 96 (2026), Linter, DAG, JCS y compiler/{mod,i18n_pack,minify,audit}.rs
-├── profiles/                           # SSOT MX base: corporate_labor.json, k12_school_bullying.json, forensic_rules.json
-├── languages/{es,en-us,fr-fr,he-il}/   # Paquetes completos LTR/RTL: lang.toml + strings.json + presets.json + profiles/
-├── web/                                # UI Apple HIG con CSS lógico RTL y BiDi isolation (.ltr-iso)
+├── vite.config.js                      # Build dual MX/INTL (__BEYNORA_MX_TAX__), assetsInlineLimit: 0
+├── deploy_beynora.ps1                  # Pre-flight unificado, Cloudflare Pages + GitHub Pages
+├── .github/workflows/deploy_pages.yml  # CI/CD Ubuntu: rebuild limpio -> Cloudflare/GH Pages
+├── SPEC_S1.md & PROTOCOLO_PILOTO_5_USUARIOS.md & PILOTO_N5_BITACORA.md
+├── crates/beynora-core/src/            # Oráculo Art. 96 (2026), Linter, DAG gregoriano, JCS/--verify-receipt y compiler/
+├── profiles/                           # SSOT MX base + stubs Fase 2 congelados ($WIP=1)
+├── languages/{es,en-us,fr-fr,he-il}/   # Paquetes LTR/RTL: lang.toml + strings.json + presets.json + LEGAL_REVIEW_CHECKLIST.md
+├── web/                                # UI Apple HIG (events_binder.js modular, CSS tokens Letter/A4, BiDi .ltr-iso)
 ├── quarantine/s2_s3/                   # Módulos diferidos de Sistemas 2 y 3 (fuera del bundle S1)
-├── tests/                              # Golden Suite Rust, paridad Rust<->JS, legibilidad ES/EN/FR y E2E Multi-Quine Edge Headless
-└── dist/                               # index.html, beynora.html, {es-mx,en-us,fr-fr,he-il}/index.html, lang_manifest.json, .nojekyll, _headers
+├── tests/                              # Golden Suite Rust, paridad Rust<->JS, legibilidad ES/EN/FR/HE Abjad y E2E 4 Quines
+└── dist/                               # Solo _headers rastreado en Git; HTMLs y manifiestos generados en CI/deploy
 ```
 
 ---
@@ -60,6 +60,9 @@ powershell -ExecutionPolicy Bypass -File .\deploy_beynora.ps1 -DryRun
 # 2. Pruebas Rust (en serie para host 8 GB RAM)
 cargo test --package beynora-core -j 1 -- --test-threads=1
 
-# 3. Pruebas JS + Compuerta E2E Edge Headless sobre dist/index.html
+# 3. Pruebas JS + Compuerta E2E Dual 4-Quine Edge Headless + Legibilidad ES/EN/FR/HE
 npm test
+
+# 4. Verificar un recibo JSON descargado (offline CLI Rust)
+cargo run --package beynora-core -- --verify-receipt ruta/al/recibo.json
 ```

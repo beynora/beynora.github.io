@@ -1,11 +1,13 @@
 {
   "name": "beynora",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
-  "description": "Beynora v1.0.0: Multi-Quine Soberano LTR/RTL (es-MX, en-US, fr-FR, he-IL) — C=0 bits, <=80KB raw / <=27KB gz",
+  "description": "Beynora v1.0.1: Multi-Quine Soberano LTR/RTL (es-MX, en-US, fr-FR, he-IL) — C=0 bits, <=80KB raw / <=27KB gz",
   "scripts": {
     "dev": "vite web --port 5174",
-    "build": "vite build",
+    "build:mx": "vite build --mode mx",
+    "build:intl": "vite build --mode intl",
+    "build": "npm run build:mx && npm run build:intl",
     "test": "node --test tests/isomorphic_parity.js tests/webapp_features.test.js tests/readability_gate.test.js tests/e2e_quine.test.js"
   },
   "devDependencies": {

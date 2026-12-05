@@ -5,22 +5,26 @@ use beynora_core::compiler::{
     audit_html_invariants, discover_complete_packs, load_language_pack, write_lang_manifest,
     LangManifestEntry,
 };
+use beynora_core::crypto::verify_receipt_json_bundle;
 use beynora_core::{compile_quine, CompilerConfig};
 use std::env;
 use std::fs;
 use std::path::Path;
 
-fn parse_lang_arg(args: &[String]) -> String {
+fn parse_flag_value(args: &[String], flag: &str) -> Option<String> {
+    let eq_prefix = format!("{}=", flag);
     for i in 0..args.len() {
-        if args[i] == "--lang" {
-            if let Some(val) = args.get(i + 1) {
-                return val.clone();
-            }
-        } else if let Some(val) = args[i].strip_prefix("--lang=") {
-            return val.to_string();
+        if args[i] == flag {
+            return args.get(i + 1).cloned();
+        } else if let Some(val) = args[i].strip_prefix(&eq_prefix) {
+            return Some(val.to_string());
         }
     }
-    "es".to_string()
+    None
+}
+
+fn parse_lang_arg(args: &[String]) -> String {
+    parse_flag_value(args, "--lang").unwrap_or_else(|| "es".to_string())
 }
 
 fn compile_pack(
@@ -70,6 +74,27 @@ fn compile_pack(
 
 fn main() {
     let args: Vec<String> = env::args().collect();
+    if let Some(receipt_path) = parse_flag_value(&args, "--verify-receipt") {
+        let expected = parse_flag_value(&args, "--expected");
+        let raw = fs::read_to_string(&receipt_path).unwrap_or_else(|e| {
+            eprintln!("❌ No se pudo leer {}: {}", receipt_path, e);
+            std::process::exit(1);
+        });
+        match verify_receipt_json_bundle(&raw, expected.as_deref()) {
+            Ok(rep) => {
+                println!(
+                    "✅ RECIBO VÁLIDO ({}): sha256={}",
+                    rep.schema, rep.computed_sha256
+                );
+                return;
+            }
+            Err(err) => {
+                eprintln!("❌ VERIFICACIÓN FALLIDA: {}", err);
+                std::process::exit(1);
+            }
+        }
+    }
+
     let has_audit_flag = args.iter().any(|a| a == "--audit-budget" || a == "--audit");
     let _has_build_flag = args.iter().any(|a| a == "--build-quine" || a == "--build");
     let lang = parse_lang_arg(&args);

@@ -13,4 +13,5 @@ locale = "he_IL"
 currency = "ILS"
 status = "draft_legal_review"
 approved = true
+prescription_warn_days = 900
 jurisdiction = "חוק שוויון הזדמנויות / בתי הדין לעבודה / חוזר מנכ\"ל חינוך"

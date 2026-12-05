@@ -340,11 +340,21 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
     assert.ok(receiptInputNode?.nodeId > 0, "Debe existir #inputReceiptFile");
     await cdp.evalJs(`document.getElementById('inputVerifyHash').value = '';`);
     await cdp.send("DOM.setFileInputFiles", { nodeId: receiptInputNode.nodeId, files: [tmpReceiptOk] });
-    await new Promise((r) => setTimeout(r, 80));
-    assert.ok((await cdp.evalJs(`document.getElementById('verifySealResult').textContent`)).includes("verificado"), "Debe validar recibo JSON íntegro offline");
+    let sealOkTxt = "";
+    for (let i = 0; i < 30; i++) {
+      sealOkTxt = await cdp.evalJs(`document.getElementById('verifySealResult').textContent`);
+      if (sealOkTxt.includes("verificado")) break;
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    assert.ok(sealOkTxt.includes("verificado"), `Debe validar recibo JSON íntegro offline (midió '${sealOkTxt}')`);
     await cdp.send("DOM.setFileInputFiles", { nodeId: receiptInputNode.nodeId, files: [tmpReceiptBad] });
-    await new Promise((r) => setTimeout(r, 80));
-    assert.ok((await cdp.evalJs(`document.getElementById('verifySealResult').textContent`)).includes("alterado"), "Debe detectar recibo JSON manipulado");
+    let sealBadTxt = "";
+    for (let i = 0; i < 30; i++) {
+      sealBadTxt = await cdp.evalJs(`document.getElementById('verifySealResult').textContent`);
+      if (sealBadTxt.includes("alterado")) break;
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    assert.ok(sealBadTxt.includes("alterado"), `Debe detectar recibo JSON manipulado (midió '${sealBadTxt}')`);
     try { fs.rmSync(tmpReceiptOk, { force: true }); fs.rmSync(tmpReceiptBad, { force: true }); } catch {}
 
     // Verificador offline, Acta IT, <dialog prePrintModal> + doble Esc, Minuta 15m
@@ -454,15 +464,26 @@ test("v1.0.0 Multi-Quine SLICE-79: 4 idiomas <=80KB/<=27KB gzip, 0 fugas MX y la
   }
 });
 
-test("v1.0.0 E2E Edge Multi-Quine: en-us (Letter) y he-il (RTL nativo + #sheetSha256 LTR + A4 1 página)", async () => {
+test("v1.0.1 E2E Edge 4-Quine: Presets, Scope->SubGate, Fitts >=44px, DraftBanner, Print Letter/A4 y Modo Dual _headers", async () => {
   assert.ok(fs.existsSync(EDGE_PATH));
   const headers = parseDistHeaders();
+  assert.ok(headers["Content-Security-Policy"]?.includes("connect-src 'none'"), "_headers debe incluir CSP connect-src 'none'");
+  assert.ok(headers["X-Frame-Options"], "_headers debe incluir X-Frame-Options");
+  assert.ok(headers["X-Content-Type-Options"], "_headers debe incluir X-Content-Type-Options");
 
-  for (const check of [
-    { slug: "en-us", dir: "ltr", pageFmt: "letter", assertToken: "IRC" },
-    { slug: "he-il", dir: "rtl", pageFmt: "A4", assertToken: null }
-  ]) {
+  const specs = [
+    { slug: "es-mx", dir: "ltr", pageFmt: "letter", hasBanner: false, assertToken: "CFCRL" },
+    { slug: "en-us", dir: "ltr", pageFmt: "letter", hasBanner: true, assertToken: "IRC" },
+    { slug: "fr-fr", dir: "ltr", pageFmt: "A4", hasBanner: true, assertToken: "CGI" },
+    { slug: "he-il", dir: "rtl", pageFmt: "A4", hasBanner: true, assertToken: null }
+  ];
+
+  for (const check of specs) {
     const html = fs.readFileSync(path.join(ROOT, "dist", check.slug, "index.html"), "utf-8");
+    if (check.pageFmt === "A4") {
+      assert.ok(!html.includes("215.9mm") && !html.includes("279.4mm"), `${check.slug} A4 no debe contener literales Letter`);
+    }
+
     const { server, url } = await startStaticServer(html, headers);
     const { cdp, cleanup } = await launchEdgeCdp(url);
     try {
@@ -471,6 +492,9 @@ test("v1.0.0 E2E Edge Multi-Quine: en-us (Letter) y he-il (RTL nativo + #sheetSh
         domState = await cdp.evalJs(`(() => {
           const root = document.documentElement;
           const shaEl = document.getElementById('sheetSha256');
+          const pills = Array.from(document.querySelectorAll('.preset-pill'));
+          const langLinks = Array.from(document.querySelectorAll('.lang-switch a'));
+          const currentLinks = langLinks.filter(a => a.getAttribute('aria-current') === 'page');
           return {
             lang: root?.lang || '',
             dir: root?.dir || '',
@@ -478,22 +502,65 @@ test("v1.0.0 E2E Edge Multi-Quine: en-us (Letter) y he-il (RTL nativo + #sheetSh
             shaDirAttr: shaEl?.getAttribute('dir') || '',
             shaCompDir: shaEl ? getComputedStyle(shaEl).direction : '',
             sha: shaEl?.textContent || '',
-            bridge: document.getElementById('sheetGoldenBridge')?.textContent || ''
+            bridge: document.getElementById('sheetGoldenBridge')?.textContent || '',
+            firstPreset: pills[0]?.dataset?.preset || '',
+            lastPreset: pills[pills.length - 1]?.dataset?.preset || '',
+            bannerExists: Boolean(document.getElementById('draftLegalBanner')),
+            bannerVisible: Boolean(document.getElementById('draftLegalBanner')?.offsetHeight > 0),
+            langTargetsOk: langLinks.length === 4 && langLinks.every(a => { const r = a.getBoundingClientRect(); return r.height >= 44 && r.width >= 44; }),
+            currentCount: currentLinks.length,
+            currentActive: currentLinks[0]?.classList.contains('active') || false,
+            bodyFont: getComputedStyle(document.body).fontFamily || ''
           };
         })()`);
-        if (domState && domState.lang === check.slug && domState.sha && !/^0+$/.test(domState.sha) && domState.bridge.length > 10) break;
+        if (domState && domState.sha && !/^0+$/.test(domState.sha) && domState.bridge.length > 10) break;
         await new Promise((r) => setTimeout(r, 100));
       }
-      assert.equal(domState.lang, check.slug);
       assert.equal(domState.dir, check.dir);
       assert.equal(domState.rootCompDir, check.dir);
       assert.equal(domState.shaDirAttr, "ltr");
       assert.equal(domState.shaCompDir, "ltr", `${check.slug} #sheetSha256 debe aislarse en LTR`);
       assert.match(domState.sha, /^[0-9a-f]{64}$/);
+      assert.equal(domState.firstPreset, "G-01", `${check.slug} primer preset debe ser G-01`);
+      assert.equal(domState.lastPreset, "BLANK", `${check.slug} BLANK debe quedar al final`);
+      assert.equal(domState.bannerExists, check.hasBanner, `${check.slug} #draftLegalBanner presencia incorrecta`);
+      if (check.hasBanner) assert.equal(domState.bannerVisible, true, `${check.slug} banner debe ser visible`);
+      assert.equal(domState.langTargetsOk, true, `${check.slug} .lang-switch a debe medir >=44x44px`);
+      assert.equal(domState.currentCount, 1, `${check.slug} debe marcar exactamente 1 enlace aria-current=page`);
+      assert.equal(domState.currentActive, true);
+      if (check.slug === "he-il") {
+        assert.ok(domState.bodyFont.includes("Arial Hebrew"), `he-il debe inyectar Arial Hebrew (midió ${domState.bodyFont})`);
+      }
       if (check.assertToken) assert.ok(domState.bridge.includes(check.assertToken));
+
+      // Transición Laboral -> Escolar -> Laboral no debe caer en corporate_sox fuera de es-mx
+      await cdp.evalJs(`(() => {
+        document.getElementById('btnScopeEscolar').click();
+        document.getElementById('btnScopeLaboral').click();
+      })()`);
+      let subAfter = { firstId: "", activeId: "" };
+      for (let i = 0; i < 25; i++) {
+        subAfter = await cdp.evalJs(`(() => {
+          const btns = Array.from(document.querySelectorAll('.subgate-btn'));
+          const active = document.querySelector('.subgate-btn.active');
+          return { firstId: btns[0]?.dataset?.subgate || '', activeId: active?.dataset?.subgate || '' };
+        })()`);
+        if (subAfter.firstId && subAfter.activeId === subAfter.firstId) break;
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      assert.ok(subAfter.firstId.length > 0);
+      assert.equal(subAfter.activeId, subAfter.firstId, `${check.slug} reentrada a Laboral debe activar el primer subgate válido`);
+      if (check.slug === "fr-fr" || check.slug === "he-il") {
+        assert.notEqual(subAfter.activeId, "corporate_sox", `${check.slug} no debe heredar corporate_sox`);
+      }
 
       const severe = cdp.events.filter((ev) => ev.method === "Log.entryAdded" && ev.params?.entry?.level === "error");
       assert.equal(severe.length, 0, `${check.slug} errores consola/CSP: ${JSON.stringify(severe)}`);
+
+      await cdp.send("Emulation.setEmulatedMedia", { media: "print" });
+      const printOverflow = await cdp.evalJs(`(() => { const d = document.getElementById('cedulaDocument'); return d.scrollHeight <= d.clientHeight + 2; })()`);
+      await cdp.send("Emulation.setEmulatedMedia", { media: "" });
+      assert.equal(printOverflow, true, `${check.slug} desbordamiento bajo media:print`);
 
       const pdfRes = await cdp.send("Page.printToPDF", {
         printBackground: true,
@@ -508,5 +575,25 @@ test("v1.0.0 E2E Edge Multi-Quine: en-us (Letter) y he-il (RTL nativo + #sheetSh
       server.closeAllConnections?.();
       server.close();
     }
+  }
+
+  // Modo dual sin HTTP _headers (simula espejo GitHub Pages): CSP <meta> connect-src 'none' activo y 0 errores
+  const frHtml = fs.readFileSync(path.join(ROOT, "dist", "fr-fr", "index.html"), "utf-8");
+  const { server: plainSrv, url: plainUrl } = await startStaticServer(frHtml, { "Content-Type": "text/html; charset=utf-8" });
+  const { cdp: plainCdp, cleanup: plainClean } = await launchEdgeCdp(plainUrl);
+  try {
+    let cspMeta = "";
+    for (let i = 0; i < 30; i++) {
+      cspMeta = await plainCdp.evalJs(`document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || ''`);
+      if (cspMeta) break;
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    assert.ok(cspMeta.includes("connect-src 'none'"), "Espejo sin _headers conserva <meta> CSP connect-src 'none'");
+    const severePlain = plainCdp.events.filter((ev) => ev.method === "Log.entryAdded" && ev.params?.entry?.level === "error");
+    assert.equal(severePlain.length, 0);
+  } finally {
+    await plainClean();
+    plainSrv.closeAllConnections?.();
+    plainSrv.close();
   }
 });

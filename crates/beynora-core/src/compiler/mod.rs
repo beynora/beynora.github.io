@@ -7,11 +7,13 @@ pub mod minify;
 
 pub use audit::{
     audit_css_logical_properties, audit_html_invariants, audit_i18n_coverage,
-    audit_jurisdiction_anti_leak, count_body_dom_nodes, HtmlAuditReport,
+    audit_jurisdiction_anti_leak, audit_paper_geometry_anti_letter, count_body_dom_nodes,
+    HtmlAuditReport,
 };
 pub use i18n_pack::{
     discover_complete_packs, hydrate_html_i18n, load_language_pack, project_runtime_strings,
-    project_ui_presets, resolve_pack_dir, write_lang_manifest, LangManifestEntry, LanguagePack,
+    project_runtime_strings_for_regime, project_ui_presets, resolve_pack_dir, write_lang_manifest,
+    LangManifestEntry, LanguagePack,
 };
 
 use minify::{
@@ -100,28 +102,39 @@ fn pick_keys(obj: &serde_json::Value, keys: &[&str]) -> serde_json::Value {
 }
 
 fn project_ui_profile(val: &serde_json::Value) -> serde_json::Value {
-    let mut out = match pick_keys(
-        val,
+    let has_sub_gates = val
+        .get("sub_gates")
+        .and_then(|v| v.as_array())
+        .map(|a| !a.is_empty())
+        .unwrap_or(false);
+    let keys: &[&str] = if has_sub_gates {
+        &["id", "tax_regime", "standing_label", "sub_gates", "popperian_questions", "kit_ventanilla"]
+    } else {
         &[
             "id",
             "tax_regime",
             "recipient_authority",
             "cc_authority",
             "standing_label",
-            "sub_gates",
             "popperian_questions",
             "kit_ventanilla",
             "legal_drawer",
-        ],
-    ) {
+        ]
+    };
+    let mut out = match pick_keys(val, keys) {
         serde_json::Value::Object(m) => m,
         _ => serde_json::Map::new(),
     };
+    if out.get("tax_regime").and_then(|v| v.as_str()) == Some("NONE") {
+        out.remove("tax_regime");
+    }
     if let Some(qs) = val.get("lipt_questions").and_then(|v| v.as_array()) {
         let projected = qs.iter().map(|q| pick_keys(q, &["marker", "prompt", "legal_marker"])).collect();
         out.insert("lipt_questions".to_string(), serde_json::Value::Array(projected));
     }
     if let Some(gb) = val.get("golden_bridge") {
+        let is_mx_tax = val.get("tax_regime").and_then(|v| v.as_str()) == Some("MX_LISR_93");
+        let is_school = val.get("id").and_then(|v| v.as_str()) == Some("k12_school_bullying");
         let mut gbm = match pick_keys(
             gb,
             &[
@@ -135,8 +148,15 @@ fn project_ui_profile(val: &serde_json::Value) -> serde_json::Value {
             serde_json::Value::Object(m) => m,
             _ => serde_json::Map::new(),
         };
-        if !gbm.contains_key("uma_daily_cents") {
-            gbm.insert("uma_daily_cents".to_string(), serde_json::json!(11731));
+        if is_school {
+            gbm.remove("rehire_clause_text");
+        }
+        if is_mx_tax {
+            if gbm.get("uma_daily_cents").and_then(|v| v.as_u64()) == Some(11731) {
+                gbm.remove("uma_daily_cents");
+            }
+        } else {
+            gbm.remove("uma_daily_cents");
         }
         out.insert("golden_bridge".to_string(), serde_json::Value::Object(gbm));
     }
@@ -151,21 +171,85 @@ fn project_rule_list(val: Option<&serde_json::Value>, keys: &[&str]) -> serde_js
 fn project_ui_forensic_rules(val: &serde_json::Value) -> (serde_json::Value, serde_json::Value, serde_json::Value) {
     if val.is_array() {
         return (
-            project_rule_list(Some(val), &["id", "pattern_terms", "replacement"]),
+            project_rule_list(Some(val), &["pattern_terms", "replacement"]),
             serde_json::Value::Array(Vec::new()),
             serde_json::Value::Array(Vec::new()),
         );
     }
     (
-        project_rule_list(val.get("rules"), &["id", "pattern_terms", "replacement"]),
-        project_rule_list(val.get("red_flag_terms"), &["id", "pattern_terms", "guidance"]),
+        project_rule_list(val.get("rules"), &["pattern_terms", "replacement"]),
+        project_rule_list(val.get("red_flag_terms"), &["pattern_terms", "guidance"]),
         project_rule_list(val.get("emergency_triage_terms"), &["id", "pattern_terms", "guidance"]),
     )
 }
 
+fn escape_html_text_basic(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+fn replace_css_prop_value(css: &str, prop: &str, new_val: &str) -> String {
+    let needle = format!("{}:", prop);
+    let mut out = String::with_capacity(css.len() + 64);
+    let mut idx = 0usize;
+    while let Some(rel) = css[idx..].find(&needle) {
+        let pos = idx + rel;
+        let val_start = pos + needle.len();
+        if let Some(end_rel) = css[val_start..].find([';', '}']) {
+            out.push_str(&css[idx..val_start]);
+            out.push_str(new_val);
+            idx = val_start + end_rel;
+        } else {
+            break;
+        }
+    }
+    out.push_str(&css[idx..]);
+    out
+}
+
+fn patch_css_for_pack(css: String, pack: &LanguagePack) -> String {
+    let target = format!("size:{} portrait", pack.page_size);
+    let mut patched = css
+        .replace("size:letter portrait", &target)
+        .replace("size: letter portrait", &target);
+    patched = replace_css_prop_value(&patched, "--font-system", &pack.font_family);
+    if pack.page_size.eq_ignore_ascii_case("A4") {
+        patched = patched
+            .replace("215.9mm", "210mm")
+            .replace("279.4mm", "297mm")
+            .replace("259mm", "277mm")
+            .replace("255mm", "273mm");
+    }
+    patched
+}
+
+fn resolve_specialized_dist_webapp_dir(base_dir: &Path, jurisdiction_id: &str) -> std::path::PathBuf {
+    let suffix = if jurisdiction_id.eq_ignore_ascii_case("MX") { "mx" } else { "intl" };
+    let base_name = base_dir.file_name().and_then(|n| n.to_str()).unwrap_or("dist_webapp");
+    let candidate_name = format!("{}_{}", base_name, suffix);
+    let candidate = base_dir
+        .parent()
+        .map(|p| p.join(&candidate_name))
+        .unwrap_or_else(|| std::path::PathBuf::from(&candidate_name));
+    if candidate.join("index.html").exists() {
+        candidate
+    } else {
+        base_dir.to_path_buf()
+    }
+}
+
 /// Compiles Vite bundle + LanguagePack SSOT into a self-contained single-file HTML Quine.
 pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
-    let dist_index = Path::new(&config.dist_webapp_dir).join("index.html");
+    let assets = load_language_pack(
+        Path::new(&config.languages_dir),
+        &config.lang,
+        Path::new(&config.profiles_dir),
+    )?;
+    let pack = &assets.pack;
+    let active_dist_dir =
+        resolve_specialized_dist_webapp_dir(Path::new(&config.dist_webapp_dir), &pack.jurisdiction_id);
+    let dist_index = active_dist_dir.join("index.html");
     if !dist_index.exists() {
         return Err(format!(
             "No existe {}. Ejecuta `npm run build` antes de compilar el Quine.",
@@ -173,12 +257,6 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         ));
     }
 
-    let assets = load_language_pack(
-        Path::new(&config.languages_dir),
-        &config.lang,
-        Path::new(&config.profiles_dir),
-    )?;
-    let pack = &assets.pack;
     audit_css_logical_properties(&Path::new(&config.web_dir).join("css"))?;
 
     let ref_strings_path = resolve_pack_dir(Path::new(&config.languages_dir), "es").join("strings.json");
@@ -195,7 +273,7 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
 
     let mut css_blocks: Vec<(String, String, Option<&str>)> = Vec::new();
     let mut js_blocks: Vec<(String, String)> = Vec::new();
-    let assets_dir = Path::new(&config.dist_webapp_dir).join("assets");
+    let assets_dir = active_dist_dir.join("assets");
     if assets_dir.exists() {
         let mut paths: Vec<_> = fs::read_dir(&assets_dir)
             .map_err(|e| e.to_string())?
@@ -235,18 +313,14 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         .map(|(i, n)| (n, css_var_alias(i)))
         .collect();
 
-    let patch_print_page = |css: String| -> String {
-        let target = format!("size:{} portrait", pack.page_size);
-        css.replace("size:letter portrait", &target)
-            .replace("size: letter portrait", &target)
-    };
-
     for (name, raw, media) in css_blocks {
-        let prepared = patch_print_page(apply_css_var_aliases(&raw, &var_aliases));
+        let patched = patch_css_for_pack(raw, pack);
+        let prepared = apply_css_var_aliases(&patched, &var_aliases);
         html = replace_link_tag_with_style(&html, &name, &minify_css(&prepared), media);
     }
     if let Some(pr) = print_css_raw {
-        let min_p = minify_css(&patch_print_page(apply_css_var_aliases(&pr, &var_aliases)));
+        let patched = patch_css_for_pack(pr, pack);
+        let min_p = minify_css(&apply_css_var_aliases(&patched, &var_aliases));
         if html.contains("print.css") {
             html = replace_link_tag_with_style(&html, "print.css", &min_p, Some("print"));
         } else if html.contains("media=print") || html.contains("media=\"print\"") {
@@ -280,15 +354,19 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         (serde_json::json!([]), serde_json::json!([]), serde_json::json!([]))
     };
 
-    let lang_meta = serde_json::json!({
-        "code": pack.code,
-        "direction": pack.direction,
-        "locale": pack.locale,
-        "currency": pack.currency
-    });
+    let is_mx_pack = pack.jurisdiction_id.eq_ignore_ascii_case("MX");
+    let mut lang_obj = serde_json::Map::new();
+    lang_obj.insert("code".to_string(), serde_json::json!(pack.code));
+    lang_obj.insert("direction".to_string(), serde_json::json!(pack.direction));
+    lang_obj.insert("locale".to_string(), serde_json::json!(pack.locale));
+    lang_obj.insert("currency".to_string(), serde_json::json!(pack.currency));
+    if pack.prescription_warn_days != 45 {
+        lang_obj.insert("prescriptionWarnDays".to_string(), serde_json::json!(pack.prescription_warn_days));
+    }
+    let lang_meta = serde_json::Value::Object(lang_obj);
     let ssot_data = serde_json::json!({
         "lang": lang_meta,
-        "strings": project_runtime_strings(&assets.strings),
+        "strings": project_runtime_strings_for_regime(&assets.strings, is_mx_pack),
         "presets": project_ui_presets(&assets.presets),
         "profiles": serde_json::Value::Object(profiles_map),
         "forensicRules": forensic_rules,
@@ -296,6 +374,29 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         "emergencyTriageTerms": emergency_triage_terms
     });
     html = hydrate_html_i18n(&html, &assets.strings);
+    if pack.status != "human" {
+        if let Some(banner_txt) = assets.strings.get("draftBanner").and_then(|v| v.as_str()) {
+            if !banner_txt.trim().is_empty() {
+                let banner_html = format!(
+                    "<div id=draftLegalBanner class=\"webview-banner no-print\" role=status>{}</div>",
+                    escape_html_text_basic(banner_txt)
+                );
+                if let Some(pos) = html.find("webviewBanner") {
+                    if let Some(end_rel) = html[pos..].find("</div>") {
+                        html.insert_str(pos + end_rel + 6, &banner_html);
+                    }
+                }
+            }
+        }
+    }
+    let quoted_target = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/\"", pack.slug);
+    let unquoted_target = format!("href={{{{LANG_NAV_PREFIX}}}}{}/", pack.slug);
+    let active_attr = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/\" class=active aria-current=page", pack.slug);
+    if html.contains(&quoted_target) {
+        html = html.replacen(&quoted_target, &active_attr, 1);
+    } else if html.contains(&unquoted_target) {
+        html = html.replacen(&unquoted_target, &active_attr, 1);
+    }
     let data_injection = format!(
         "<script>window.__BEYNORA_DATA__=Object.freeze({});</script>",
         serde_json::to_string(&ssot_data).map_err(|e| e.to_string())?
@@ -314,6 +415,7 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
 
     let audit = audit_html_invariants(&html, config.max_bytes_limit, config.max_dom_nodes)?;
     audit_jurisdiction_anti_leak(&html, &pack.jurisdiction_id)?;
+    audit_paper_geometry_anti_letter(&html, &pack.page_size)?;
 
     fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
     fs::write(out_path, &html).map_err(|e| e.to_string())?;

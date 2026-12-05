@@ -13,4 +13,5 @@ locale = "es_MX"
 currency = "MXN"
 status = "human"
 approved = true
+prescription_warn_days = 45
 jurisdiction = "LFT / NOM-035 / Art. 1924 CCF / Art. 93 LISR"
