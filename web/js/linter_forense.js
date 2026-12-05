@@ -1,3 +1,5 @@
+import { t } from "./i18n.js";
+
 // web/js/linter_forense.js
 // Sovereign Forensic Lexicon Sanitizer Mirror in JavaScript (GOLD-467 & Ley IV Landry 2022)
 // Lee reglas desde window.__BEYNORA_DATA__.forensicRules (SSOT compilado por Rust) o parámetro inyectado.
@@ -232,30 +234,44 @@ export function detectEmergencyTriage(rawText, { selectedMarkers = [], customRul
     hits.push({
       id: "EM_LIPT42_PHYSICAL",
       term: "LIPT-42",
-      guidance: "Agresión física (LIPT-42): ante riesgo o lesiones llama al 911, pide parte médico y notifica a MP/SEP."
+      guidance: t("em")
     });
   }
   return hits;
+}
+
+function parseIsoCalendarUtcMs(fechaStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fechaStr || "").trim());
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return dt.getTime();
+}
+
+export function isValidNonFutureIsoDate(fechaStr = "", now = new Date()) {
+  const targetMs = parseIsoCalendarUtcMs(fechaStr);
+  if (targetMs === null) return false;
+  const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return targetMs <= todayMs;
 }
 
 /**
  * Valida fechas futuras inválidas y alerta cercanía al plazo perentorio de prescripción laboral (Art. 518 LFT: 2 meses).
  */
 export function evaluatePrescriptionAlert({ fechaStr = "", isLabor = true, now = new Date() } = {}) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fechaStr || "").trim());
-  if (!m) return null;
-  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
-  const dt = new Date(Date.UTC(y, mo - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-  const diffDays = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - dt.getTime()) / 86_400_000);
-  if (diffDays < -1) {
-    return { type: "future", daysElapsed: diffDays, message: "⚠️ Fecha futura: verifica el día exacto antes de sellar." };
+  const targetMs = parseIsoCalendarUtcMs(fechaStr);
+  if (targetMs === null) return null;
+  const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((todayMs - targetMs) / 86_400_000);
+  if (diffDays < 0) {
+    return { type: "future", daysElapsed: diffDays, message: t("df") };
   }
   if (isLabor && diffDays >= 45) {
     return {
       type: "prescription_art518",
       daysElapsed: diffDays,
-      message: `⏳ Alerta Art. 518 LFT (${diffDays}d): prescribe a 2 meses. Acude a CFCRL / PROFEDET (800-911-7877).`
+      message: t("rx").replace("{d}", String(diffDays))
     };
   }
   return null;

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:;">
   <meta name="referrer" content="no-referrer">
-  <title>Beynora v0.9.1</title>
+  <title>Beynora</title>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/sheet.css">
@@ -13,8 +13,11 @@
 </head>
 <body data-mobile-pane="inspector">
   <header class="apple-toolbar">
-    <div class="toolbar-leading"><div class="suite-brand"><span>🛡️ Beynora</span><span class="suite-badge" data-i18n="suiteBadge">v0.9.1·S1</span></div></div>
-    <div class="toolbar-center"><div id="presetPills" class="preset-pills" role="group" aria-label="Casos"></div></div>
+    <div class="toolbar-leading">
+      <div class="suite-brand"><span>🛡️ Beynora</span><span class="suite-badge" data-i18n="suiteBadge"></span></div>
+      <nav class="lang-switch no-print" aria-label="Language"><a href="{{LANG_NAV_PREFIX}}es-mx/">ES</a><a href="{{LANG_NAV_PREFIX}}en-us/">EN</a><a href="{{LANG_NAV_PREFIX}}fr-fr/">FR</a><a href="{{LANG_NAV_PREFIX}}he-il/">HE</a></nav>
+    </div>
+    <div class="toolbar-center"><div id="presetPills" class="preset-pills" role="group" aria-label="Cases"></div></div>
     <div class="toolbar-trailing">
       <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth"></button>
       <button type="button" id="btnPanic" class="btn-apple btn-apple-danger" data-i18n="btnPanic"></button>
@@ -26,145 +29,149 @@
   <div id="webviewBanner" class="webview-banner hidden no-print" role="alert"></div>
 
   <div class="mobile-view-bar no-print" role="tablist">
-    <button type="button" id="btnMobInspector" class="btn-apple btn-apple-primary">📝 Llenar</button>
-    <button type="button" id="btnMobSheet" class="btn-apple btn-apple-secondary">📄 Ver Carta</button>
+    <button type="button" id="btnMobInspector" class="btn-apple btn-apple-primary" data-i18n="mobInspector"></button>
+    <button type="button" id="btnMobSheet" class="btn-apple btn-apple-secondary" data-i18n="mobSheet"></button>
   </div>
 
   <main id="workspaceS1" class="workspace-grid">
-    <aside class="apple-inspector" aria-label="Datos">
-      <div class="segmented-control-hig" role="group">
+    <aside class="apple-inspector">
+      <div class="seg" role="group">
         <button type="button" id="btnScopeLaboral" class="active" data-i18n="scopeLaboral"></button>
         <button type="button" id="btnScopeEscolar" data-i18n="scopeEscolar"></button>
       </div>
-      <div id="laboralSubGate" class="segmented-control-hig subgate-control" role="group">
-        <button type="button" class="subgate-btn active" data-subgate="corporate_sox">Corporativo SOX</button>
-        <button type="button" class="subgate-btn" data-subgate="pyme_stps">PyME / STPS</button>
-        <button type="button" class="subgate-btn" data-subgate="public_oic">Gobierno / OIC</button>
+      <div id="laboralSubGate" class="seg subgate-control" role="group">
+        <button type="button" class="subgate-btn active" data-subgate="corporate_sox"></button>
+        <button type="button" class="subgate-btn" data-subgate="pyme_stps"></button>
+        <button type="button" class="subgate-btn" data-subgate="public_oic"></button>
       </div>
 
-      <section class="grouped-inset-card">
-        <div class="card-header-label"><span>1. Datos</span><span>Paso 1</span></div>
-        <div class="form-field"><label for="inputPromovente" class="field-label" id="lblPromovente">Tu Nombre</label><input type="text" id="inputPromovente" class="apple-input" autocomplete="off"></div>
-        <div class="form-field form-row-2">
-          <div><label for="inputEntidad" class="field-label" id="lblEntidad">Empresa/Escuela</label><input type="text" id="inputEntidad" class="apple-input" autocomplete="off"></div>
-          <div><label for="inputRfc" class="field-label">RFC/Folio</label><input type="text" id="inputRfc" class="apple-input" autocomplete="off"></div>
+      <section class="card">
+        <div class="ch"><span data-i18n="sec1Title"></span><span data-i18n="sec1Step"></span></div>
+        <div class="ff"><label for="inputPromovente" class="fl" id="lblPromovente" data-i18n="lp"></label><input type="text" id="inputPromovente" class="inp" dir="auto" autocomplete="off"></div>
+        <div class="ff r2">
+          <div><label for="inputEntidad" class="fl" id="lblEntidad" data-i18n="le"></label><input type="text" id="inputEntidad" class="inp" dir="auto" autocomplete="off"></div>
+          <div><label for="inputRfc" class="fl" data-i18n="lblRfc"></label><input type="text" id="inputRfc" class="inp ltr-iso" dir="ltr" autocomplete="off"></div>
         </div>
-        <div class="form-field"><label for="inputDomicilio" class="field-label">Domicilio (opcional)</label><input type="text" id="inputDomicilio" class="apple-input" autocomplete="off" placeholder="Calle, col."></div>
-        <div class="form-field form-row-2">
-          <div><label for="inputFecha" class="field-label">Fecha</label><input type="date" id="inputFecha" class="apple-input" autocomplete="off" required></div>
-          <div><label for="inputCanal" class="field-label">Prueba</label><input type="text" id="inputCanal" class="apple-input" autocomplete="off" placeholder="Correo/chat"></div>
+        <div class="ff"><label for="inputDomicilio" class="fl" data-i18n="lblDom"></label><input type="text" id="inputDomicilio" class="inp" dir="auto" autocomplete="off" data-i18n-placeholder="phDom"></div>
+        <div class="ff r2">
+          <div><label for="inputFecha" class="fl" data-i18n="lblDate"></label><input type="date" id="inputFecha" class="inp" autocomplete="off" required></div>
+          <div><label for="inputCanal" class="fl" data-i18n="lblProof"></label><input type="text" id="inputCanal" class="inp" dir="auto" autocomplete="off" data-i18n-placeholder="phProof"></div>
         </div>
         <div id="dateAlertBox" class="red-flag-box hidden"></div>
-        <div class="form-field">
-          <label for="inputEvidenceFile" class="field-label">Sellar archivo (SHA-256 &le;25 MB)</label>
-          <input type="file" id="inputEvidenceFile" class="apple-input" accept="image/*,.pdf,.eml,.txt">
-          <span id="evidenceFileHashStatus" class="field-hint"></span>
+        <div class="ff">
+          <label for="inputEvidenceFile" class="fl" data-i18n="lblSealFile"></label>
+          <input type="file" id="inputEvidenceFile" class="inp" accept="image/*,.pdf,.eml,.txt">
+          <span id="evidenceFileHashStatus" class="fh"></span>
         </div>
       </section>
 
-      <section class="grouped-inset-card">
-        <div class="card-header-label"><span>2. Hechos</span><span id="dagProgress" class="dag-progress">Paso 1/5</span></div>
-        <div class="form-field">
-          <span class="field-label">Conductas (mín. 1)</span>
-          <div id="liptContainer" class="toggle-list"></div>
-          <label class="touch-check-card mt6"><input type="checkbox" id="chkLiptOther"><span>Otra conducta</span></label>
-          <input type="text" id="inputLiptOther" class="apple-input hidden mt6" autocomplete="off" maxlength="120" placeholder="Conducta breve">
+      <section class="card">
+        <div class="ch"><span data-i18n="sec2Title"></span><span id="dagProgress" class="dag-progress"></span></div>
+        <div class="ff">
+          <span class="fl" data-i18n="lblMarkers"></span>
+          <div id="liptContainer" class="tl"></div>
+          <label class="touch-check-card mt6"><input type="checkbox" id="chkLiptOther"><span data-i18n="chkOtherMarker"></span></label>
+          <input type="text" id="inputLiptOther" class="inp hidden mt6" dir="auto" autocomplete="off" maxlength="120" data-i18n-placeholder="phOtherMarker">
         </div>
-        <div class="form-field">
-          <span class="field-label">Frecuencia</span>
-          <div class="toggle-list">
-            <label class="touch-check-card"><input type="checkbox" id="chkLeymannWeekly"><span>&ge; 1 vez/semana</span></label>
-            <label class="touch-check-card"><input type="checkbox" id="chkLeymannSixMonths"><span>&ge; 6 meses</span></label>
+        <div class="ff">
+          <span class="fl" data-i18n="lblFreq"></span>
+          <div class="tl">
+            <label class="touch-check-card"><input type="checkbox" id="chkLeymannWeekly"><span data-i18n="chkFreqWeek"></span></label>
+            <label class="touch-check-card"><input type="checkbox" id="chkLeymannSixMonths"><span data-i18n="chkFreq6m"></span></label>
           </div>
         </div>
-        <div class="form-field"><span class="field-label">4 Preguntas</span><div id="popperianContainer" class="toggle-list"></div></div>
-        <div class="form-field"><label class="touch-check-card checked"><input type="checkbox" id="chkGoldenBridge" checked><span>Incluir propuesta pacífica / medidas 24h</span></label></div>
-        <div class="form-field">
-          <label for="inputHechos" class="field-label">Relato (Fechas y Personas)</label>
-          <textarea id="inputHechos" class="apple-textarea" autocomplete="off" maxlength="1600" data-i18n-placeholder="factsPlaceholder" placeholder="Fecha, lugar y pruebas..."></textarea>
+        <div class="ff"><span class="fl" data-i18n="lblPopper"></span><div id="popperianContainer" class="tl"></div></div>
+        <div class="ff"><label class="touch-check-card checked"><input type="checkbox" id="chkGoldenBridge" checked><span data-i18n="chkBridge"></span></label></div>
+        <div class="ff">
+          <label for="inputHechos" class="fl" data-i18n="lblFacts"></label>
+          <textarea id="inputHechos" class="ta" dir="auto" autocomplete="off" maxlength="1600" data-i18n-placeholder="factsPlaceholder"></textarea>
           <div id="linterPill" class="linter-pill"></div>
           <div id="emergencyTriageBox" class="emergency-triage-box hidden" role="alert"></div>
           <div id="redFlagBox" class="red-flag-box hidden"></div>
           <div id="sheetCapacityWrap" class="capacity-wrap">
             <div class="capacity-track"><div id="sheetCapacityBar" class="capacity-fill" style="width:45%"></div></div>
-            <span id="sheetCapacityLabel" class="field-hint"></span>
+            <span id="sheetCapacityLabel" class="fh"></span>
           </div>
         </div>
       </section>
 
-      <section id="laboralBridgeSection" class="grouped-inset-card">
-        <div class="card-header-label"><span>3. Acuerdo e ISR</span><span>Art.96</span></div>
-        <div class="form-field form-row-2">
-          <div><label for="inputAntiguedad" class="field-label">Años</label><input type="number" id="inputAntiguedad" class="apple-input" autocomplete="off" min="0" max="60" step="0.1" value="3"></div>
-          <div><label for="inputSalario" class="field-label">Sueldo</label><input type="number" id="inputSalario" class="apple-input" autocomplete="off" min="0" step="500" value="30000"></div>
+      <section id="laboralBridgeSection" class="card">
+        <div class="ch"><span data-i18n="sec3LaborTitle"></span><span id="sec3LaborBadge" data-i18n="sec3LaborBadge"></span></div>
+        <div class="ff r2">
+          <div><label for="inputAntiguedad" class="fl" data-i18n="lblYears"></label><input type="number" id="inputAntiguedad" class="inp" autocomplete="off" min="0" max="60" step="0.1" value="3"></div>
+          <div><label for="inputSalario" class="fl" data-i18n="lblSalary"></label><input type="number" id="inputSalario" class="inp" autocomplete="off" min="0" step="500" value="30000"></div>
         </div>
-        <div class="form-field form-row-2">
-          <div><label for="inputFiniquito" class="field-label">Propuesta</label><input type="number" id="inputFiniquito" class="apple-input" autocomplete="off" min="0" step="1000" value="180000"></div>
-          <div><label for="inputUma" class="field-label">UMA</label><input type="number" id="inputUma" class="apple-input" autocomplete="off" min="1" step="0.01" value="117.31"></div>
+        <div class="ff r2">
+          <div><label for="inputFiniquito" class="fl" data-i18n="lblProposal"></label><input type="number" id="inputFiniquito" class="inp" autocomplete="off" min="0" step="1000" value="180000"></div>
+          <div id="umaFieldWrap"><label for="inputUma" class="fl" data-i18n="lblUma"></label><input type="number" id="inputUma" class="inp" autocomplete="off" min="1" step="0.01" value="117.31"></div>
         </div>
-        <div class="fiscal-grid">
-          <div class="fiscal-item-box"><span class="fiscal-item-label">Exento</span><div id="lblFiscalExempt" class="fiscal-item-val highlight"></div></div>
-          <div class="fiscal-item-box"><span class="fiscal-item-label">Base ISR</span><div id="lblFiscalTaxable" class="fiscal-item-val"></div></div>
+        <div id="satBreakdownWrap">
+          <div class="fg">
+            <div class="fb"><span class="fbl" data-i18n="lblTaxEx"></span><div id="lblFiscalExempt" class="fbv highlight"></div></div>
+            <div class="fb"><span class="fbl" data-i18n="lblTaxBase"></span><div id="lblFiscalTaxable" class="fbv"></div></div>
+          </div>
+          <div class="fg">
+            <div class="fb"><span class="fbl" data-i18n="lblTaxEst"></span><div id="lblFiscalIsr" class="fbv"></div></div>
+            <div class="fb"><span class="fbl" data-i18n="lblTaxNet"></span><div id="lblFiscalNet" class="fbv highlight"></div></div>
+          </div>
+          <div class="fbt"><div id="barExempt" class="fbe"></div><div id="barTaxable" class="fbx"></div></div>
+          <div class="fbg"><span data-i18n="taxBarEx"></span><span data-i18n="taxBarTx"></span></div>
+          <p class="fh" id="lblTaxDisclaimer" data-i18n="taxDisclaimer"></p>
         </div>
-        <div class="fiscal-grid">
-          <div class="fiscal-item-box"><span class="fiscal-item-label">ISR Est.</span><div id="lblFiscalIsr" class="fiscal-item-val"></div></div>
-          <div class="fiscal-item-box"><span class="fiscal-item-label">Neto Mano</span><div id="lblFiscalNet" class="fiscal-item-val highlight"></div></div>
-        </div>
-        <div class="fiscal-bar-track"><div id="barExempt" class="fiscal-bar-exempt"></div><div id="barTaxable" class="fiscal-bar-taxable"></div></div>
-        <div class="fiscal-bar-legend"><span>■ Art. 93</span><span>■ Art. 95/96</span></div>
-        <p class="field-hint" id="lblTaxDisclaimer">Orientativo LISR 2026; valida en CFCRL.</p>
+        <p id="laboralTaxGuidance" class="fh hidden"></p>
       </section>
 
-      <section id="escolarBridgeSection" class="grouped-inset-card hidden">
-        <div class="card-header-label"><span>3. Resguardo 24h</span><span>CCF/SEP</span></div>
-        <p class="field-hint">Protección Art. 425/1924 CCF, LGDNNA y ley estatal.</p>
+      <section id="escolarBridgeSection" class="card hidden">
+        <div class="ch"><span data-i18n="sec3SchoolTitle"></span><span data-i18n="sec3SchoolBadge"></span></div>
+        <p class="fh" data-i18n="schoolBridgeHint"></p>
       </section>
 
-      <details class="legal-drawer"><summary id="legalDrawerSummary">⚖️ Leyes</summary><ul id="legalDrawerContent" class="drawer-list"></ul></details>
+      <details class="legal-drawer"><summary id="legalDrawerSummary" data-i18n="sumLegal"></summary><ul id="legalDrawerContent" class="drawer-list"></ul></details>
 
       <details id="verifySealDrawer" class="verify-drawer no-print">
-        <summary>🔎 Verificar SHA-256</summary>
-        <div class="form-field mt6">
-          <input type="text" id="inputVerifyHash" class="apple-input" autocomplete="off" placeholder="QR o &ge;12 hex">
-          <div id="verifySealResult" class="field-hint"></div>
-          <button type="button" id="btnDownloadReceiptJson" class="btn-apple btn-apple-secondary mt6 wf">⬇️ Recibo JSON</button>
+        <summary data-i18n="sumVerify"></summary>
+        <div class="ff mt6">
+          <input type="text" id="inputVerifyHash" class="inp ltr-iso" dir="ltr" autocomplete="off" data-i18n-placeholder="phVerifyHash">
+          <input type="file" id="inputReceiptFile" class="inp mt6" accept=".json,application/json">
+          <div id="verifySealResult" class="fh"></div>
+          <button type="button" id="btnDownloadReceiptJson" class="btn-apple btn-apple-secondary mt6 wf" data-i18n="btnReceiptJson" disabled></button>
         </div>
       </details>
 
       <details class="kit-ventanilla no-print">
-        <summary>🗣️ Ventanilla, 5 Reglas y Minuta</summary>
+        <summary data-i18n="sumKit"></summary>
         <ul id="kitVentanillaList" class="drawer-list"></ul>
-        <div class="kit-sub">🛡️ 5 Reglas:</div><ul id="prebunkList" class="drawer-list"></ul>
-        <div class="kit-sub">💾 Respaldo:</div><ul id="itChecklist" class="drawer-list"></ul>
-        <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-secondary">📋 Minuta 15m</button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary">📋 Acta IT</button><span id="minutaCopyStatus" class="field-hint"></span></div>
+        <div class="kit-sub" data-i18n="kitPrebunks"></div><ul id="prebunkList" class="drawer-list"></ul>
+        <div class="kit-sub" data-i18n="kitBackup"></div><ul id="itChecklist" class="drawer-list"></ul>
+        <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-secondary" data-i18n="btnMinuta"></button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary" data-i18n="btnActaIt"></button><span id="minutaCopyStatus" class="fh"></span></div>
       </details>
 
-      <section class="grouped-inset-card no-print">
-        <div class="card-header-label"><span>Historial</span><span>C=0</span></div>
+      <section class="card no-print">
+        <div class="ch"><span data-i18n="secHist"></span><span>C=0</span></div>
         <button type="button" id="btnOpenFeedback" class="btn-apple btn-apple-secondary wf" data-i18n="btnOpenFeedback"></button>
       </section>
 
       <div id="integrityBadge" class="integrity-status-badge" data-i18n="integrityBadgeIncomplete"></div>
     </aside>
 
-    <section class="parchment-desk" aria-label="Carta">
+    <section class="parchment-desk">
       <article class="notarial-sheet" id="cedulaDocument">
         <header class="sheet-header">
           <div class="sheet-badge-top" data-i18n="sheetHeaderBadge"></div>
           <h1 id="sheetTitle" class="sheet-title"></h1>
           <div class="sheet-subtitle" data-i18n="sheetSubtitle"></div>
-          <div class="sheet-metadata-row"><span id="sheetDate"></span><span id="sheetRegime"></span></div>
+          <div class="sheet-metadata-row"><span id="sheetDate" class="ltr-iso" dir="ltr"></span><span id="sheetRegime"></span></div>
         </header>
-        <div class="sheet-section"><div class="section-caption">DESTINATARIO:</div><div id="sheetDestinatario" class="sheet-meta-val"></div></div>
-        <div class="sheet-section"><div class="section-caption">PROMOVENTE:</div><div id="sheetPromovente" class="sheet-meta-val fw6"></div><div class="sheet-canal-line">Prueba: <span id="sheetCanal"></span></div></div>
-        <div class="sheet-section" style="flex:1"><div class="section-caption">HECHOS:</div><div id="sheetFacts" class="section-body ghost"></div><div id="sheetMarkersList" class="sheet-markers-line"></div></div>
+        <div class="sheet-section"><div class="section-caption" data-i18n="capDest"></div><div id="sheetDestinatario" class="sheet-meta-val"></div></div>
+        <div class="sheet-section"><div class="section-caption" data-i18n="capProm"></div><div id="sheetPromovente" class="sheet-meta-val fw6"></div><div class="sheet-canal-line"><span data-i18n="capProof"></span> <span id="sheetCanal"></span></div></div>
+        <div class="sheet-section" style="flex:1"><div class="section-caption" data-i18n="capFacts"></div><div id="sheetFacts" class="section-body ghost"></div><div id="sheetMarkersList" class="sheet-markers-line"></div></div>
         <div id="sheetGoldenBridge" class="sheet-golden-bridge-box"></div>
         <footer class="sheet-footer">
-          <div id="sheetQrContainer" class="sheet-qr-box"></div>
+          <div id="sheetQrContainer" class="sheet-qr-box ltr-iso" dir="ltr"></div>
           <div class="footer-signing-side">
             <div class="signing-clause" data-i18n="signingClause"></div>
-            <div class="signing-label">FIRMA</div>
-            <div class="signing-hash-wrap"><span class="hash-label">SHA-256:</span><div id="sheetSha256" class="hash-value">0</div></div>
+            <div class="signing-label" data-i18n="capSign"></div>
+            <div class="signing-hash-wrap"><span class="hash-label">SHA-256:</span><div id="sheetSha256" class="hash-value ltr-iso" dir="ltr">0</div></div>
           </div>
           <div class="physical-stamp-box"><span class="stamp-box-label" data-i18n="stampBoxTitle"></span><span class="stamp-box-sub" data-i18n="stampBoxSub"></span><span class="stamp-box-seal" data-i18n="stampBoxSeal"></span></div>
         </footer>
@@ -174,47 +181,47 @@
 
   <dialog id="feedbackModal" class="apple-dialog no-print">
     <div class="apple-sheet-card">
-      <h3 class="dlg-title">💡 Registro Local</h3>
-      <div class="form-field">
-        <span class="field-label">1. Acuse</span>
-        <div class="toggle-list">
-          <label class="touch-check-card"><input type="radio" name="fbResultado" value="acuse_firmado" checked><span>Sellado</span></label>
-          <label class="touch-check-card"><input type="radio" name="fbResultado" value="en_proceso"><span>Sepomex</span></label>
-          <label class="touch-check-card"><input type="radio" name="fbResultado" value="negativa_recibo"><span>Rechazado</span></label>
+      <h3 class="dlg-title" data-i18n="fbTitle"></h3>
+      <div class="ff">
+        <span class="fl" data-i18n="fbQ1"></span>
+        <div class="tl">
+          <label class="touch-check-card"><input type="radio" name="fbResultado" value="acuse_firmado" checked><span data-i18n="fbRes1"></span></label>
+          <label class="touch-check-card"><input type="radio" name="fbResultado" value="en_proceso"><span data-i18n="fbRes2"></span></label>
+          <label class="touch-check-card"><input type="radio" name="fbResultado" value="negativa_recibo"><span data-i18n="fbRes3"></span></label>
         </div>
       </div>
-      <div class="form-field">
-        <span class="field-label">2. Respuesta 72h</span>
-        <div class="toggle-list">
-          <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="aceptado" checked><span>Acuerdo</span></label>
-          <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="contraoferta"><span>Contraoferta</span></label>
-          <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="silencio"><span>Sin acuerdo</span></label>
+      <div class="ff">
+        <span class="fl" data-i18n="fbQ2"></span>
+        <div class="tl">
+          <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="aceptado" checked><span data-i18n="fbAns1"></span></label>
+          <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="contraoferta"><span data-i18n="fbAns2"></span></label>
+          <label class="touch-check-card"><input type="radio" name="fbRespuesta" value="silencio"><span data-i18n="fbAns3"></span></label>
         </div>
       </div>
-      <label id="fbExencionWrap" class="touch-check-card"><input type="checkbox" id="fbExencionCheck" checked><span>Exención 90 UMAs</span></label>
+      <label id="fbExencionWrap" class="touch-check-card"><input type="checkbox" id="fbExencionCheck" checked><span data-i18n="fbTaxEx"></span></label>
       <div class="dlg-actions">
-        <button type="button" id="btnExportTelemetry" class="btn-apple btn-apple-secondary">⬇️ JSON</button>
-        <div class="dlg-btns"><button type="button" id="btnCloseFeedback" class="btn-apple btn-apple-secondary">Cerrar</button><button type="button" id="btnSubmitFeedback" class="btn-apple btn-apple-primary">Guardar</button></div>
+        <button type="button" id="btnExportTelemetry" class="btn-apple btn-apple-secondary">JSON</button>
+        <div class="dlg-btns"><button type="button" id="btnCloseFeedback" class="btn-apple btn-apple-secondary" data-i18n="btnClose"></button><button type="button" id="btnSubmitFeedback" class="btn-apple btn-apple-primary" data-i18n="btnSave"></button></div>
       </div>
     </div>
   </dialog>
 
   <dialog id="prePrintModal" class="apple-dialog no-print">
     <div class="apple-sheet-card">
-      <h3 class="dlg-title">🖨️ Revisión 1 Hoja</h3>
+      <h3 class="dlg-title" data-i18n="ppTitle"></h3>
       <ul class="drawer-list" style="margin-bottom:10px">
-        <li>Imprime 2 tantos (acuse).</li>
-        <li>Confirma <strong>1 hoja Carta</strong>.</li>
-        <li>PC pública: borra descargas.</li>
+        <li data-i18n="ppB1"></li>
+        <li data-i18n="ppB2"></li>
+        <li data-i18n="ppB3"></li>
       </ul>
       <div id="prePrintOverflowWarn" class="red-flag-box hidden"></div>
-      <div class="dlg-btns mt6" style="justify-content:flex-end"><button type="button" id="btnCancelPrint" class="btn-apple btn-apple-secondary">Volver</button><button type="button" id="btnConfirmPrint" class="btn-apple btn-apple-primary">🖨️ Imprimir</button></div>
+      <div class="dlg-btns mt6" style="justify-content:flex-end"><button type="button" id="btnCancelPrint" class="btn-apple btn-apple-secondary" data-i18n="btnBack"></button><button type="button" id="btnConfirmPrint" class="btn-apple btn-apple-primary" data-i18n="btnPrintNow"></button></div>
     </div>
   </dialog>
 
   <div id="stealthTerminalOverlay" class="stealth-overlay no-print" aria-hidden="true">
-    <div class="stealth-top-bar"><span>diag:~ $ tail node.log</span><button type="button" id="btnExitStealthOverlay" class="btn-apple btn-apple-secondary" style="background:#333;color:#fff">☀️ Volver</button></div>
-    <pre class="stealth-log">[UTC] loopback OK | Esc:volver | Shift+Esc:borrar._</pre>
+    <div class="stealth-top-bar"><span>diag:~ $ tail node.log</span><button type="button" id="btnExitStealthOverlay" class="btn-apple btn-apple-secondary" style="background:#333;color:#fff" data-i18n="btnBack"></button></div>
+    <pre class="stealth-log">[UTC] loopback OK | Esc:exit | Shift+Esc:purge._</pre>
   </div>
 
   <script type="module" src="js/app.js"></script>

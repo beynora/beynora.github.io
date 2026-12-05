@@ -1,12 +1,12 @@
 {
   "name": "beynora",
-  "version": "0.9.1",
+  "version": "1.0.0",
   "type": "module",
-  "description": "Beynora v0.9.1: El Escudo Soberano en Piso Cero — Apple HIG, Art. 96 2026 & Quine Monolítico",
+  "description": "Beynora v1.0.0: Multi-Quine Soberano LTR/RTL (es-MX, en-US, fr-FR, he-IL) — C=0 bits, <=80KB raw / <=27KB gz",
   "scripts": {
     "dev": "vite web --port 5174",
     "build": "vite build",
-    "test": "node --test tests/isomorphic_parity.js tests/webapp_features.test.js tests/e2e_quine.test.js"
+    "test": "node --test tests/isomorphic_parity.js tests/webapp_features.test.js tests/readability_gate.test.js tests/e2e_quine.test.js"
   },
   "devDependencies": {
     "vite": "^8.3.5"

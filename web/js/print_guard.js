@@ -80,26 +80,25 @@ export function bindPrePrintModal({ dialogEl, btnConfirmEl, btnCancelEl, onConfi
   }
 }
 
+function docMeta(state) {
+  return {
+    fecha: state?.fecha?.trim() || t("dt"),
+    prom: state?.promovente?.trim() || t("dm"),
+    ent: state?.entidad?.trim() || t("dn"),
+    hash: String(state?.digestSha256 || "").slice(0, 12)
+  };
+}
+
 export function buildMinuta15m({ state, profile }) {
-  const base =
-    profile?.kit_ventanilla?.minuta_15m_plantilla ||
-    "Hago constar por escrito los acuerdos y posturas tratadas en esta reunión sin renuncia a mis derechos.";
-  const fecha = state?.fecha?.trim() || "Fecha de hoy";
-  const prom = state?.promovente?.trim() || "Promovente";
-  const ent = state?.entidad?.trim() || "Institución";
-  const hashPrefix = String(state?.digestSha256 || "").slice(0, 12);
-  return `[Minuta 15 min · ${fecha}]\nPromovente: ${prom}\nEntidad: ${ent}\nReferencia Cédula SHA-256: ${hashPrefix}\n\n${base}\n`;
+  const m = docMeta(state);
+  const base = profile?.kit_ventanilla?.minuta_15m_plantilla || t("md");
+  return `[${t("mt")} · ${m.fecha}]\n${t("mp")}: ${m.prom}\n${t("me")}: ${m.ent}\nSHA-256: ${m.hash}\n\n${base}\n`;
 }
 
 export function buildActaIt({ state, profile }) {
-  const base =
-    profile?.kit_ventanilla?.acta_it_plantilla ||
-    "Entrego equipo propiedad de la institución en buen estado para deslinde de adeudo IT: Laptop Marca/Serie [________], Teléfono/SIM [________], Credencial [________].";
-  const fecha = state?.fecha?.trim() || "Fecha de hoy";
-  const prom = state?.promovente?.trim() || "Promovente";
-  const ent = state?.entidad?.trim() || "Institución";
-  const hashPrefix = String(state?.digestSha256 || "").slice(0, 12);
-  return `[Acta de Entrega Equipo IT · ${fecha}]\nEntrega: ${prom}\nRecibe: ${ent}\nReferencia Cédula SHA-256: ${hashPrefix}\n\n${base}\nRecibido conforme (Nombre, Fecha y Firma): ____________________________\n`;
+  const m = docMeta(state);
+  const base = profile?.kit_ventanilla?.acta_it_plantilla || t("af");
+  return `[${t("ag")} · ${m.fecha}]\n${t("al")}: ${m.prom}\n${t("ac")}: ${m.ent}\nSHA-256: ${m.hash}\n\n${base}\n${t("as")}\n`;
 }
 
 export async function copyTextToClipboard(text) {
@@ -118,7 +117,7 @@ export async function copyTextToClipboard(text) {
   ta.value = str;
   ta.setAttribute("readonly", "");
   ta.style.position = "fixed";
-  ta.style.left = "-9999px";
+  ta.style.insetInlineStart = "-9999px";
   document.body.appendChild(ta);
   ta.select();
   let ok = false;

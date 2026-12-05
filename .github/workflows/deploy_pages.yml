@@ -1,4 +1,4 @@
-name: Beynora v0.9.1 CI & GitHub Pages Deploy
+name: Beynora v1.0.0 CI & GitHub Pages Deploy
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Quine (<=80 KB / <=27 KB gzip), Audit & Verify Parity
+    name: Build Multi-Quine (<=80 KB / <=27 KB gzip), Audit P5 & Verify Parity
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -48,22 +48,21 @@ jobs:
       - name: Build Vite modular WebApp
         run: npm run build
 
-      - name: Build Quine HTML (<=80 KB, C=0 bits)
-        run: cargo run --package beynora-core -- --build-quine --lang es
+      - name: Build & Audit Multi-Quine HTML (all languages, <=80 KB raw, C=0 bits, P5)
+        run: cargo run --package beynora-core -- --build-quine --lang all --audit-budget
 
-      - name: Audit Quine Silicon Budget (Raw + Gzip) & Zero-Network CSP
+      - name: Verify Gzip Budget (<=27 KB) across all 4 Quines + lang_manifest.json
         run: |
-          cargo run --package beynora-core -- --audit-budget --lang es
-          node -e "const fs=require('fs'),z=require('zlib'); const g=z.gzipSync(fs.readFileSync('dist/beynora.html'),{level:9}).length; console.log('gzip_bytes='+g); if(g>27000) process.exit(1);"
+          node -e "const fs=require('fs'),z=require('zlib'); if(!fs.existsSync('dist/lang_manifest.json')) process.exit(1); for(const p of ['dist/index.html','dist/beynora.html','dist/es-mx/index.html','dist/en-us/index.html','dist/fr-fr/index.html','dist/he-il/index.html']){ const b=fs.readFileSync(p),g=z.gzipSync(b,{level:9}).length; console.log(p,b.length,'B raw',g,'B gz'); if(b.length>80000||g>27000) process.exit(1); }"
 
-      - name: Run Rust Unit & Golden Suite (N=20)
+      - name: Run Rust Unit & Golden Suite
         run: cargo test --package beynora-core
 
       - name: Audit OPSEC Cleanliness on Tracked Files
-        run: node -e "const {execFileSync}=require('child_process'),fs=require('fs'); const bad=new RegExp('('+'523'+'31|duran'+'go|file:///c'+':|C:\\\\\\\\Use'+'rs\\\\\\\\)','i'); for(const f of execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)){ if(bad.test(fs.readFileSync(f,'utf8'))){ console.error('OPSEC_LEAK='+f); process.exit(1);} } console.log('OPSEC_TRACKED_OK');"
+        run: node -e "const {execFileSync}=require('child_process'),fs=require('fs'); const bad=new RegExp('('+'523'+'31|duran'+'go|file:///c'+':|C:\\\\\\\\Use'+'rs\\\\\\\\)','i'); for(const f of execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean)){ if(fs.existsSync(f) && bad.test(fs.readFileSync(f,'utf8'))){ console.error('OPSEC_LEAK='+f); process.exit(1);} } console.log('OPSEC_TRACKED_OK');"
 
-      - name: Run Isomorphic JS Parity & Feature Tests
-        run: node --test tests/isomorphic_parity.js tests/webapp_features.test.js
+      - name: Run Isomorphic JS Parity, Features & Readability Gate Tests
+        run: node --test tests/isomorphic_parity.js tests/webapp_features.test.js tests/readability_gate.test.js
 
       - name: Ensure .nojekyll for GitHub Pages
         run: touch dist/.nojekyll

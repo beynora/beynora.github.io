@@ -161,4 +161,22 @@ mod tests {
         assert_eq!(h1.len(), 64);
         assert_ne!(h1, h3);
     }
+
+    #[derive(Deserialize)]
+    struct SharedReceiptVector {
+        id: String,
+        receipt: ReceiptPayloadV2,
+        expected_sha256: String,
+    }
+
+    #[test]
+    fn test_receipt_payload_v2_shared_rust_js_vectors() {
+        let raw = include_str!("../../../tests/receipt_v2_vectors.json");
+        let vectors: Vec<SharedReceiptVector> = serde_json::from_str(raw).expect("JSON de vectores válido");
+        assert!(vectors.len() >= 2);
+        for vec in vectors {
+            let actual = canonical_receipt_v2_sha256(&vec.receipt).unwrap();
+            assert_eq!(actual, vec.expected_sha256, "Divergencia Rust<->JS en vector {}", vec.id);
+        }
+    }
 }

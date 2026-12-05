@@ -1,0 +1,16 @@
+code = "he-il"
+slug = "he-il"
+name = "Hebrew"
+autonym = "עברית (IL)"
+jurisdiction_id = "IL"
+direction = "rtl"
+script = "hebrew"
+font_family = "-apple-system, BlinkMacSystemFont, Arial Hebrew, sans-serif"
+line_height_scale = 1
+font_size_scale = 1
+page_size = "A4"
+locale = "he_IL"
+currency = "ILS"
+status = "draft_legal_review"
+approved = true
+jurisdiction = "חוק שוויון הזדמנויות / בתי הדין לעבודה / חוזר מנכ\"ל חינוך"

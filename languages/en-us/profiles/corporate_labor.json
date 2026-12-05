@@ -1,0 +1,92 @@
+{
+  "id": "corporate_labor",
+  "schema_version": "1.0.0",
+  "title": "Workplace (Title VII / EEOC / SOX 301)",
+  "jurisdiction_code": "US-FED",
+  "tax_regime": "US_IRC_104_GUIDANCE",
+  "uma_year": 2026,
+  "recipient_authority": "Human Resources & General Counsel",
+  "cc_authority": "Audit Committee & D&O Carrier",
+  "lipt_questions": [
+    {"id": "LIPT-12", "marker": "LIPT_12", "dimension": "Isolation", "prompt": "Excluded from meetings, emails or systems?", "legal_marker": "LIPT-12: Channel Exclusion"},
+    {"id": "LIPT-13", "marker": "LIPT_13", "dimension": "Isolation", "prompt": "Retaliation after report or dissent?", "legal_marker": "LIPT-13: Direct Retaliation"},
+    {"id": "LIPT-03", "marker": "LIPT_03", "dimension": "Communication", "prompt": "Conflicting or degrading verbal orders?", "legal_marker": "LIPT-03: Conflicting Orders"},
+    {"id": "LIPT-07", "marker": "LIPT_07", "dimension": "Communication", "prompt": "Coworkers told not to speak with you?", "legal_marker": "LIPT-07: Social Isolation"}
+  ],
+  "fiduciary_gate": {
+    "gate_type": "SOX_WHISTLEBLOWER",
+    "primary_statute": "Title VII, EEOC & SOX §301/806",
+    "insurance_policy_type": "D&O Liability Policy",
+    "deterrence_threshold": 0.75
+  },
+  "golden_bridge": {
+    "mechanism": "MUTUAL_AGREEMENT_SETTLEMENT",
+    "statutory_article": "EEOC Mediation & SOX §806",
+    "uma_daily_cents": 1,
+    "exempt_umas_per_year": 0.0,
+    "rehire_clause_text": "Neutral Reference / Eligible for Rehire",
+    "garden_leave_enabled": true,
+    "bridge_title": "COOPERATIVE RESOLUTION & D&O PRESERVATION:",
+    "tax_guidance_text": "Declarative tax notice: verify physical-injury exclusion under IRC §104(a)(2) vs taxable back pay."
+  },
+  "sub_gates": [
+    {
+      "id": "corporate_sox",
+      "label": "Enterprise / SOX",
+      "primary_statute": "SOX §301/806 governance",
+      "cc_authority": "Audit Committee & D&O Carrier",
+      "clause_text": "Preventive audit hold & D&O notice.",
+      "legal_citations": ["SOX §301/806 & D&O policy.", "IRC §104(a)(2) guidance."]
+    },
+    {
+      "id": "private_eeoc",
+      "label": "Private / EEOC",
+      "primary_statute": "Title VII & EEOC 180/300d",
+      "cc_authority": "EEOC & Civil Rights Commission",
+      "clause_text": "Preservation for EEOC mediation.",
+      "legal_citations": ["Title VII / NLRB §7.", "IRC §104(a)(2) guidance."]
+    },
+    {
+      "id": "federal_merit",
+      "label": "Public / OSC",
+      "primary_statute": "WPA 5 U.S.C. §2302",
+      "cc_authority": "Inspector General & OSC",
+      "clause_text": "WPA disclosure hold for OIG/OSC.",
+      "legal_citations": ["WPA 5 U.S.C. §2302(b)(8).", "IRC §104(a)(2) review."]
+    }
+  ],
+  "popperian_questions": [
+    "Would a peer in your role face this?",
+    "Are these specific verifiable facts?",
+    "Does it harm pay, role, health or dignity?",
+    "Do you hold at least one proof?"
+  ],
+  "kit_ventanilla": {
+    "guion_45s": "I deliver this notice and ask for a dated stamp.",
+    "ruta_b_sepomex": "If refused: send USPS Certified Mail and email HR.",
+    "anti_emboscada_regla": "If urged to resign: DO NOT sign. Reply in writing in 24h.",
+    "minuta_15m_plantilla": "Resignation was requested; I confirm I did not resign.",
+    "acta_it_plantilla": "IT return: Laptop [____], SIM [____], Badge [____].",
+    "aviso_opsec_impresion": "Shared PC: use USB and clear downloads.",
+    "prebunks": [
+      "Never sign a resignation on the spot",
+      "Stay polite; reply strictly in writing",
+      "Write a 15-min meeting summary",
+      "Insist on simultaneous wire/settlement terms",
+      "Do not copy client data or source code"
+    ],
+    "it_backup_checklist": [
+      "Save pay stubs and employment offer",
+      "Log ticket numbers without bulk exports",
+      "Photo lockouts or badge deactivation",
+      "Sign out on any shared device"
+    ]
+  },
+  "legal_drawer": {
+    "summary_label": "Title VII, SOX & IRC 104(a)(2)",
+    "citations": [
+      "Title VII 42 U.S.C. §2000e & SOX §301/806.",
+      "IRC §104(a)(2) settlement tax guidance."
+    ]
+  }
+}

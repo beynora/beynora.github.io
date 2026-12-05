@@ -2,8 +2,8 @@
 // Sovereign Fiduciary Tax Oracle Mirror in JavaScript (Thimbleby & Cairns 2010: named unit params)
 // Espejo isomórfico 100% exacto de crates/beynora-core/src/tax.rs (Art. 93/95/96 LISR Anexo 8 RMF 2026)
 
-export const DEFAULT_UMA_DAILY_CENTS = 11731; // UMA 2026: $117.31 MXN
-const DISCLAIMER_ART_93_95 = "Art. 93-XIII/95/96 LISR 2026; validar CFCRL.";
+export const DEFAULT_UMA_DAILY_CENTS = 11731;
+const DISCLAIMER_ART_93_95 = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? "" : "Art. 93-XIII/95/96 LISR 2026; validar CFCRL.";
 
 /** [limitInfCents, limitSupCents, fixedFeeCents, rateBps] */
 const ART96_2026_MONTHLY_BRACKETS = Object.freeze([

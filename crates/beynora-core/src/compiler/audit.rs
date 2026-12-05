@@ -1,5 +1,8 @@
 // crates/beynora-core/src/compiler/audit.rs
-// Auditoría determinista de presupuesto físico (<= 80 KB), nodos DOM (<= 350) y Cero-Red/CSP
+// Auditoría determinista de presupuesto físico (<= 80 KB), nodos DOM (<= 350), Cero-Red/CSP y P5 i18n
+
+use std::fs;
+use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct HtmlAuditReport {
@@ -107,6 +110,112 @@ pub fn audit_html_invariants(
     })
 }
 
+/// Verifica cobertura estricta 100% de claves i18n contra strings.json de referencia (P5 ekovoz).
+pub fn audit_i18n_coverage(
+    reference: &serde_json::Value,
+    candidate: &serde_json::Value,
+    lang_slug: &str,
+) -> Result<f64, String> {
+    let ref_obj = reference
+        .as_object()
+        .ok_or_else(|| "strings.json de referencia debe ser objeto JSON".to_string())?;
+    let cand_obj = candidate
+        .as_object()
+        .ok_or_else(|| format!("strings.json de '{}' debe ser objeto JSON", lang_slug))?;
+    if ref_obj.is_empty() {
+        return Ok(1.0);
+    }
+    let mut missing = Vec::new();
+    for key in ref_obj.keys() {
+        match cand_obj.get(key).and_then(|v| v.as_str()) {
+            Some(s) if !s.trim().is_empty() => {}
+            _ => missing.push(key.as_str()),
+        }
+    }
+    let cov = (ref_obj.len() - missing.len()) as f64 / ref_obj.len() as f64;
+    if !missing.is_empty() {
+        return Err(format!(
+            "Cobertura i18n insuficiente para '{}' ({:.1}%): faltan claves {:?}",
+            lang_slug,
+            cov * 100.0,
+            missing
+        ));
+    }
+    Ok(1.0)
+}
+
+fn contains_token_word(haystack: &str, token: &str) -> bool {
+    let bytes = haystack.as_bytes();
+    let t_len = token.len();
+    let mut from = 0usize;
+    while let Some(rel) = haystack[from..].find(token) {
+        let pos = from + rel;
+        let prev_ok = pos == 0 || !(bytes[pos - 1].is_ascii_alphanumeric() || bytes[pos - 1] == b'_');
+        let end = pos + t_len;
+        let next_ok = end >= bytes.len() || !(bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_');
+        if prev_ok && next_ok {
+            return true;
+        }
+        from = pos + 1;
+    }
+    false
+}
+
+/// Veto determinista P5 anti-fuga: prohíbe siglas estatutarias mexicanas en compilaciones no-MX.
+pub fn audit_jurisdiction_anti_leak(html: &str, jurisdiction_id: &str) -> Result<(), String> {
+    if jurisdiction_id.eq_ignore_ascii_case("MX") {
+        return Ok(());
+    }
+    for term in ["LFT", "LISR", "CFCRL", "STPS", "PROFEDET", "LGDNNA"] {
+        if contains_token_word(html, term) {
+            return Err(format!(
+                "Fuga jurisdiccional MX detectada en build '{}': término prohibido '{}'",
+                jurisdiction_id, term
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Audita que todo CSS fuente use propiedades lógicas RTL-compatibles en lugar de izquierda/derecha física.
+pub fn audit_css_content_logical(css: &str, label: &str) -> Result<(), String> {
+    let lower = css.to_ascii_lowercase();
+    for forbidden in [
+        "border-left",
+        "border-right",
+        "padding-left",
+        "padding-right",
+        "margin-left",
+        "margin-right",
+    ] {
+        if lower.contains(forbidden) {
+            return Err(format!(
+                "Propiedad CSS física prohibida '{}' en {}",
+                forbidden, label
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub fn audit_css_logical_properties(css_dir: &Path) -> Result<(), String> {
+    if !css_dir.exists() {
+        return Ok(());
+    }
+    let mut paths: Vec<_> = fs::read_dir(css_dir)
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("css"))
+        .collect();
+    paths.sort();
+    for p in paths {
+        let raw = fs::read_to_string(&p).map_err(|e| e.to_string())?;
+        audit_css_content_logical(&raw, &p.display().to_string())?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -124,5 +233,20 @@ mod tests {
 
         let bad_fetch = "<html><body><div></div><script>fetch('x')</script></body></html>";
         assert!(audit_html_invariants(bad_fetch, 80_000, 350).is_err());
+    }
+
+    #[test]
+    fn test_i18n_coverage_and_anti_leak_gates() {
+        let r = serde_json::json!({ "a": "Uno", "b": "Dos" });
+        assert_eq!(audit_i18n_coverage(&r, &serde_json::json!({ "a": "One", "b": "Two" }), "en-us").unwrap(), 1.0);
+        assert!(audit_i18n_coverage(&r, &serde_json::json!({ "a": "One" }), "en-us").is_err());
+
+        assert!(audit_jurisdiction_anti_leak("<p>Title VII / EEOC</p>", "US").is_ok());
+        assert!(audit_jurisdiction_anti_leak("if(r==='MX_LISR_93'){}", "US").is_ok());
+        assert!(audit_jurisdiction_anti_leak("<p>Art. 51 LFT</p>", "US").is_err());
+        assert!(audit_jurisdiction_anti_leak("<p>Art. 93 LISR</p>", "US").is_err());
+        assert!(audit_jurisdiction_anti_leak("<p>Art. 51 LFT</p>", "MX").is_ok());
+        assert!(audit_css_content_logical(".box{border-inline-start:4px solid #000}", "test.css").is_ok());
+        assert!(audit_css_content_logical(".box{border-left:4px solid #000}", "test.css").is_err());
     }
 }

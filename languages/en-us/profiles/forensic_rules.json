@@ -1,0 +1,80 @@
+{
+  "rules": [
+    {
+      "id": "RULE_INSULT_SUPERVISOR",
+      "lang": "en-us",
+      "pattern_terms": ["is a jerk", "incompetent", "corrupt", "idiot", "psychopath", "scumbag"],
+      "replacement": "engaged in asymmetric conduct lacking operational justification and inconsistent with internal policy",
+      "statutory_basis": "Anti-DARVO defamation guard."
+    },
+    {
+      "id": "RULE_VERBAL_AGGRESSION",
+      "lang": "en-us",
+      "pattern_terms": ["yells at me", "insults me", "humiliates me", "mocks me"],
+      "replacement": "made direct disparaging statements lacking operational basis in the presence of colleagues",
+      "statutory_basis": "LIPT-5D factual behavioral framing."
+    },
+    {
+      "id": "RULE_PRISON_THREAT",
+      "lang": "en-us",
+      "pattern_terms": ["put them in jail", "lock them up", "i will sue you", "destroy them in court"],
+      "replacement": "expressly preserves all civil and administrative remedies available under applicable law",
+      "statutory_basis": "Factual preservation tone without threats."
+    },
+    {
+      "id": "RULE_SCHOOL_NEGLIGENCE",
+      "lang": "en-us",
+      "pattern_terms": ["school protects bullies", "teachers dont care", "teachers don't care", "covers up delinquents"],
+      "replacement": "school administration omitted required supervision and student safety protocols",
+      "statutory_basis": "Duty-of-care negligence framing."
+    },
+    {
+      "id": "RULE_ENVY_RETALIATION",
+      "lang": "en-us",
+      "pattern_terms": ["firing me out of jealousy", "they are jealous of me"],
+      "replacement": "executed an asymmetric adverse change in working conditions and channel access",
+      "statutory_basis": "Protected-activity retaliation framing."
+    },
+    {
+      "id": "RULE_COLLECTIVE_DEMONIZATION",
+      "lang": "en-us",
+      "pattern_terms": ["everyone is the same", "all of them are corrupt", "conspiracy to destroy me"],
+      "replacement": "documents specific acts attributable to identified individuals with verifiable dates and channels",
+      "statutory_basis": "Ley IV individualization guard."
+    }
+  ],
+  "red_flag_terms": [
+    {
+      "id": "RF_ABSOLUTE",
+      "pattern_terms": ["always", "never", "every single time", "constantly"],
+      "guidance": "Avoid absolutes like 'always/never': state exact counts and dates."
+    },
+    {
+      "id": "RF_DIAGNOSIS",
+      "pattern_terms": ["narcissist", "toxic", "bipolar", "crazy", "mentally ill"],
+      "guidance": "Avoid clinical labels: state exactly what was done or said."
+    },
+    {
+      "id": "RF_LEGAL_LABEL",
+      "pattern_terms": ["felony", "fraud", "extortion", "criminal"],
+      "guidance": "Avoid criminal conclusions: state verifiable observable facts."
+    }
+  ],
+  "emergency_triage_terms": [
+    {
+      "id": "EM_PHYSICAL_VIOLENCE",
+      "pattern_terms": ["punched", "assaulted", "fracture", "bleeding", "weapon", "knife", "gun"],
+      "guidance": "Physical danger: call 911 now, seek urgent medical care and request a clinical report."
+    },
+    {
+      "id": "EM_SEXUAL_ABUSE",
+      "pattern_terms": ["sexual assault", "sexual abuse", "groped", "rape"],
+      "guidance": "Potential sexual violence: call 911 or local authorities and preserve medical/police records."
+    },
+    {
+      "id": "EM_SEVERE_THREAT",
+      "pattern_terms": ["death threat", "going to kill me", "kill you", "kidnap"],
+      "guidance": "Severe threat: prioritize physical safety via 911 and notify law enforcement / Title IX or HR immediately."
+    }
+  ]
+}

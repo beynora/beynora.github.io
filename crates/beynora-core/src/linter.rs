@@ -6,14 +6,6 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::sync::OnceLock;
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct ForensicRule {
-    pub id: &'static str,
-    pub pattern_terms: &'static [&'static str],
-    pub replacement: &'static str,
-    pub statutory_basis: &'static str,
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ForensicRuleOwned {
     pub id: String,
@@ -67,81 +59,6 @@ pub fn red_flag_rules() -> &'static [RedFlagRuleOwned] {
 pub fn emergency_triage_rules() -> &'static [RedFlagRuleOwned] {
     rules_file().emergency_triage_terms.as_slice()
 }
-
-pub const FORENSIC_RULES: &[ForensicRule] = &[
-    ForensicRule {
-        id: "RULE_INSULT_SUPERVISOR",
-        pattern_terms: &[
-            "es un desgraciado",
-            "incompetente",
-            "corrupto",
-            "idiota",
-            "psicopata",
-            "psicópata",
-            "maldito",
-            "de mierda",
-        ],
-        replacement: "incurre en conducta asimétrica desprovista de justificación funcional y violatoria de la normativa interna",
-        statutory_basis: "Protección contra excepciones de difamación o injuria procesal (Anti-DARVO).",
-    },
-    ForensicRule {
-        id: "RULE_VERBAL_AGGRESSION",
-        pattern_terms: &[
-            "me grita",
-            "me insulta",
-            "me humilla",
-            "se burla de mi",
-            "se burla de mí",
-        ],
-        replacement: "emitió descalificaciones verbales directas sin sustento técnico u operativo en presencia del equipo",
-        statutory_basis: "Acreditación de hostigamiento sistemático según LIPT-5D y NOM-035.",
-    },
-    ForensicRule {
-        id: "RULE_PRISON_THREAT",
-        pattern_terms: &[
-            "los voy a meter a la carcel",
-            "los voy a meter a la cárcel",
-            "se van a refundir",
-            "los voy a demandar",
-        ],
-        replacement: "se formaliza la reserva expresa de acciones fiduciarias e indemnizatorias en la vía legal correspondiente",
-        statutory_basis: "Preservación del tono pericial y ofrecimiento formal del Puente de Oro para acuerdo en 72h.",
-    },
-    ForensicRule {
-        id: "RULE_SCHOOL_NEGLIGENCE",
-        pattern_terms: &[
-            "la escuela protege a los golpeadores",
-            "a los maestros les vale",
-            "encubre a chamacos delincuentes",
-            "chamacos delincuentes",
-        ],
-        replacement: "la autoridad escolar incurre en omisión de los protocolos de deber de cuidado y custodia (culpa in vigilando)",
-        statutory_basis: "Art. 1924 Código Civil Federal e infracción a lineamientos de convivencia escolar SEP.",
-    },
-    ForensicRule {
-        id: "RULE_ENVY_RETALIATION",
-        pattern_terms: &[
-            "me quieren correr por envidia",
-            "me corren por envidia",
-            "me tienen envidia",
-        ],
-        replacement: "se presenta una alteración asimétrica y unilateral de condiciones laborales y exclusión de canales",
-        statutory_basis: "Inversión de la carga bajo presunción de represalia laboral (SOX 301 / LFT Art. 51).",
-    },
-    ForensicRule {
-        id: "RULE_COLLECTIVE_DEMONIZATION",
-        pattern_terms: &[
-            "todos son iguales",
-            "es una conspiracion para destruirme",
-            "es una conspiración para destruirme",
-            "todos en esta empresa son corruptos",
-            "todos en la escuela son complices",
-            "todos en la escuela son cómplices",
-        ],
-        replacement: "se documentan actos específicos atribuibles a personas identificadas con fecha y canal verificables",
-        statutory_basis: "Separación fáctica individualizada y veto a culpa colectiva o demonización (Ley IV, Landry et al. 2022).",
-    },
-];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SanitizeResult {
@@ -339,10 +256,17 @@ mod tests {
     }
 
     #[test]
-    fn test_static_const_matches_ssot_json_ids() {
+    fn test_ssot_forensic_rules_ids_cover_core_taxonomy() {
         let json_ids: Vec<&str> = forensic_rules().iter().map(|r| r.id.as_str()).collect();
-        let static_ids: Vec<&str> = FORENSIC_RULES.iter().map(|r| r.id).collect();
-        assert_eq!(json_ids, static_ids);
+        let expected_ids = vec![
+            "RULE_INSULT_SUPERVISOR",
+            "RULE_VERBAL_AGGRESSION",
+            "RULE_PRISON_THREAT",
+            "RULE_SCHOOL_NEGLIGENCE",
+            "RULE_ENVY_RETALIATION",
+            "RULE_COLLECTIVE_DEMONIZATION",
+        ];
+        assert_eq!(json_ids, expected_ids);
     }
 
     #[test]

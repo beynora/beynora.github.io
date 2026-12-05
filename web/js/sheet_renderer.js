@@ -1,14 +1,18 @@
 // web/js/sheet_renderer.js
-// Renderizador puro de la Hoja Carta (The Living Parchment) desde __BEYNORA_DATA__ + QR SVG + Legal Drawer
+// Renderizador puro de la Hoja Carta/A4 (The Living Parchment) desde __BEYNORA_DATA__ + QR SVG + BiDi RTL
 
-import { t } from "./i18n.js";
+import { t, getActiveLangMeta } from "./i18n.js";
 import { renderQrSvg } from "./qr_svg.js";
 import { DagClassification } from "./dag_engine.js";
 import { escapeHtml } from "./inspector_ui.js";
 
-export function formatMxnFromCents(cents, lang = "es") {
-  const locale = lang === "en" ? "en-US" : lang === "fr" ? "fr-FR" : lang === "he" ? "he-IL" : "es-MX";
-  return "$" + (cents / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export function formatMxnFromCents(cents, lang = null) {
+  const meta = getActiveLangMeta();
+  const localeMap = { es: "es-MX", en: "en-US", "en-us": "en-US", fr: "fr-FR", "fr-fr": "fr-FR", he: "he-IL", "he-il": "he-IL" };
+  const locale = (meta.locale || "").replace("_", "-") || localeMap[lang] || "es-MX";
+  const ccy = meta.currency || "MXN";
+  const sym = ccy === "EUR" ? "€" : ccy === "ILS" ? "₪" : "$";
+  return sym + (cents / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function renderNotarialSheet({ state, profile, dagEval, tax }) {
@@ -19,94 +23,99 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
     ? (profile?.sub_gates || []).find((g) => g.id === state.subGate) || (profile?.sub_gates || [])[0] || null
     : null;
 
-  const sheetTitle = document.getElementById("sheetTitle");
-  const sheetRegime = document.getElementById("sheetRegime");
-  const sheetDate = document.getElementById("sheetDate");
-  const sheetDestinatario = document.getElementById("sheetDestinatario");
-  const sheetPromovente = document.getElementById("sheetPromovente");
-  const sheetCanal = document.getElementById("sheetCanal");
-  const sheetFacts = document.getElementById("sheetFacts");
-  const sheetMarkersList = document.getElementById("sheetMarkersList");
-  const sheetGoldenBridge = document.getElementById("sheetGoldenBridge");
-  const signingClause = document.querySelector(".signing-clause");
-  const stampTitle = document.querySelector(".stamp-box-label");
-  const stampSub = document.querySelector(".stamp-box-sub");
-  const stampSeal = document.querySelector(".stamp-box-seal");
-  const drawerSummary = document.getElementById("legalDrawerSummary");
-  const drawerBody = document.getElementById("legalDrawerContent");
+  const $ = (id) => document.getElementById(id);
 
-  if (sheetTitle) sheetTitle.textContent = isLabor ? t("sheetTitleLaboral", lang) : t("sheetTitleEscolar", lang);
-  if (signingClause) signingClause.textContent = t("signingClause", lang);
-  if (stampTitle) stampTitle.textContent = t("stampBoxTitle", lang);
-  if (stampSub) stampSub.textContent = t("stampBoxSub", lang);
-  if (stampSeal) stampSeal.textContent = t("stampBoxSeal", lang);
+  if ($("sheetTitle")) $("sheetTitle").textContent = isLabor ? t("sheetTitleLaboral", lang) : t("sheetTitleEscolar", lang);
 
-  if (sheetDate) sheetDate.textContent = state.fecha ? `FECHA CIERTA: ${state.fecha}` : "FECHA: [Pendiente]";
-
-  if (sheetRegime) {
-    const cls = dagEval?.classification === DagClassification.SystematicLipt5dAccredited ? "LIPT-5D ACREDITADO (F≥1/sem, T≥6m)" : "APERCIBIMIENTO PREVENTIVO";
-    sheetRegime.textContent = `CLASIFICACIÓN: ${cls}`;
+  if ($("sheetDate")) {
+    $("sheetDate").textContent = state.fecha ? t("dc", lang).replace("{d}", state.fecha) : t("dp", lang);
   }
 
-  if (sheetDestinatario) {
-    const entidad = state.entidad?.trim() || "[Empresa / Escuela]";
-    const rfcStr = state.rfc?.trim() ? ` · RFC: ${state.rfc.trim().toUpperCase()}` : "";
-    const domStr = state.domicilio?.trim() ? ` · Domicilio: ${state.domicilio.trim()}` : "";
-    const auth = isLabor
-      ? `Representante Legal con Poder General para Pleitos y Cobranzas (${subGateCfg?.label || profile?.recipient_authority || "RRHH / Legal"})`
-      : profile?.recipient_authority || "Dirección";
+  if ($("sheetRegime")) {
+    const cls = dagEval?.classification === DagClassification.SystematicLipt5dAccredited ? t("cl", lang) : t("cp", lang);
+    $("sheetRegime").textContent = t("rg", lang).replace("{c}", cls);
+  }
+
+  const sheetDest = $("sheetDestinatario");
+  if (sheetDest) {
+    const entidad = state.entidad?.trim() || t("de", lang);
+    const rfcStr = state.rfc?.trim()
+      ? ` · ${escapeHtml(t("tx", lang))}: <span dir="ltr" class="ltr-iso">${escapeHtml(state.rfc.trim().toUpperCase())}</span>`
+      : "";
+    const domStr = state.domicilio?.trim() ? ` · ${escapeHtml(t("ad", lang))}: ${escapeHtml(state.domicilio.trim())}` : "";
+    const authBase = subGateCfg?.label || profile?.recipient_authority || t("rs", lang);
+    const auth = isLabor ? `${t("rl", lang)} (${authBase})` : authBase;
     const cc = subGateCfg?.cc_authority || profile?.cc_authority || "";
-    sheetDestinatario.innerHTML = `<b>${escapeHtml(entidad)}${escapeHtml(rfcStr)}</b>${escapeHtml(domStr)} — Atención: ${escapeHtml(auth)}${cc ? `<div style="font-size:9px;color:#475569">C.c.p.: ${escapeHtml(cc)}</div>` : ""}`;
+    sheetDest.innerHTML = `<b>${escapeHtml(entidad)}</b>${rfcStr}${domStr} — ${escapeHtml(t("at", lang))}: ${escapeHtml(auth)}${cc ? `<div style="font-size:9px;color:#475569">${escapeHtml(t("cc", lang))}: ${escapeHtml(cc)}</div>` : ""}`;
   }
 
-  if (sheetPromovente) {
-    const prom = state.promovente?.trim() || (isLabor ? "[Promovente]" : "[Padre / Madre / Tutor]");
-    const standing = isLabor ? "Derecho propio" : "Patria Potestad Art. 425 CCF";
-    sheetPromovente.textContent = `${prom} (${standing})`;
+  if ($("sheetPromovente")) {
+    const prom = state.promovente?.trim() || (isLabor ? t("pl", lang) : t("ps", lang));
+    const standing = profile?.standing_label || (isLabor ? t("sl", lang) : t("ss", lang));
+    $("sheetPromovente").textContent = `${prom} (${standing})`;
   }
 
-  if (sheetCanal) sheetCanal.textContent = state.canal?.trim() || "[Prueba / Testigo]";
+  if ($("sheetCanal")) $("sheetCanal").textContent = state.canal?.trim() || t("pf", lang);
 
+  const sheetFacts = $("sheetFacts");
   if (sheetFacts) {
-    if (state.hechosSanitizados?.trim()) {
-      sheetFacts.className = "section-body";
-      sheetFacts.textContent = state.hechosSanitizados;
-    } else {
-      sheetFacts.className = "section-body ghost";
-      sheetFacts.textContent = t("factsPlaceholder", lang);
-    }
+    sheetFacts.className = state.hechosSanitizados?.trim() ? "section-body" : "section-body ghost";
+    sheetFacts.textContent = state.hechosSanitizados?.trim() ? state.hechosSanitizados : t("factsPlaceholder", lang);
   }
 
-  if (sheetMarkersList) {
+  if ($("sheetMarkersList")) {
     const qs = profile?.lipt_questions || [];
     const labels = (state.liptMarkers || []).map((m) => qs.find((q) => q.marker === m || q.id === m)?.legal_marker || m);
     if (state.liptOtherEnabled && state.liptOtherText?.trim()) {
       labels.push(`LIPT-OTHER: ${state.liptOtherText.trim()}`);
     }
-    sheetMarkersList.textContent = labels.length ? `LIPT-5D: ${labels.join(" · ")}` : "LIPT-5D: [Sin selección]";
+    $("sheetMarkersList").textContent = labels.length ? `LIPT-5D: ${labels.join(" · ")}` : `LIPT-5D: ${t("nm", lang)}`;
   }
 
-  if (sheetGoldenBridge) {
+  const sheetBridge = $("sheetGoldenBridge");
+  if (sheetBridge) {
     if (state.goldenBridgeAccepted === false) {
-      sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">NODO 4 — PUENTE DE ORO INACTIVO:</div><div class="golden-bridge-text">Activa la propuesta de solución pacífica / medidas 24h en el panel izquierdo para emitir la Cédula con valor extrajudicial pleno.</div>`;
-    } else if (isLabor && tax) {
+      sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(t("b0", lang))}</div><div class="golden-bridge-text">${escapeHtml(t("b1", lang))}</div>`;
+    } else if (isLabor) {
+      const title = profile?.golden_bridge?.bridge_title || t("b2", lang);
       const rehire = profile?.golden_bridge?.rehire_clause_text || "Eligible for Rehire";
       const gateExtra = subGateCfg ? ` <b>${escapeHtml(subGateCfg.primary_statute)}:</b> ${escapeHtml(subGateCfg.clause_text)}` : "";
-      sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">PUENTE DE ORO Y RESOLUCIÓN COOPERATIVA (ART. 53-I LFT):</div><div class="golden-bridge-text">Convenio Art. 93-XIII y 95/96 LISR: <b>${fmt(tax.exemptAmountCents)}</b> exentos de <b>${fmt(tax.totalSettlementCents)}</b> (neto: <b>${fmt(tax.projectedNetCents)}</b>), <b>Entrega contra Pago (DvP) ante CFCRL</b>, <em>Garden Leave</em>, no desprestigio y <b>${escapeHtml(rehire)}</b>.${gateExtra} Plazo: 72h.</div>`;
+      const isMxTax = profile?.tax_regime === "MX_LISR_93" || (!profile?.tax_regime && tax && typeof tax.estimatedTaxCents === "number");
+      if (tax && isMxTax) {
+        const netHtml = tax.missingSalaryBasis
+          ? escapeHtml(t("b4", lang))
+          : `${escapeHtml(t("b3", lang))} <b dir="ltr" class="ltr-iso">${fmt(tax.projectedNetCents)}</b>`;
+        const body = escapeHtml(t("b5", lang))
+          .replace("{ex}", `<b dir="ltr" class="ltr-iso">${fmt(tax.exemptAmountCents)}</b>`)
+          .replace("{tot}", `<b dir="ltr" class="ltr-iso">${fmt(tax.totalSettlementCents)}</b>`)
+          .replace("{net}", netHtml)
+          .replace("{rehire}", `<b>${escapeHtml(rehire)}</b>`)
+          .replace("{extra}", gateExtra);
+        sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${body}</div>`;
+      } else {
+        const guidance = profile?.golden_bridge?.tax_guidance_text || "";
+        const body = escapeHtml(t("b6", lang))
+          .replace("{guidance}", escapeHtml(guidance))
+          .replace("{rehire}", `<b>${escapeHtml(rehire)}</b>`)
+          .replace("{extra}", gateExtra);
+        sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${body}</div>`;
+      }
     } else {
-      sheetGoldenBridge.innerHTML = `<div class="golden-bridge-title">PUENTE DE ORO Y RESGUARDO (ART. 1924 CCF / LGDNNA):</div><div class="golden-bridge-text">Por Patria Potestad (Art. 425 CCF), LGDNNA (57/59), SEP y Código Civil / Ley de Educación estatal: resguardo en 24h, no aproximación, cambio sin estigma y resguardo académico. Aplica Art. 1924 CCF (<em>in vigilando</em>), RC Escolar y OIC SEP.</div>`;
+      const title = profile?.golden_bridge?.bridge_title || t("b7", lang);
+      const body = profile?.golden_bridge?.tax_guidance_text || t("b8", lang);
+      sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${escapeHtml(body)}</div>`;
     }
   }
 
-  if (drawerSummary) {
+  if ($("legalDrawerSummary")) {
     const label = isLabor && subGateCfg ? `${subGateCfg.label} (${subGateCfg.primary_statute})` : profile?.legal_drawer?.summary_label;
-    if (label) drawerSummary.textContent = `⚖️ ${label}`;
+    if (label) $("legalDrawerSummary").textContent = `⚖️ ${label}`;
   }
-  if (drawerBody) {
+  if ($("legalDrawerContent")) {
     const citations = (isLabor && Array.isArray(subGateCfg?.legal_citations) && subGateCfg.legal_citations.length)
       ? subGateCfg.legal_citations
       : (profile?.legal_drawer?.citations || []);
-    drawerBody.innerHTML = citations.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
+    $("legalDrawerContent").innerHTML = citations.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
   }
 }
 

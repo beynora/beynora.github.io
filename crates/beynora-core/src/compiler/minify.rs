@@ -178,6 +178,33 @@ pub(crate) fn minify_css(css: &str) -> String {
     out
 }
 
+fn strip_safe_attr_quotes(tag: &str) -> String {
+    let lower = tag.to_ascii_lowercase();
+    if lower.starts_with("<meta") || tag.starts_with("</") || tag.starts_with("<!") {
+        return tag.to_string();
+    }
+    let bytes = tag.as_bytes();
+    let mut out = String::with_capacity(tag.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'=' && i + 1 < bytes.len() && bytes[i + 1] == b'"' {
+            if let Some(close_rel) = tag[i + 2..].find('"') {
+                let val = &tag[i + 2..i + 2 + close_rel];
+                if !val.is_empty() && val.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+                    out.push('=');
+                    out.push_str(val);
+                    i = i + 2 + close_rel + 1;
+                    continue;
+                }
+            }
+        }
+        let ch = tag[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
 pub(crate) fn minify_html_shell(html: &str) -> String {
     let mut out = String::with_capacity(html.len());
     let mut i = 0usize;
@@ -212,20 +239,22 @@ pub(crate) fn minify_html_shell(html: &str) -> String {
                     }
                 }
             }
+            if let Some(tag_end) = rem.find('>') {
+                let raw_tag = &rem[..=tag_end];
+                out.push_str(&strip_safe_attr_quotes(raw_tag));
+                i += tag_end + 1;
+                continue;
+            }
         }
         if rem.as_bytes()[0].is_ascii_whitespace() {
             let mut ws_end = 0usize;
-            let mut has_newline = false;
             while ws_end < rem.len() && rem.as_bytes()[ws_end].is_ascii_whitespace() {
-                if matches!(rem.as_bytes()[ws_end], b'\n' | b'\r') {
-                    has_newline = true;
-                }
                 ws_end += 1;
             }
             let prev = out.as_bytes().last().copied();
             let next = rem.as_bytes().get(ws_end).copied();
-            if has_newline && prev == Some(b'>') && next == Some(b'<') {
-                // Skip inter-tag newline indentation
+            if prev == Some(b'>') && next == Some(b'<') {
+                // Skip inter-tag indentation/spacing
             } else if prev.is_some() && next.is_some() {
                 out.push(' ');
             }
@@ -236,7 +265,7 @@ pub(crate) fn minify_html_shell(html: &str) -> String {
         out.push(ch);
         i += ch.len_utf8();
     }
-    out
+    out.replace(" type=\"text\"", "")
 }
 
 pub(crate) fn replace_link_tag_with_style(
@@ -321,5 +350,13 @@ mod tests {
         assert!(out.contains("--a:#fff"));
         assert!(out.contains("var(--a)"));
         assert!(!out.contains("--apple-bg-base"));
+    }
+
+    #[test]
+    fn test_minify_html_shell_preserves_meta_and_strips_safe_attr_quotes() {
+        let html = r#"<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'"></head><body>  <div class="card">  <input id="inputPromovente" class="inp" autocomplete="off">  </div></body>"#;
+        let out = minify_html_shell(html);
+        assert!(out.contains(r#"<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'">"#));
+        assert!(out.contains("<div class=card><input id=inputPromovente class=inp autocomplete=off></div>"));
     }
 }

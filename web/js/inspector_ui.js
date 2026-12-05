@@ -3,6 +3,7 @@
 
 import { getPresetList } from "./presets.js";
 import { DEFAULT_UMA_DAILY_CENTS } from "./tax_calculator.js";
+import { t } from "./i18n.js";
 
 const IS_QUINE_BUILD = typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__;
 
@@ -150,11 +151,11 @@ export function renderProfileControls({ profile, state, onChange }) {
   if (kitList && profile.kit_ventanilla) {
     const k = profile.kit_ventanilla;
     const rows = [
-      k.guion_45s && ["Guion 45s", k.guion_45s],
-      k.ruta_b_sepomex && ["Ruta B", k.ruta_b_sepomex],
-      k.anti_emboscada_regla && ["Anti-Emboscada", k.anti_emboscada_regla],
-      k.minuta_15m_plantilla && ["Minuta 15m", k.minuta_15m_plantilla],
-      k.aviso_opsec_impresion && ["OPSEC", k.aviso_opsec_impresion]
+      k.guion_45s && [t("k0"), k.guion_45s],
+      k.ruta_b_sepomex && [t("k1"), k.ruta_b_sepomex],
+      k.anti_emboscada_regla && [t("k2"), k.anti_emboscada_regla],
+      k.minuta_15m_plantilla && [t("k3"), k.minuta_15m_plantilla],
+      k.aviso_opsec_impresion && [t("k4"), k.aviso_opsec_impresion]
     ].filter(Boolean);
     kitList.innerHTML = rows.map(([lbl, val]) => `<li><b>${escapeHtml(lbl)}:</b> ${escapeHtml(val)}</li>`).join("");
   }

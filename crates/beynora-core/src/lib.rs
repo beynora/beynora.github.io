@@ -17,6 +17,6 @@ pub use tax::{
     FiduciaryTaxResult,
 };
 pub use crypto::{canonicalize_json, compute_canonical_sha256};
-pub use linter::{detect_red_flags, sanitize_facts, ForensicRule, RedFlagMatch, SanitizeResult, FORENSIC_RULES};
+pub use linter::{detect_red_flags, sanitize_facts, RedFlagMatch, SanitizeResult};
 pub use dag::{evaluate_dag, DagEvaluation, DagNode, DagState};
 pub use compiler::{compile_quine, BuildManifest, CompilerConfig};

@@ -17,7 +17,7 @@
 .notarial-sheet.sheet-compact{font-size:8pt;line-height:1.2;padding:10mm 12mm}
 .sheet-compact .section-body,.sheet-compact .golden-bridge-text{font-size:8pt;line-height:1.18}
 .sheet-markers-line{font-size:9.5px;color:#334155;margin-top:6px;padding-top:4px;border-top:1px dotted #CBD5E0}
-.sheet-golden-bridge-box{background:#F8FAFC;border:1px solid #CBD5E0;border-left:4px solid var(--color-apple-blue);border-radius:4px;padding:8px 10px;margin:8px 0}
+.sheet-golden-bridge-box{background:#F8FAFC;border:1px solid #CBD5E0;border-inline-start:4px solid var(--color-apple-blue);border-radius:4px;padding:8px 10px;margin:8px 0}
 .golden-bridge-title{font-size:10px;font-weight:700;color:#1E3A8A;text-transform:uppercase;margin-bottom:3px}
 .golden-bridge-text{font-size:10.5px;color:#1E293B;line-height:1.35}
 .sheet-footer{margin-top:auto;padding-top:8px;border-top:1px solid #CBD5E0;display:grid;grid-template-columns:68px 1fr 50mm;gap:10px;align-items:flex-end}

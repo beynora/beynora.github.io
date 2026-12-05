@@ -1,9 +1,9 @@
 // web/js/app.js — Orquestador delgado Beynora v0.9 (Sistema 1 Puro · Apple HIG · C = 0 bits)
 
 import { calculateFiduciaryTax, DEFAULT_UMA_DAILY_CENTS } from "./tax_calculator.js";
-import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert } from "./linter_forense.js";
+import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "./linter_forense.js";
 import { evaluateDag, DagNode } from "./dag_engine.js";
-import { canonicalizeAndHash, buildReceiptPayload, computeFileSha256, verifySealHash, downloadCanonicalReceiptJson } from "./crypto_ots.js";
+import { canonicalizeAndHash, buildReceiptPayload, computeFileSha256, verifySealHash, verifyReceiptJsonBundle, downloadCanonicalReceiptJson } from "./crypto_ots.js";
 import { getPresetById } from "./presets.js";
 import { initLanguageMeta, applyDomTranslations, t } from "./i18n.js";
 import { renderNotarialSheet, renderSheetSeal, formatMxnFromCents } from "./sheet_renderer.js";
@@ -88,7 +88,7 @@ function loadPreset(id) {
   const p = getPresetById(id);
   state.presetId = p.id;
   state.ambito = p.ambito;
-  state.subGate = p.subGate || "corporate_sox";
+  state.subGate = p.ambito === "laboral" ? (p.subGate || "corporate_sox") : "";
   state.promovente = p.promovente;
   state.entidad = p.entidad;
   state.rfc = p.rfc;
@@ -143,13 +143,37 @@ function updateScopeUi() {
 
   const lblProm = $("lblPromovente");
   const lblEnt = $("lblEntidad");
-  if (lblProm) lblProm.textContent = isLabor ? "Tu Nombre" : "Padre / Madre / Tutor";
-  if (lblEnt) lblEnt.textContent = isLabor ? "Empresa" : "Escuela";
+  if (lblProm) lblProm.textContent = t(isLabor ? "lp" : "sp", state.lang);
+  if (lblEnt) lblEnt.textContent = t(isLabor ? "le" : "se", state.lang);
+
+  const prof = activeProfile();
+  const isMxTax = isLabor && prof?.tax_regime === "MX_LISR_93";
+  $("umaFieldWrap")?.classList.toggle("hidden", !isMxTax);
+  $("satBreakdownWrap")?.classList.toggle("hidden", !isMxTax);
+  const gBox = $("laboralTaxGuidance");
+  if (gBox) {
+    const txt = prof?.golden_bridge?.tax_guidance_text || "";
+    gBox.textContent = (!isMxTax && isLabor) ? txt : "";
+    gBox.classList.toggle("hidden", isMxTax || !txt);
+  }
+  const sBadge = $("sec3LaborBadge");
+  if (sBadge) sBadge.classList.toggle("hidden", !isMxTax);
+
+  const subGates = Array.isArray(prof?.sub_gates) ? prof.sub_gates : [];
+  document.querySelectorAll(".subgate-btn").forEach((btn, idx) => {
+    const sg = subGates[idx];
+    btn.classList.toggle("hidden", !sg);
+    if (sg) {
+      btn.dataset.subgate = sg.id;
+      btn.textContent = sg.label;
+      btn.classList.toggle("active", sg.id === state.subGate);
+    }
+  });
 
   $("btnCopyActaIt")?.classList.toggle("hidden", !isLabor);
-  $("fbExencionWrap")?.classList.toggle("hidden", !isLabor);
+  $("fbExencionWrap")?.classList.toggle("hidden", !isMxTax);
 
-  renderProfileControls({ profile: activeProfile(), state, onChange: recalculateAll });
+  renderProfileControls({ profile: prof, state, onChange: recalculateAll });
 }
 
 function updateVerifySealStatus() {
@@ -228,7 +252,20 @@ function bindEvents() {
   });
 
   $("inputVerifyHash")?.addEventListener("input", updateVerifySealStatus);
-  $("btnDownloadReceiptJson")?.addEventListener("click", () => downloadCanonicalReceiptJson(lastReceiptPayload, state.digestSha256));
+  $("inputReceiptFile")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    const out = $("verifySealResult");
+    if (!file || !out) return;
+    try {
+      const res = await verifyReceiptJsonBundle(await file.text(), $("inputVerifyHash")?.value || "");
+      out.textContent = res.ok ? t("verifyReceiptOk") : (res.status === "tampered" ? t("verifyReceiptTampered") : t("verifyReceiptInvalid"));
+    } catch {
+      out.textContent = t("verifyReceiptInvalid");
+    } finally {
+      e.target.value = "";
+    }
+  });
+  $("btnDownloadReceiptJson")?.addEventListener("click", () => { if (state.esValido) downloadCanonicalReceiptJson(lastReceiptPayload, state.digestSha256); });
 
   $("btnSignAndPrint")?.addEventListener("click", () => {
     if (!state.esValido) return;
@@ -294,7 +331,7 @@ async function recalculateAll() {
   const pill = $("linterPill");
   if (pill) {
     pill.classList.toggle("active", linterRes.replacementsCount > 0);
-    if (linterRes.replacementsCount > 0) pill.textContent = `✨ ${linterRes.replacementsCount} ajuste(s) forense(s)`;
+    if (linterRes.replacementsCount > 0) pill.textContent = t("la", state.lang).replace("{n}", String(linterRes.replacementsCount));
   }
 
   const allMarkers = [...state.liptMarkers];
@@ -349,14 +386,17 @@ async function recalculateAll() {
         ? t("missingSalaryIsr", state.lang)
         : `${formatMxnFromCents(tax.estimatedTaxCents, state.lang)} (${tax.effectiveTaxRatePercent}%)`
     );
-    setTxt("lblFiscalNet", formatMxnFromCents(tax.projectedNetCents, state.lang));
-
+    setTxt("lblFiscalNet", tax.missingSalaryBasis ? t("missingSalaryNet", state.lang) : formatMxnFromCents(tax.projectedNetCents, state.lang));
     const total = tax.totalSettlementCents || 1;
     const exemptPct = Math.round((tax.exemptAmountCents / total) * 100);
-    const barEx = $("barExempt");
-    const barTx = $("barTaxable");
-    if (barEx) barEx.style.width = `${exemptPct}%`;
-    if (barTx) barTx.style.width = `${100 - exemptPct}%`;
+    if ($("barExempt")) $("barExempt").style.width = `${exemptPct}%`;
+    if ($("barTaxable")) $("barTaxable").style.width = `${100 - exemptPct}%`;
+  } else if (state.ambito === "laboral") {
+    tax = {
+      missingSalaryBasis: true,
+      totalSettlementCents: Math.round(state.finiquitoPropuesto * 100),
+      exemptAmountCents: 0
+    };
   }
 
   const dagEval = evaluateDag({
@@ -364,7 +404,7 @@ async function recalculateAll() {
     claimantName: state.promovente,
     entityName: state.entidad,
     evidenceChannel: state.canal,
-    hasCertainDate: Boolean(state.fecha && state.fecha.trim().length >= 8),
+    hasCertainDate: isValidNonFutureIsoDate(state.fecha),
     factDescription: state.hechosSanitizados,
     selectedMarkers: allMarkers,
     leymannWeeklyFreq: state.leymannWeekly,
@@ -382,11 +422,11 @@ async function recalculateAll() {
     [DagNode.Node4GoldenBridge]: 4,
     [DagNode.Node5PrintedCedula]: 5
   };
-  if ($("dagProgress")) $("dagProgress").textContent = `Paso ${stepMap[dagEval.currentUnlockedNode] || 1}/5`;
+  if ($("dagProgress")) $("dagProgress").textContent = t("st", state.lang).replace("{n}", String(stepMap[dagEval.currentUnlockedNode] || 1));
 
   state.esValido = dagEval.canEmitCedula;
-  const btnSign = $("btnSignAndPrint");
-  if (btnSign) btnSign.disabled = !state.esValido;
+  if ($("btnSignAndPrint")) $("btnSignAndPrint").disabled = !state.esValido;
+  if ($("btnDownloadReceiptJson")) $("btnDownloadReceiptJson").disabled = !state.esValido;
 
   const badge = $("integrityBadge");
   if (badge) {
@@ -452,6 +492,10 @@ function clearVolatileStateSync() {
   });
   if ($("evidenceFileHashStatus")) $("evidenceFileHashStatus").textContent = "";
   if ($("inputVerifyHash")) $("inputVerifyHash").value = "";
+  if ($("verifySealResult")) $("verifySealResult").textContent = "";
+  if ($("minutaCopyStatus")) $("minutaCopyStatus").textContent = "";
+  if ($("btnSignAndPrint")) $("btnSignAndPrint").disabled = true;
+  if ($("btnDownloadReceiptJson")) $("btnDownloadReceiptJson").disabled = true;
   "sheetPromovente,sheetDestinatario,sheetCanal,sheetFacts,sheetMarkersList,sheetGoldenBridge,sheetQrContainer".split(",").forEach((id) => {
     const el = $(id);
     if (el) el.innerHTML = "";

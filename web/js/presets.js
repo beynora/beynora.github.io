@@ -1,22 +1,25 @@
 // web/js/presets.js
-// BEYNORA v0.8 — Catálogo Esbelto de 3 Presets Runtime (G-01, G-11, BLANK)
+// Sovereign Presets Loader: lee window.__BEYNORA_DATA__.presets en Quine builds (tree-shaken en prod)
 
-const recentIsoDate = (daysAgo = 5) => new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+const recentIsoDate = (daysAgo = 5, now = new Date()) => {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
-const PRESETS = {
+const DEV_FALLBACK_PRESETS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? {} : {
   "G-01": {
     id: "G-01",
     shortLabel: "Ejemplo Trabajo",
-    nombre: "G-01: Laboral LFT",
+    nombre: "G-01: Laboral",
     ambito: "laboral",
     subGate: "corporate_sox",
     promovente: "Alejandro Mendoza Ruiz",
-    entidad: "Tecnologías Industriales del Norte S.A. de C.V.",
+    entidad: "Tecnologías del Norte S.A. de C.V.",
     domicilio: "",
     rfc: "TIN980412AB1",
-    fecha: recentIsoDate(5),
-    canal: "Correo institucional y bitácora de juntas",
-    hechos: "El jefe emitió descalificaciones verbales sin sustento ante el equipo en turno matutino, bloqueando acceso a herramientas.",
+    daysAgo: 5,
+    canal: "Correo y bitácora",
+    hechos: "El jefe emitió descalificaciones verbales ante el equipo y bloqueó acceso a sistemas.",
     liptMarkers: ["LIPT_12", "LIPT_03"],
     leymannWeekly: false,
     leymannSixMonths: false,
@@ -28,17 +31,17 @@ const PRESETS = {
   "G-11": {
     id: "G-11",
     shortLabel: "Ejemplo Escuela",
-    nombre: "G-11: Escolar CCF",
+    nombre: "G-11: Escolar",
     ambito: "escolar",
     subGate: "",
-    promovente: "Sofía Herrera León (Madre y Tutora en Patria Potestad)",
-    entidad: "Instituto Pedagógico Valle Dorado A.C.",
+    promovente: "Sofía Herrera León (Madre/Tutora)",
+    entidad: "Instituto Valle Dorado A.C.",
     domicilio: "",
     rfc: "",
-    fecha: recentIsoDate(5),
-    canal: "Bitácora, mensajes y dos testigos",
-    hechos: "La escuela incurre en omisión de custodia ante agresiones físicas y daño de útiles en el patio dentro del horario escolar.",
-    liptMarkers: ["LIPT_42", "LIPT_39"],
+    daysAgo: 5,
+    canal: "Bitácora, mensajes y testigos",
+    hechos: "La escuela omite custodia ante agresiones y daño de útiles en horario escolar.",
+    liptMarkers: ["LIPT_11", "LIPT_39"],
     leymannWeekly: true,
     leymannSixMonths: false,
     popperianChecks: [true, true, true, true],
@@ -69,8 +72,14 @@ const PRESETS = {
   }
 };
 
+function getPresetsMap() {
+  const compiled = typeof globalThis !== "undefined" ? globalThis.__BEYNORA_DATA__?.presets : null;
+  if (compiled && typeof compiled === "object" && Object.keys(compiled).length > 0) return compiled;
+  return DEV_FALLBACK_PRESETS;
+}
+
 export function getPresetList() {
-  return Object.values(PRESETS).map((p) => ({
+  return Object.values(getPresetsMap()).map((p) => ({
     id: p.id,
     shortLabel: p.shortLabel,
     nombre: p.nombre,
@@ -78,6 +87,13 @@ export function getPresetList() {
   }));
 }
 
-export function getPresetById(id) {
-  return PRESETS[id] || PRESETS.BLANK;
+export function getPresetById(id, now = new Date()) {
+  const map = getPresetsMap();
+  const base = map[id] || map.BLANK || Object.values(map)[0] || {};
+  return {
+    ...base,
+    fecha: typeof base.daysAgo === "number" ? recentIsoDate(base.daysAgo, now) : (base.fecha || ""),
+    liptMarkers: [...(base.liptMarkers || [])],
+    popperianChecks: [...(base.popperianChecks || [])]
+  };
 }

@@ -11,7 +11,7 @@
   .sheet-compact .sheet-section{margin-bottom:5px!important}
   .sheet-compact .section-body,.sheet-compact .golden-bridge-text{font-size:8pt!important;line-height:1.18!important}
   .section-body{white-space:pre-line!important}
-  .sheet-golden-bridge-box{background:#F8F9FA!important;border:1pt solid #334155!important;border-left:3pt solid #000!important}
+  .sheet-golden-bridge-box{background:#F8F9FA!important;border:1pt solid #334155!important;border-inline-start:3pt solid #000!important}
   .sheet-footer{display:grid!important;grid-template-columns:18mm 1fr 50mm!important;gap:4mm!important}
   .sheet-qr-box{width:18mm!important;height:18mm!important;border:.5pt solid #000!important}
   .physical-stamp-box{display:flex!important;width:50mm!important;height:40mm!important;min-width:50mm!important;min-height:40mm!important;border:1.5pt solid #000!important;background:transparent!important}

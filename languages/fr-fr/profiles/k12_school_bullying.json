@@ -1,0 +1,65 @@
+{
+  "id": "k12_school_bullying",
+  "schema_version": "1.0.0",
+  "title": "École K-12 (pHARe / L111-6)",
+  "jurisdiction_code": "FR-NAT",
+  "tax_regime": "NONE",
+  "uma_year": 2026,
+  "recipient_authority": "Direction d'établissement et DSDEN",
+  "cc_authority": "Référent pHARe et Assurance Scolaire",
+  "lipt_questions": [
+    {"id": "LIPT-42", "marker": "LIPT_42", "dimension": "Physique", "prompt": "Coups, bousculades ou atteinte physique ?", "legal_marker": "LIPT-42 : Atteinte physique"},
+    {"id": "LIPT-17", "marker": "LIPT_17", "dimension": "Réputation", "prompt": "Moqueries ou cyberharcèlement en ligne ?", "legal_marker": "LIPT-17 : Cyberharcèlement"},
+    {"id": "LIPT-11", "marker": "LIPT_11", "dimension": "Surveillance", "prompt": "L'école a-t-elle omis la protection ?", "legal_marker": "LIPT-11 : Défaut surveillance"},
+    {"id": "LIPT-39", "marker": "LIPT_39", "dimension": "Biens", "prompt": "Affaires volées ou dégradées ?", "legal_marker": "LIPT-39 : Dégradation biens"}
+  ],
+  "fiduciary_gate": {
+    "gate_type": "CIVIL_IN_VIGILANDO",
+    "primary_statute": "C. éduc. L111-6, pHARe & C. civ. 1242",
+    "insurance_policy_type": "Assurance Responsabilité Établissement",
+    "deterrence_threshold": 0.80
+  },
+  "golden_bridge": {
+    "mechanism": "PEACEFUL_PROTECTION_ACCORD",
+    "statutory_article": "Programme pHARe / C. éduc. L111-6",
+    "uma_daily_cents": 1,
+    "exempt_umas_per_year": 0.0,
+    "rehire_clause_text": "Mise en sûreté 24h sans changement forcé",
+    "garden_leave_enabled": false,
+    "bridge_title": "PROTECTION SCOLAIRE IMMÉDIATE 24H (pHARe) :",
+    "tax_guidance_text": "En vertu de l'art. L111-6 C. éduc. et de l'art. 1242 C. civ. : mise en sûreté sous 24h, surveillance renforcée, médiation sans stigmatiser l'enfant et suivi écrit."
+  },
+  "popperian_questions": [
+    "Cela serait-il toléré pour un autre élève ?",
+    "Avez-vous des captures ou faits datés ?",
+    "Y a-t-il risque physique ou scolaire ?",
+    "Disposez-vous d'au moins une preuve ?"
+  ],
+  "kit_ventanilla": {
+    "guion_45s": "Je dépose ce signalement et demande un récépissé daté.",
+    "ruta_b_sepomex": "En cas de refus : envoyez au Rectorat par LRAR.",
+    "anti_emboscada_regla": "Ne signez aucune décharge orale. Exigez un plan écrit.",
+    "minuta_15m_plantilla": "Demande de protection écrite sous 24h confirmée.",
+    "aviso_opsec_impresion": "Poste partagé : clé USB et purge téléchargements.",
+    "prebunks": [
+      "Pas d'accord oral ; exigez un reçu écrit",
+      "Adressez-vous à l'école, pas aux autres mineurs",
+      "Rédigez un mémo dans les 15 minutes",
+      "Protégez la victime sans l'exclure",
+      "Conservez constats médicaux et captures"
+    ],
+    "it_backup_checklist": [
+      "Archivez les captures datées",
+      "Demandez le registre d'infirmerie",
+      "Notez heures et adultes présents",
+      "Protégez l'anonymat des autres mineurs"
+    ]
+  },
+  "legal_drawer": {
+    "summary_label": "pHARe, L111-6 & C. civ. 1242",
+    "citations": [
+      "Art. L111-6 Code de l'éducation et plan pHARe.",
+      "Art. 1242 Code civil (surveillance scolaire)."
+    ]
+  }
+}

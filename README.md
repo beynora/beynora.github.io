@@ -1,9 +1,14 @@
-# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v0.9.1)
-## Suite Local-First de Autodefensa Probatoria, Cédula de Preclusión y Puente de Oro ($WIP = 1$)
+# 🛡️ Beynora — El Escudo Soberano en Piso Cero (v1.0.0)
+## Suite Local-First Multi-Quine LTR/RTL (`es-MX`, `en-US`, `fr-FR`, `he-IL`) — `$0.00/mes`, `C = 0 bits`
 
-> **Estado del Proyecto:** ✅ **Sistema 1 v0.9.1 (Núcleo Bipolar: Laboral con 3 Sub-compuertas + Escolar K-12) en Silicio**  
-> **Especificación Operativa Vigente:** [`SPEC_S1.md`](SPEC_S1.md) (ver también [`PROTOCOLO_PILOTO_5_USUARIOS.md`](PROTOCOLO_PILOTO_5_USUARIOS.md))  
-> **Portal Web Público (GitHub Pages):** [`https://beynora.github.io/`](https://beynora.github.io/)  
+> **Estado del Proyecto:** ✅ **Sistema 1 v1.0.0 (Multi-Quine Bipolar LTR/RTL Verificado End-to-End en Silicio)**  
+> **Especificación Operativa Vigente:** [`SPEC_S1.md`](SPEC_S1.md) (ver también [`PROTOCOLO_PILOTO_5_USUARIOS.md`](PROTOCOLO_PILOTO_5_USUARIOS.md) y [`PILOTO_N5_BITACORA.md`](PILOTO_N5_BITACORA.md))  
+> **Ediciones Públicas en Vivo (GitHub Pages):**  
+> · Español México (`Letter`, LTR): [`https://beynora.github.io/`](https://beynora.github.io/) / [`/es-mx/`](https://beynora.github.io/es-mx/)  
+> · English US (`Letter`, LTR, *draft legal review*): [`/en-us/`](https://beynora.github.io/en-us/)  
+> · Français FR (`A4`, LTR, *draft legal review*): [`/fr-fr/`](https://beynora.github.io/fr-fr/)  
+> · עברית IL (`A4`, RTL Nativo, *draft legal review*): [`/he-il/`](https://beynora.github.io/he-il/)  
+> · Manifiesto Estático Multi-Quine: [`/lang_manifest.json`](https://beynora.github.io/lang_manifest.json) | [`/build_manifest.json`](https://beynora.github.io/build_manifest.json)  
 > **Repositorio Clonable:** `git clone https://github.com/beynora/beynora.github.io.git`  
 > **Costo de Reposo y Monetización:** **Sin fines de lucro · \$0.00 USD/mes de por vida** (`dist/index.html` y `dist/beynora.html`)  
 > **Invarianza de Red:** **$C = 0\text{ bits}$** (CSP `connect-src 'none'`, `0` `fetch()`, `0` `data:text/css`, anti-`iframe`)  
@@ -35,13 +40,13 @@ beynora/
 ├── deploy_beynora.ps1                  # Pre-flight unificado y push a GitHub Pages
 ├── .github/workflows/deploy_pages.yml  # CI/CD Ubuntu -> GitHub Pages (.nojekyll + CSP <meta> + gzip <= 27KB)
 ├── SPEC_S1.md & PROTOCOLO_PILOTO_5_USUARIOS.md
-├── crates/beynora-core/src/            # Oráculo fiscal Art. 96 (2026), Linter SSOT, DAG, JCS y compiler/{mod,minify,audit}.rs
-├── profiles/                           # SSOT: corporate_labor.json, k12_school_bullying.json, forensic_rules.json
-├── languages/<lang>/                   # lang.toml + strings.json completos en runtime (stubs en languages/stubs/)
-├── web/                                # UI Apple HIG modular (tokens/layout/sheet/print + inspector_ui/print_guard)
+├── crates/beynora-core/src/            # Oráculo Art. 96 (2026), Linter, DAG, JCS y compiler/{mod,i18n_pack,minify,audit}.rs
+├── profiles/                           # SSOT MX base: corporate_labor.json, k12_school_bullying.json, forensic_rules.json
+├── languages/{es,en-us,fr-fr,he-il}/   # Paquetes completos LTR/RTL: lang.toml + strings.json + presets.json + profiles/
+├── web/                                # UI Apple HIG con CSS lógico RTL y BiDi isolation (.ltr-iso)
 ├── quarantine/s2_s3/                   # Módulos diferidos de Sistemas 2 y 3 (fuera del bundle S1)
-├── tests/                              # Golden Suite N=20, helpers/edge_cdp.js, paridad JS y E2E Edge Headless
-└── dist/                               # index.html, beynora.html, .nojekyll, _headers y build_manifest.json
+├── tests/                              # Golden Suite Rust, paridad Rust<->JS, legibilidad ES/EN/FR y E2E Multi-Quine Edge Headless
+└── dist/                               # index.html, beynora.html, {es-mx,en-us,fr-fr,he-il}/index.html, lang_manifest.json, .nojekyll, _headers
 ```
 
 ---

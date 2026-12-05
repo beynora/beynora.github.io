@@ -1,0 +1,51 @@
+{
+  "id": "k12_school_bullying",
+  "schema_version": "1.0.0",
+  "title": "חינוך (חוזר מנכ\"ל)",
+  "jurisdiction_code": "IL-NAT",
+  "tax_regime": "NONE",
+  "uma_year": 2026,
+  "recipient_authority": "הנהלה ופיקוח",
+  "cc_authority": "יועצת ומחוז חינוך",
+  "lipt_questions": [
+    {"id": "LIPT-42", "marker": "LIPT_42", "dimension": "פיזי", "prompt": "מכות או פגיעה פיזית?", "legal_marker": "LIPT-42: פיזי"},
+    {"id": "LIPT-17", "marker": "LIPT_17", "dimension": "מוניטין", "prompt": "חרם או פגיעה ברשת?", "legal_marker": "LIPT-17: רשת"},
+    {"id": "LIPT-11", "marker": "LIPT_11", "dimension": "השגחה", "prompt": "הופרו נהלי מוגנות?", "legal_marker": "LIPT-11: השגחה"},
+    {"id": "LIPT-39", "marker": "LIPT_39", "dimension": "ציוד", "prompt": "השחיתו ציוד לתלמיד?", "legal_marker": "LIPT-39: ציוד"}
+  ],
+  "fiduciary_gate": {
+    "gate_type": "CIVIL_IN_VIGILANDO",
+    "primary_statute": "חוזר מנכ\"ל וזכויות התלמיד",
+    "insurance_policy_type": "ביטוח חינוך",
+    "deterrence_threshold": 0.80
+  },
+  "golden_bridge": {
+    "mechanism": "PEACEFUL_PROTECTION_ACCORD",
+    "statutory_article": "חוזר מנכ\"ל חינוך",
+    "uma_daily_cents": 1,
+    "exempt_umas_per_year": 0.0,
+    "rehire_clause_text": "תוכנית מוגנות 24ש'",
+    "garden_leave_enabled": false,
+    "bridge_title": "מוגנות 24 שעות וחובת השגחה:",
+    "tax_guidance_text": "מכוח חוזר מנכ\"ל וחובת זהירות: מוגנות בכתב ב-24ש', השגחה ורצף לימודי ללא הדרה."
+  },
+  "popperian_questions": [
+    "האם נהגו כך במשפחה אחרת?",
+    "האם יש צילומים או עדים?",
+    "האם יש סיכון פיזי/לימודי?",
+    "האם יש ראיה אחת?"
+  ],
+  "kit_ventanilla": {
+    "guion_45s": "מוסר פניית מוגנות ומבקש חותמת.",
+    "ruta_b_sepomex": "בסירוב: שלח לפיקוח בדואר רשום.",
+    "anti_emboscada_regla": "ללא ויתור בעל פה; דרוש מסמך.",
+    "minuta_15m_plantilla": "נדרשה מוגנות כתובה תוך 24ש'.",
+    "aviso_opsec_impresion": "מחשב משותף: USB ומחק הורדות.",
+    "prebunks": ["דרוש אישור מסירה", "פנה להנהלה בלבד", "סכם תוך 15ד'", "ללא העברה כפויה", "שמור תיעוד"],
+    "it_backup_checklist": ["שמור צילומי מסך", "בקש דוח מרפאה", "רשום עדים ושעות", "הגן על פרטיות"]
+  },
+  "legal_drawer": {
+    "summary_label": "חוזר מנכ\"ל וזכויות התלמיד",
+    "citations": ["חוזר מנכ\"ל משרד החינוך.", "חובת זהירות וזכויות התלמיד."]
+  }
+}

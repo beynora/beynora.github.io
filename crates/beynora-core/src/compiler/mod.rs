@@ -1,11 +1,18 @@
 // crates/beynora-core/src/compiler/mod.rs
-// Sovereign Single-File Quine HTML Packager v0.9 (GOLD-465, GOLD-594, GOLD-616)
-// Pipeline único desde bundle Vite (dist_webapp) + SSOT __BEYNORA_DATA__ (incluyendo strings.json por idioma)
+// Sovereign Single-File Multi-Quine HTML Packager v1.0 (GOLD-465, GOLD-594, GOLD-616, GOLD-728)
 
 pub mod audit;
+pub mod i18n_pack;
 pub mod minify;
 
-pub use audit::{audit_html_invariants, count_body_dom_nodes, HtmlAuditReport};
+pub use audit::{
+    audit_css_logical_properties, audit_html_invariants, audit_i18n_coverage,
+    audit_jurisdiction_anti_leak, count_body_dom_nodes, HtmlAuditReport,
+};
+pub use i18n_pack::{
+    discover_complete_packs, hydrate_html_i18n, load_language_pack, project_runtime_strings,
+    project_ui_presets, resolve_pack_dir, write_lang_manifest, LangManifestEntry, LanguagePack,
+};
 
 use minify::{
     apply_css_var_aliases, collect_css_vars, css_var_alias, minify_css, minify_html_shell,
@@ -61,7 +68,6 @@ fn format_utc_iso(unix_secs: u64) -> String {
     let hour = rem / 3_600;
     let min = (rem % 3_600) / 60;
     let sec = rem % 60;
-
     let z = days + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
     let doe = (z - era * 146_097) as u64;
@@ -72,7 +78,6 @@ fn format_utc_iso(unix_secs: u64) -> String {
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let year = y + if m <= 2 { 1 } else { 0 };
-
     format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z", year, m, d, hour, min, sec)
 }
 
@@ -80,146 +85,85 @@ fn current_timestamp_utc() -> String {
     let secs = env::var("SOURCE_DATE_EPOCH")
         .ok()
         .and_then(|s| s.parse::<u64>().ok())
-        .unwrap_or_else(|| {
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(0)
-        });
+        .unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
     format_utc_iso(secs)
 }
 
-pub(crate) fn parse_lang_toml(toml_str: &str) -> serde_json::Value {
-    let mut map = serde_json::Map::new();
-    for raw_line in toml_str.lines() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') || line.starts_with('[') {
-            continue;
-        }
-        if let Some((k, v)) = line.split_once('=') {
-            let key = k.trim().to_string();
-            let val_str = v.trim();
-            let val = if (val_str.starts_with('"') && val_str.ends_with('"'))
-                || (val_str.starts_with('\'') && val_str.ends_with('\''))
-            {
-                serde_json::Value::String(val_str[1..val_str.len() - 1].to_string())
-            } else if val_str == "true" {
-                serde_json::Value::Bool(true)
-            } else if val_str == "false" {
-                serde_json::Value::Bool(false)
-            } else if let Ok(num) = val_str.parse::<f64>() {
-                serde_json::json!(num)
-            } else {
-                serde_json::Value::String(val_str.to_string())
-            };
-            map.insert(key, val);
+fn pick_keys(obj: &serde_json::Value, keys: &[&str]) -> serde_json::Value {
+    let mut m = serde_json::Map::new();
+    for k in keys {
+        if let Some(v) = obj.get(*k) {
+            m.insert((*k).to_string(), v.clone());
         }
     }
-    serde_json::Value::Object(map)
+    serde_json::Value::Object(m)
 }
 
 fn project_ui_profile(val: &serde_json::Value) -> serde_json::Value {
-    let mut out = serde_json::Map::new();
-    for key in [
-        "id",
-        "tax_regime",
-        "recipient_authority",
-        "cc_authority",
-        "sub_gates",
-        "popperian_questions",
-        "kit_ventanilla",
-        "legal_drawer",
-    ] {
-        if let Some(v) = val.get(key) {
-            out.insert(key.to_string(), v.clone());
-        }
-    }
+    let mut out = match pick_keys(
+        val,
+        &[
+            "id",
+            "tax_regime",
+            "recipient_authority",
+            "cc_authority",
+            "standing_label",
+            "sub_gates",
+            "popperian_questions",
+            "kit_ventanilla",
+            "legal_drawer",
+        ],
+    ) {
+        serde_json::Value::Object(m) => m,
+        _ => serde_json::Map::new(),
+    };
     if let Some(qs) = val.get("lipt_questions").and_then(|v| v.as_array()) {
-        let projected: Vec<serde_json::Value> = qs
-            .iter()
-            .map(|q| {
-                let mut m = serde_json::Map::new();
-                for k in ["marker", "prompt", "legal_marker"] {
-                    if let Some(v) = q.get(k) {
-                        m.insert(k.to_string(), v.clone());
-                    }
-                }
-                serde_json::Value::Object(m)
-            })
-            .collect();
+        let projected = qs.iter().map(|q| pick_keys(q, &["marker", "prompt", "legal_marker"])).collect();
         out.insert("lipt_questions".to_string(), serde_json::Value::Array(projected));
     }
-    if let Some(gb) = val.get("golden_bridge").and_then(|v| v.as_object()) {
-        let mut m = serde_json::Map::new();
-        for k in ["uma_daily_cents", "rehire_clause_text"] {
-            if let Some(v) = gb.get(k) {
-                m.insert(k.to_string(), v.clone());
-            }
+    if let Some(gb) = val.get("golden_bridge") {
+        let mut gbm = match pick_keys(
+            gb,
+            &[
+                "uma_daily_cents",
+                "rehire_clause_text",
+                "tax_guidance_text",
+                "bridge_title",
+                "bridge_body_html",
+            ],
+        ) {
+            serde_json::Value::Object(m) => m,
+            _ => serde_json::Map::new(),
+        };
+        if !gbm.contains_key("uma_daily_cents") {
+            gbm.insert("uma_daily_cents".to_string(), serde_json::json!(11731));
         }
-        out.insert("golden_bridge".to_string(), serde_json::Value::Object(m));
+        out.insert("golden_bridge".to_string(), serde_json::Value::Object(gbm));
     }
     serde_json::Value::Object(out)
 }
 
-fn project_rules_array(arr: &[serde_json::Value]) -> serde_json::Value {
-    serde_json::Value::Array(
-        arr.iter()
-            .map(|r| {
-                let mut m = serde_json::Map::new();
-                for k in ["id", "pattern_terms", "replacement"] {
-                    if let Some(v) = r.get(k) {
-                        m.insert(k.to_string(), v.clone());
-                    }
-                }
-                serde_json::Value::Object(m)
-            })
-            .collect(),
-    )
-}
-
-fn project_red_flags_array(arr: &[serde_json::Value]) -> serde_json::Value {
-    serde_json::Value::Array(
-        arr.iter()
-            .map(|r| {
-                let mut m = serde_json::Map::new();
-                for k in ["id", "pattern_terms", "guidance"] {
-                    if let Some(v) = r.get(k) {
-                        m.insert(k.to_string(), v.clone());
-                    }
-                }
-                serde_json::Value::Object(m)
-            })
-            .collect(),
-    )
+fn project_rule_list(val: Option<&serde_json::Value>, keys: &[&str]) -> serde_json::Value {
+    let arr = val.and_then(|v| v.as_array()).map(|a| a.as_slice()).unwrap_or(&[]);
+    serde_json::Value::Array(arr.iter().map(|r| pick_keys(r, keys)).collect())
 }
 
 fn project_ui_forensic_rules(val: &serde_json::Value) -> (serde_json::Value, serde_json::Value, serde_json::Value) {
-    if let Some(arr) = val.as_array() {
+    if val.is_array() {
         return (
-            project_rules_array(arr),
+            project_rule_list(Some(val), &["id", "pattern_terms", "replacement"]),
             serde_json::Value::Array(Vec::new()),
             serde_json::Value::Array(Vec::new()),
         );
     }
-    let rules = val
-        .get("rules")
-        .and_then(|v| v.as_array())
-        .map(|a| project_rules_array(a))
-        .unwrap_or_else(|| serde_json::Value::Array(Vec::new()));
-    let red_flags = val
-        .get("red_flag_terms")
-        .and_then(|v| v.as_array())
-        .map(|a| project_red_flags_array(a))
-        .unwrap_or_else(|| serde_json::Value::Array(Vec::new()));
-    let emergency_triage = val
-        .get("emergency_triage_terms")
-        .and_then(|v| v.as_array())
-        .map(|a| project_red_flags_array(a))
-        .unwrap_or_else(|| serde_json::Value::Array(Vec::new()));
-    (rules, red_flags, emergency_triage)
+    (
+        project_rule_list(val.get("rules"), &["id", "pattern_terms", "replacement"]),
+        project_rule_list(val.get("red_flag_terms"), &["id", "pattern_terms", "guidance"]),
+        project_rule_list(val.get("emergency_triage_terms"), &["id", "pattern_terms", "guidance"]),
+    )
 }
 
-/// Compila el bundle Vite + SSOT JSON/TOML en el Quine monolítico autosuficiente dist/beynora.html.
+/// Compiles Vite bundle + LanguagePack SSOT into a self-contained single-file HTML Quine.
 pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     let dist_index = Path::new(&config.dist_webapp_dir).join("index.html");
     if !dist_index.exists() {
@@ -229,20 +173,21 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         ));
     }
 
-    let strings_path = Path::new(&config.languages_dir)
-        .join(&config.lang)
-        .join("strings.json");
-    if !strings_path.exists() {
-        return Err(format!(
-            "Idioma '{}' sin paquete runtime completo: falta {}",
-            config.lang,
-            strings_path.display()
-        ));
+    let assets = load_language_pack(
+        Path::new(&config.languages_dir),
+        &config.lang,
+        Path::new(&config.profiles_dir),
+    )?;
+    let pack = &assets.pack;
+    audit_css_logical_properties(&Path::new(&config.web_dir).join("css"))?;
+
+    let ref_strings_path = resolve_pack_dir(Path::new(&config.languages_dir), "es").join("strings.json");
+    if ref_strings_path.exists() {
+        let ref_val: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&ref_strings_path).map_err(|e| e.to_string())?)
+                .map_err(|e| e.to_string())?;
+        audit_i18n_coverage(&ref_val, &assets.strings, &pack.slug)?;
     }
-    let strings_raw = fs::read_to_string(&strings_path)
-        .map_err(|e| format!("Error leyendo {}: {}", strings_path.display(), e))?;
-    let lang_strings: serde_json::Value = serde_json::from_str(&strings_raw)
-        .map_err(|e| format!("JSON inválido en {}: {}", strings_path.display(), e))?;
 
     let mut html = fs::read_to_string(&dist_index)
         .map(|s| minify_html_shell(&s))
@@ -250,123 +195,126 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
 
     let mut css_blocks: Vec<(String, String, Option<&str>)> = Vec::new();
     let mut js_blocks: Vec<(String, String)> = Vec::new();
-
     let assets_dir = Path::new(&config.dist_webapp_dir).join("assets");
     if assets_dir.exists() {
-        let entries = fs::read_dir(&assets_dir).map_err(|e| e.to_string())?;
-        let mut asset_paths: Vec<_> = entries.flatten().map(|e| e.path()).collect();
-        asset_paths.sort();
-
-        for path in asset_paths {
-            let filename = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            if filename.ends_with(".css") {
-                let css_raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-                let media = if filename.contains("print") { Some("print") } else { None };
-                css_blocks.push((filename.to_string(), css_raw, media));
-            } else if filename.ends_with(".js") {
-                let js_content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-                js_blocks.push((filename.to_string(), js_content));
+        let mut paths: Vec<_> = fs::read_dir(&assets_dir)
+            .map_err(|e| e.to_string())?
+            .flatten()
+            .map(|e| e.path())
+            .collect();
+        paths.sort();
+        for path in paths {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if name.ends_with(".css") {
+                let media = if name.contains("print") { Some("print") } else { None };
+                css_blocks.push((name.to_string(), fs::read_to_string(&path).map_err(|e| e.to_string())?, media));
+            } else if name.ends_with(".js") {
+                js_blocks.push((name.to_string(), fs::read_to_string(&path).map_err(|e| e.to_string())?));
             }
         }
     }
 
-    let has_vite_print_css = css_blocks.iter().any(|(_, _, media)| *media == Some("print"));
-    let print_css_raw = if !has_vite_print_css {
-        let print_css_path = Path::new(&config.web_dir).join("css/print.css");
-        if print_css_path.exists() {
-            Some(fs::read_to_string(&print_css_path).map_err(|e| e.to_string())?)
-        } else {
-            None
-        }
+    let has_vite_print = css_blocks.iter().any(|(_, _, m)| *m == Some("print"));
+    let print_css_raw = if !has_vite_print {
+        let p = Path::new(&config.web_dir).join("css/print.css");
+        if p.exists() { Some(fs::read_to_string(&p).map_err(|e| e.to_string())?) } else { None }
     } else {
         None
     };
 
-    let mut all_css_concat = String::new();
+    let mut all_css = String::new();
     for (_, raw, _) in &css_blocks {
-        all_css_concat.push_str(raw);
+        all_css.push_str(raw);
     }
-    if let Some(ref p_raw) = print_css_raw {
-        all_css_concat.push_str(p_raw);
+    if let Some(ref pr) = print_css_raw {
+        all_css.push_str(pr);
     }
-    let var_names = collect_css_vars(&all_css_concat);
-    let var_aliases: Vec<(String, String)> = var_names
+    let var_aliases: Vec<(String, String)> = collect_css_vars(&all_css)
         .into_iter()
         .enumerate()
-        .map(|(idx, name)| (name, css_var_alias(idx)))
+        .map(|(i, n)| (n, css_var_alias(i)))
         .collect();
 
-    for (filename, css_raw, media) in css_blocks {
-        let min = minify_css(&apply_css_var_aliases(&css_raw, &var_aliases));
-        html = replace_link_tag_with_style(&html, &filename, &min, media);
+    let patch_print_page = |css: String| -> String {
+        let target = format!("size:{} portrait", pack.page_size);
+        css.replace("size:letter portrait", &target)
+            .replace("size: letter portrait", &target)
+    };
+
+    for (name, raw, media) in css_blocks {
+        let prepared = patch_print_page(apply_css_var_aliases(&raw, &var_aliases));
+        html = replace_link_tag_with_style(&html, &name, &minify_css(&prepared), media);
     }
-    if let Some(p_raw) = print_css_raw {
-        let min_p = minify_css(&apply_css_var_aliases(&p_raw, &var_aliases));
+    if let Some(pr) = print_css_raw {
+        let min_p = minify_css(&patch_print_page(apply_css_var_aliases(&pr, &var_aliases)));
         if html.contains("print.css") {
             html = replace_link_tag_with_style(&html, "print.css", &min_p, Some("print"));
-        } else if html.contains("media=\"print\"") && html.contains("data:text/css") {
+        } else if html.contains("media=print") || html.contains("media=\"print\"") {
             html = replace_link_tag_with_style(&html, "data:text/css", &min_p, Some("print"));
         }
     }
-    for (filename, js_content) in js_blocks {
-        html = replace_script_src_inline(&html, &filename, &js_content);
+    for (name, js) in js_blocks {
+        html = replace_script_src_inline(&html, &name, &js);
     }
 
     let mut profiles_map = serde_json::Map::new();
     for id in ["corporate_labor", "k12_school_bullying"] {
-        let p_path = Path::new(&config.profiles_dir).join(format!("{}.json", id));
+        let p_path = assets.profiles_dir.join(format!("{}.json", id));
         if p_path.exists() {
             let content = fs::read_to_string(&p_path).map_err(|e| e.to_string())?;
-            let val: serde_json::Value =
-                serde_json::from_str(&content).map_err(|e| e.to_string())?;
+            let parsed_profile: crate::profile::Profile =
+                serde_json::from_str(&content).map_err(|e| format!("Perfil inválido {}: {}", p_path.display(), e))?;
+            parsed_profile.validate()?;
+            let val: serde_json::Value = serde_json::from_str(&content).map_err(|e| e.to_string())?;
             profiles_map.insert(id.to_string(), project_ui_profile(&val));
         }
     }
 
-    let rules_path = Path::new(&config.profiles_dir).join("forensic_rules.json");
+    let rules_path = assets.profiles_dir.join("forensic_rules.json");
     let (forensic_rules, red_flag_terms, emergency_triage_terms) = if rules_path.exists() {
-        let content = fs::read_to_string(&rules_path).map_err(|e| e.to_string())?;
-        let parsed: serde_json::Value =
-            serde_json::from_str(&content).map_err(|e| e.to_string())?;
-        project_ui_forensic_rules(&parsed)
+        let val: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&rules_path).map_err(|e| e.to_string())?)
+                .map_err(|e| e.to_string())?;
+        project_ui_forensic_rules(&val)
     } else {
-        (
-            serde_json::Value::Array(Vec::new()),
-            serde_json::Value::Array(Vec::new()),
-            serde_json::Value::Array(Vec::new()),
-        )
+        (serde_json::json!([]), serde_json::json!([]), serde_json::json!([]))
     };
 
-    let lang_toml_path = Path::new(&config.languages_dir)
-        .join(&config.lang)
-        .join("lang.toml");
-    let lang_meta = if lang_toml_path.exists() {
-        let toml_str = fs::read_to_string(&lang_toml_path).map_err(|e| e.to_string())?;
-        parse_lang_toml(&toml_str)
-    } else {
-        serde_json::json!({ "code": config.lang, "direction": "ltr" })
-    };
-
+    let lang_meta = serde_json::json!({
+        "code": pack.code,
+        "direction": pack.direction,
+        "locale": pack.locale,
+        "currency": pack.currency
+    });
     let ssot_data = serde_json::json!({
         "lang": lang_meta,
-        "strings": lang_strings,
+        "strings": project_runtime_strings(&assets.strings),
+        "presets": project_ui_presets(&assets.presets),
         "profiles": serde_json::Value::Object(profiles_map),
         "forensicRules": forensic_rules,
         "redFlagTerms": red_flag_terms,
         "emergencyTriageTerms": emergency_triage_terms
     });
-    let ssot_json_str = serde_json::to_string(&ssot_data).map_err(|e| e.to_string())?;
-
+    html = hydrate_html_i18n(&html, &assets.strings);
     let data_injection = format!(
         "<script>window.__BEYNORA_DATA__=Object.freeze({});</script>",
-        ssot_json_str
+        serde_json::to_string(&ssot_data).map_err(|e| e.to_string())?
     );
-    html = html.replace("</head>", &format!("{}</head>", data_injection));
-
-    let audit = audit_html_invariants(&html, config.max_bytes_limit, config.max_dom_nodes)?;
+    let html_tag = format!("<html lang={} dir={}>", pack.code, pack.direction);
+    html = html
+        .replacen("<html lang=es>", &html_tag, 1)
+        .replacen("<html lang=\"es\">", &html_tag, 1)
+        .replace("</head>", &format!("{}</head>", data_injection));
 
     let out_path = Path::new(&config.output_html_path);
     let out_dir = out_path.parent().unwrap_or_else(|| Path::new("dist"));
+    let is_root_copy = out_path.file_name().and_then(|n| n.to_str()) == Some("beynora.html")
+        || out_dir.file_name().and_then(|n| n.to_str()) == Some("dist");
+    html = html.replace("{{LANG_NAV_PREFIX}}", if is_root_copy { "./" } else { "../" });
+
+    let audit = audit_html_invariants(&html, config.max_bytes_limit, config.max_dom_nodes)?;
+    audit_jurisdiction_anti_leak(&html, &pack.jurisdiction_id)?;
+
     fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
     fs::write(out_path, &html).map_err(|e| e.to_string())?;
     let index_out_path = out_dir.join("index.html");
@@ -380,8 +328,8 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     let sha256_hash = hex::encode(hasher.finalize());
 
     let manifest = BuildManifest {
-        version: "0.9.1".to_string(),
-        lang: config.lang.clone(),
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        lang: pack.slug.clone(),
         html_size_bytes: audit.size_bytes,
         dom_nodes: audit.dom_nodes,
         sha256_hash,
@@ -389,10 +337,8 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         zero_network_verified: audit.zero_network_verified,
     };
 
-    let manifest_path = out_dir.join("build_manifest.json");
     let manifest_json = serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?;
-    fs::write(manifest_path, manifest_json).map_err(|e| e.to_string())?;
-
+    fs::write(out_dir.join("build_manifest.json"), manifest_json).map_err(|e| e.to_string())?;
     Ok(manifest)
 }
 
@@ -407,14 +353,5 @@ mod tests {
         assert_eq!(cfg.max_dom_nodes, 350);
         assert_eq!(cfg.lang, "es");
         assert_eq!(cfg.output_html_path, "dist/beynora.html");
-    }
-
-    #[test]
-    fn test_parse_lang_toml() {
-        let toml = "code = \"es\"\ndirection = \"ltr\"\napproved = true\n";
-        let val = parse_lang_toml(toml);
-        assert_eq!(val["code"], "es");
-        assert_eq!(val["direction"], "ltr");
-        assert_eq!(val["approved"], true);
     }
 }

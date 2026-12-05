@@ -1,0 +1,52 @@
+[
+  {
+    "id": "V1_LABORAL_UTF8",
+    "receipt": {
+      "schema": "beynora.receipt.v2",
+      "scope": "laboral",
+      "sub_gate": "corporate_sox",
+      "date": "2026-12-01",
+      "claimant_name": "Sofía Álvarez Peña",
+      "entity_name": "Industrias del Norte S.A.",
+      "rfc": "IND010101AA1",
+      "domicilio": "Av. Constitución 420",
+      "evidence_channel": "Correo certificado",
+      "facts_digest": "Exclusión de juntas y reasignación sin aviso.",
+      "classification": "SystematicLipt5dAccredited",
+      "lipt_markers": [
+        "LIPT_12",
+        "LIPT_03"
+      ],
+      "tenure_tenths": 35,
+      "settlement_proposed_cents": 18000000,
+      "exempt_cents": 3167370,
+      "golden_bridge_accepted": true
+    },
+    "expected_sha256": "07e3af9b010cbda3df3005aa235881b8ce8f36323f209062988e4ea2005ae2d0"
+  },
+  {
+    "id": "V2_ESCOLAR_MIN",
+    "receipt": {
+      "schema": "beynora.receipt.v2",
+      "scope": "escolar",
+      "sub_gate": "",
+      "date": "2026-12-01",
+      "claimant_name": "Sofía Herrera León",
+      "entity_name": "Instituto Valle Dorado A.C.",
+      "rfc": "",
+      "domicilio": "",
+      "evidence_channel": "Bitácora escolar",
+      "facts_digest": "Omisión de custodia ante daño de útiles.",
+      "classification": "PreventiveEarlyWarning",
+      "lipt_markers": [
+        "LIPT_11",
+        "LIPT_39"
+      ],
+      "tenure_tenths": 0,
+      "settlement_proposed_cents": 0,
+      "exempt_cents": 0,
+      "golden_bridge_accepted": true
+    },
+    "expected_sha256": "430d82581608f114786582cef2daf77fd3c374bb89dbe399d478943e52b3e978"
+  }
+]

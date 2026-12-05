@@ -1,0 +1,16 @@
+code = "fr-fr"
+slug = "fr-fr"
+name = "Français"
+autonym = "Français (FR)"
+jurisdiction_id = "FR"
+direction = "ltr"
+script = "latin"
+font_family = "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, sans-serif"
+line_height_scale = 1
+font_size_scale = 1
+page_size = "A4"
+locale = "fr_FR"
+currency = "EUR"
+status = "draft_legal_review"
+approved = true
+jurisdiction = "Code du travail L1152-1 / CSE / CGI 80 duodecies / pHARe"

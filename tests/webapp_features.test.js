@@ -5,13 +5,22 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { getPresetList, getPresetById } from "../web/js/presets.js";
-import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert } from "../web/js/linter_forense.js";
+import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "../web/js/linter_forense.js";
+import { evaluateDag } from "../web/js/dag_engine.js";
+import { calculateFiduciaryTax } from "../web/js/tax_calculator.js";
+import { renderNotarialSheet, formatMxnFromCents } from "../web/js/sheet_renderer.js";
 import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
 import { t } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
+import { canonicalizeAndHash, verifyReceiptJsonBundle } from "../web/js/crypto_ots.js";
 import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt } from "../web/js/print_guard.js";
+
+const VECTORS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "receipt_v2_vectors.json");
 
 test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () => {
   const list = getPresetList();
@@ -25,9 +34,15 @@ test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () 
   const g11 = getPresetById("G-11");
   assert.equal(g11.ambito, "escolar");
   assert.equal(g11.subGate, "");
+  assert.deepEqual(g11.liptMarkers, ["LIPT_11", "LIPT_39"]);
+  assert.equal(detectEmergencyTriage(g11.hechos, { selectedMarkers: g11.liptMarkers }).length, 0);
   assert.equal(g11.antiguedad, 0);
   assert.equal(g11.finiquitoPropuesto, 0);
   assert.deepEqual(g11.popperianChecks, [true, true, true, true]);
+
+  const g01Future = getPresetById("G-01", new Date("2026-12-01T12:00:00Z"));
+  const g01Later = getPresetById("G-01", new Date("2026-12-10T12:00:00Z"));
+  assert.notEqual(g01Future.fecha, g01Later.fecha);
 
   const blank = getPresetById("BLANK");
   assert.equal(blank.fecha, "");
@@ -143,4 +158,120 @@ test("v0.9 Triage de Emergencia, Prescripción Art. 518 LFT y Guardia Monotónic
   assert.equal(commitIfCurrent(s1, "stale_digest"), false);
   assert.equal(commitIfCurrent(s2, "fresh_digest"), true);
   assert.equal(committed, "fresh_digest");
+});
+
+test("v0.9.2 D-60 & D-61: Abstención neto sin salario base y veto de fechas futuras/inválidas en DAG", () => {
+  const taxNoSal = calculateFiduciaryTax({
+    settlementCents: 18_000_000,
+    monthlySalaryCents: 0,
+    tenureYears: 3,
+    umaDailyCents: 11731
+  });
+  assert.equal(taxNoSal.missingSalaryBasis, true);
+
+  const ids = new Map([["sheetGoldenBridge", { innerHTML: "" }]]);
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    getElementById: (id) => ids.get(id) || null,
+    querySelector: () => null
+  };
+  try {
+    renderNotarialSheet({
+      state: { ambito: "laboral", lang: "es", fecha: "2026-12-01", hechosSanitizados: "Hecho verificable", liptMarkers: ["LIPT_12"], goldenBridgeAccepted: true },
+      profile: { golden_bridge: { rehire_clause_text: "Eligible for Rehire" } },
+      dagEval: { classification: "PreventiveEarlyWarning" },
+      tax: taxNoSal
+    });
+  } finally {
+    globalThis.document = prevDoc;
+  }
+  const bridgeHtml = ids.get("sheetGoldenBridge").innerHTML;
+  assert.ok(bridgeHtml.includes("ISR sujeto a sueldo mensual base"), "Debe aclarar ISR sujeto a sueldo");
+  assert.ok(!bridgeHtml.includes("neto:"), "No debe imprimir neto 100% bruto cuando falta salario");
+  assert.equal(formatMxnFromCents(10000, "es"), "$100.00");
+
+  const refNow = new Date("2026-12-04T12:00:00Z");
+  assert.equal(isValidNonFutureIsoDate("2026-12-04", refNow), true);
+  assert.equal(isValidNonFutureIsoDate("2026-12-05", refNow), false);
+  assert.equal(isValidNonFutureIsoDate("2026-02-30", refNow), false);
+  assert.equal(isValidNonFutureIsoDate("2026-12", refNow), false);
+
+  const futureDag = evaluateDag({
+    claimantName: "Ana Ruiz",
+    entityName: "Empresa SA",
+    evidenceChannel: "Correo",
+    hasCertainDate: isValidNonFutureIsoDate("2027-01-15", refNow),
+    factDescription: "Suspensión unilateral sin causa registrada en minuta.",
+    selectedMarkers: ["LIPT_12"],
+    popperianPassed: true,
+    goldenBridgeAccepted: true
+  });
+  assert.equal(futureDag.canEmitCedula, false);
+});
+
+test("v0.9.2 D-62 & D-64: Paridad hexadecimal compartida Rust<->JS y verificador offline JSON", async () => {
+  const vectors = JSON.parse(fs.readFileSync(VECTORS_PATH, "utf-8"));
+  assert.ok(vectors.length >= 2);
+  for (const v of vectors) {
+    const actual = await canonicalizeAndHash(v.receipt);
+    assert.equal(actual, v.expected_sha256, `Divergencia en vector ${v.id}`);
+  }
+
+  const v0 = vectors[0];
+  const validBundle = JSON.stringify({ sha256: v0.expected_sha256, receipt: v0.receipt });
+  const okRes = await verifyReceiptJsonBundle(validBundle, `BEYNORA v2 | 2026-12-01 | laboral | SHA256:${v0.expected_sha256.slice(0, 32)}`);
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.status, "valid");
+
+  const tamperedReceipt = { ...v0.receipt, settlement_proposed_cents: v0.receipt.settlement_proposed_cents + 100 };
+  const tamperedRes = await verifyReceiptJsonBundle(JSON.stringify({ sha256: v0.expected_sha256, receipt: tamperedReceipt }));
+  assert.equal(tamperedRes.ok, false);
+  assert.equal(tamperedRes.status, "tampered");
+
+  const mismatchRes = await verifyReceiptJsonBundle(validBundle, "abcdef1234567890");
+  assert.equal(mismatchRes.ok, false);
+  assert.equal(mismatchRes.status, "mismatch");
+
+  const invalidRes = await verifyReceiptJsonBundle("{not-json");
+  assert.equal(invalidRes.ok, false);
+  assert.equal(invalidRes.status, "invalid");
+});
+
+test("v1.0.0 SLICE-76: Régimen fiscal declarativo no-MX y formato moneda multi-país", () => {
+  const prevData = globalThis.__BEYNORA_DATA__;
+  const prevDoc = globalThis.document;
+  globalThis.__BEYNORA_DATA__ = {
+    lang: { code: "en-us", locale: "en_US", currency: "USD" }
+  };
+  assert.equal(formatMxnFromCents(125000, "en-us"), "$1,250.00");
+  globalThis.__BEYNORA_DATA__ = {
+    lang: { code: "fr-fr", locale: "fr_FR", currency: "EUR" }
+  };
+  assert.ok(formatMxnFromCents(125000, "fr-fr").startsWith("€"));
+
+  const bridgeBox = { innerHTML: "" };
+  globalThis.document = {
+    getElementById: (id) => (id === "sheetGoldenBridge" ? bridgeBox : null),
+    querySelector: () => null
+  };
+  try {
+    renderNotarialSheet({
+      state: { ambito: "laboral", lang: "en-us", fecha: "2026-12-01", hechosSanitizados: "Written retaliation notice.", liptMarkers: ["LIPT_12"], goldenBridgeAccepted: true },
+      profile: {
+        tax_regime: "US_IRC_104_GUIDANCE",
+        golden_bridge: {
+          bridge_title: "RESOLUTION & SEVERANCE ACCORD (EEOC / SOX):",
+          rehire_clause_text: "Eligible for Rehire",
+          tax_guidance_text: "Confirm IRC §104(a)(2) tax treatment with counsel."
+        }
+      },
+      dagEval: { classification: "PreventiveEarlyWarning" },
+      tax: { missingSalaryBasis: true, totalSettlementCents: 18_000_000, exemptAmountCents: 0 }
+    });
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.__BEYNORA_DATA__ = prevData;
+  }
+  assert.ok(bridgeBox.innerHTML.includes("IRC §104(a)(2)"));
+  assert.ok(!bridgeBox.innerHTML.includes("LFT") && !bridgeBox.innerHTML.includes("LISR") && !bridgeBox.innerHTML.includes("CFCRL"));
 });

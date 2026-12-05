@@ -1,0 +1,16 @@
+code = "en-us"
+slug = "en-us"
+name = "English"
+autonym = "English (US)"
+jurisdiction_id = "US"
+direction = "ltr"
+script = "latin"
+font_family = "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, sans-serif"
+line_height_scale = 1
+font_size_scale = 1
+page_size = "letter"
+locale = "en_US"
+currency = "USD"
+status = "draft_legal_review"
+approved = true
+jurisdiction = "Title VII / EEOC / SOX 301 / IRC 104(a)(2) / Title VI & FERPA"

@@ -1,0 +1,66 @@
+{
+  "id": "k12_school_bullying",
+  "schema_version": "1.0.0",
+  "title": "School K-12 (Title VI / IX & FERPA)",
+  "jurisdiction_code": "US-FED",
+  "tax_regime": "NONE",
+  "uma_year": 2026,
+  "recipient_authority": "Principal & District Superintendent",
+  "cc_authority": "Title IX Coordinator & School Liability Insurer",
+  "lipt_questions": [
+    {"id": "LIPT-42", "marker": "LIPT_42", "dimension": "Physical", "prompt": "Hitting, shoving or physical harm?", "legal_marker": "LIPT-42: Physical Harm"},
+    {"id": "LIPT-17", "marker": "LIPT_17", "dimension": "Reputation", "prompt": "Harassment or rumors in class or chat?", "legal_marker": "LIPT-17: Cyber/Peer Abuse"},
+    {"id": "LIPT-11", "marker": "LIPT_11", "dimension": "Supervision", "prompt": "Did staff ignore safety protocols?", "legal_marker": "LIPT-11: Duty Omission"},
+    {"id": "LIPT-39", "marker": "LIPT_39", "dimension": "Property", "prompt": "Was student gear stolen or damaged?", "legal_marker": "LIPT-39: Property Harm"}
+  ],
+  "fiduciary_gate": {
+    "gate_type": "CIVIL_IN_VIGILANDO",
+    "primary_statute": "Title VI/IX, FERPA & State Duty of Care",
+    "insurance_policy_type": "School Liability Policy",
+    "deterrence_threshold": 0.80
+  },
+  "golden_bridge": {
+    "mechanism": "PEACEFUL_PROTECTION_ACCORD",
+    "statutory_article": "Title VI / FERPA / State Education Code",
+    "uma_daily_cents": 1,
+    "exempt_umas_per_year": 0.0,
+    "rehire_clause_text": "24h Non-Stigmatizing Safety Plan",
+    "garden_leave_enabled": false,
+    "bridge_title": "IMMEDIATE 24H STUDENT SAFEGUARD & DUTY OF CARE:",
+    "tax_guidance_text": "Under state duty of care, Title VI/IX and FERPA: implement a written 24h safety plan, hallway supervision, non-stigmatizing seating and preserved nurse/incident logs."
+  },
+  "popperian_questions": [
+    "Would staff allow this with other families?",
+    "Are there dated chats or witness facts?",
+    "Does it risk physical or learning harm?",
+    "Do you hold at least one proof?"
+  ],
+  "kit_ventanilla": {
+    "guion_45s": "I deliver this student safety notice and ask for a stamped receipt with date and signature.",
+    "ruta_b_sepomex": "If refused: email District Superintendent and send USPS Certified Mail copy.",
+    "anti_emboscada_regla": "If urged to drop the report verbally: DO NOT sign waivers. Require a written plan.",
+    "minuta_15m_plantilla": "Recorded meeting with school leadership requesting a 24h written safety plan.",
+    "aviso_opsec_impresion": "Shared PC: do not log into personal accounts; clear downloads.",
+    "prebunks": [
+      "No verbal deals; obtain a stamped receipt",
+      "Address school staff, never other minors",
+      "Write a 15-min post-meeting summary",
+      "Protect victim without forced school transfer",
+      "Keep nurse notes and chat screenshots"
+    ],
+    "it_backup_checklist": [
+      "Archive dated message screenshots",
+      "Request nurse and discipline incident logs",
+      "Record times and staff witnesses",
+      "Redact third-party student identifiers"
+    ]
+  },
+  "legal_drawer": {
+    "summary_label": "Title VI/IX, FERPA & State Law",
+    "citations": [
+      "State tort duty of care / negligent supervision.",
+      "Title VI, Title IX & FERPA record inspection rights.",
+      "Preventive notice to District Risk / Liability Carrier."
+    ]
+  }
+}

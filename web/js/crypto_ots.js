@@ -84,21 +84,23 @@ export function canonicalizeJson(obj) {
   return "null";
 }
 
-/**
- * Calcula SHA-256 usando WebCrypto cuando está disponible, o fallback puro en `file://`.
- */
-export async function computeSha256(canonicalString) {
-  const bytes = new TextEncoder().encode(canonicalString);
+async function sha256Bytes(bytes) {
   if (typeof globalThis !== "undefined" && globalThis.crypto && globalThis.crypto.subtle) {
     try {
       const hashBuffer = await globalThis.crypto.subtle.digest("SHA-256", bytes);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+      return Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, "0")).join("");
     } catch {
       return sha256Pure(bytes);
     }
   }
   return sha256Pure(bytes);
+}
+
+/**
+ * Calcula SHA-256 usando WebCrypto cuando está disponible, o fallback puro en `file://`.
+ */
+export async function computeSha256(canonicalString) {
+  return sha256Bytes(new TextEncoder().encode(canonicalString));
 }
 
 export function buildReceiptPayload({
@@ -168,17 +170,7 @@ export async function computeFileSha256(file) {
     throw new RangeError("Archivo supera 25 MB.");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (typeof globalThis !== "undefined" && globalThis.crypto && globalThis.crypto.subtle) {
-    try {
-      const hashBuffer = await globalThis.crypto.subtle.digest("SHA-256", bytes);
-      return Array.from(new Uint8Array(hashBuffer))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
-    } catch {
-      return sha256Pure(bytes);
-    }
-  }
-  return sha256Pure(bytes);
+  return sha256Bytes(bytes);
 }
 
 export function verifySealHash(docSha, candidate) {
@@ -191,4 +183,31 @@ export function verifySealHash(docSha, candidate) {
     valid: validFormat && docHex.startsWith(candHex),
     normalizedCandidate: candHex
   };
+}
+
+export async function verifyReceiptJsonBundle(rawJsonText, expectedHashOrQr = "") {
+  let parsed;
+  try {
+    parsed = JSON.parse(String(rawJsonText || ""));
+  } catch {
+    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "" };
+  }
+  const receipt = parsed?.receipt && typeof parsed.receipt === "object"
+    ? parsed.receipt
+    : (parsed?.schema === "beynora.receipt.v2" ? parsed : null);
+  if (!receipt || receipt.schema !== "beynora.receipt.v2") {
+    return { ok: false, status: "invalid", computedSha256: "", declaredSha256: "" };
+  }
+  const computedSha256 = await canonicalizeAndHash(receipt);
+  const declaredSha256 = String(parsed?.sha256 || "").trim().toLowerCase();
+  if (declaredSha256 && computedSha256 !== declaredSha256) {
+    return { ok: false, status: "tampered", computedSha256, declaredSha256 };
+  }
+  if (String(expectedHashOrQr || "").trim()) {
+    const res = verifySealHash(computedSha256, expectedHashOrQr);
+    if (!res.valid) {
+      return { ok: false, status: "mismatch", computedSha256, declaredSha256 };
+    }
+  }
+  return { ok: true, status: "valid", computedSha256, declaredSha256 };
 }

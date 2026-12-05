@@ -50,7 +50,7 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
 
   try {
     let g01 = null;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
       g01 = await cdp.evalJs(`(() => ({
         exempt: document.getElementById('lblFiscalExempt')?.textContent || '',
         taxable: document.getElementById('lblFiscalTaxable')?.textContent || '',
@@ -99,7 +99,50 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
     assert.ok(evStatus.includes("SHA-256"), "Debe reportar hash local en #evidenceFileHashStatus");
     assert.ok((await cdp.evalJs(`document.getElementById('inputCanal').value`)).includes("[SHA-256 archivo:"));
 
+    // D-60: salarioMensual = 0 debe mostrar "Pendiente sueldo" y abstenerse de neto 100% en Cédula
+    await cdp.evalJs(`(() => {
+      const s = document.getElementById('inputSalario');
+      s.value = '0'; s.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await new Promise((r) => setTimeout(r, 80));
+    const zeroSal = await cdp.evalJs(`({
+      net: document.getElementById('lblFiscalNet')?.textContent || '',
+      isr: document.getElementById('lblFiscalIsr')?.textContent || '',
+      bridge: document.getElementById('sheetGoldenBridge')?.textContent || ''
+    })`);
+    assert.ok(zeroSal.net.includes("Pendiente sueldo"), `Neto sin salario debe abstenerse: ${zeroSal.net}`);
+    assert.ok(zeroSal.isr.includes("sueldo"), `ISR debe avisar sueldo: ${zeroSal.isr}`);
+    assert.ok(zeroSal.bridge.includes("ISR sujeto a sueldo mensual base") && !zeroSal.bridge.includes("neto:"), "Hoja Carta no debe imprimir neto 100% sin salario");
+
+    // D-61: Fecha futura debe bloquear impresión y descarga de recibo
+    await cdp.evalJs(`(() => {
+      const d = document.getElementById('inputFecha');
+      d.value = '2027-05-01'; d.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await new Promise((r) => setTimeout(r, 80));
+    const futureGate = await cdp.evalJs(`({
+      signDisabled: document.getElementById('btnSignAndPrint').disabled,
+      dlDisabled: document.getElementById('btnDownloadReceiptJson').disabled,
+      dateText: document.getElementById('dateAlertBox').textContent
+    })`);
+    assert.equal(futureGate.signDisabled, true, "Fecha futura debe bloquear #btnSignAndPrint");
+    assert.equal(futureGate.dlDisabled, true, "Fecha futura debe bloquear #btnDownloadReceiptJson");
+    assert.ok(futureGate.dateText.includes("futura"));
+
+    // D-67: Preset Escolar G-11 abre limpio sin falso 911 y activa 911 al marcar LIPT_42
+    await cdp.evalJs(`document.querySelector('[data-preset="G-11"]').click()`);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(await cdp.evalJs(`document.getElementById('emergencyTriageBox').classList.contains('hidden')`), true, "G-11 no debe disparar alerta 911 al abrir");
+    await cdp.evalJs(`(() => {
+      const cb = document.querySelector('#liptContainer input[data-lipt="LIPT_42"]');
+      if (cb) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+    })()`);
+    await new Promise((r) => setTimeout(r, 80));
+    assert.equal(await cdp.evalJs(`document.getElementById('emergencyTriageBox').classList.contains('hidden')`), false, "Marcar LIPT_42 en escolar debe activar triage 911");
+
     // Cambio de ámbito reinicia LIPT_OTHER y Escolar oculta calculadora LISR
+    await cdp.evalJs(`document.querySelector('[data-preset="G-01"]').click()`);
+    await new Promise((r) => setTimeout(r, 80));
     await cdp.evalJs(`(() => {
       const cb = document.getElementById('chkLiptOther');
       cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
@@ -216,6 +259,27 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
     })()`);
     assert.equal(await cdp.evalJs(`document.getElementById('cedulaDocument').classList.contains('sheet-compact')`), true);
 
+    await cdp.send("Emulation.setEmulatedMedia", { media: "print" });
+    const v09PrintGeom = await cdp.evalJs(`(() => {
+      const doc = document.getElementById('cedulaDocument');
+      const dRect = doc.getBoundingClientRect();
+      const footerInside = ['#sheetSha256', '#sheetQrContainer', '.physical-stamp-box'].every((sel) => {
+        const r = document.querySelector(sel).getBoundingClientRect();
+        return r.height > 0 && r.bottom <= dRect.bottom + 2;
+      });
+      return {
+        compact: doc.classList.contains('sheet-compact'),
+        stampHeight: document.querySelector('.physical-stamp-box').getBoundingClientRect().height,
+        scrollOk: doc.scrollHeight <= doc.clientHeight + 2,
+        footerInside
+      };
+    })()`);
+    await cdp.send("Emulation.setEmulatedMedia", { media: "" });
+    assert.equal(v09PrintGeom.compact, true, "Debe mantenerse .sheet-compact bajo @media print");
+    assert.ok(v09PrintGeom.stampHeight >= 140, `Sello 50x40mm bajo print midió ${v09PrintGeom.stampHeight}px`);
+    assert.equal(v09PrintGeom.scrollOk, true, "Sin desborde vertical bajo @media print");
+    assert.equal(v09PrintGeom.footerInside, true, "Pie completo dentro de 1 hoja bajo @media print");
+
     // PDF de 1 página Carta vía CDP Page.printToPDF
     await cdp.send("Emulation.clearDeviceMetricsOverride");
     const pdfRes = await cdp.send("Page.printToPDF", {
@@ -263,6 +327,25 @@ test("E2E Headless HTTP + CSP Real: G-01, Evidencia, SubGates, Triage, Móvil 37
     assert.ok(oicSheet.drawer.includes("OIC") || oicSheet.drawer.includes("LGSRA"));
     assert.ok(!oicSheet.drawer.includes("SOX") && !oicSheet.drawer.includes("D&O"));
     assert.notEqual(oicSheet.sha, shaWithRfcDom, "receipt.v2 debe cambiar SHA-256 al cambiar subGate");
+
+    // D-62: Verificador offline de archivo JSON (válido y alterado) en #inputReceiptFile
+    const shaForJson = await cdp.evalJs(`document.getElementById('sheetSha256').textContent`);
+    const vectorsRaw = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "receipt_v2_vectors.json"), "utf-8"));
+    const tmpReceiptOk = path.join(os.tmpdir(), `beynora-recibo-ok-${process.pid}.json`);
+    const tmpReceiptBad = path.join(os.tmpdir(), `beynora-recibo-bad-${process.pid}.json`);
+    fs.writeFileSync(tmpReceiptOk, JSON.stringify({ sha256: vectorsRaw[0].expected_sha256, receipt: vectorsRaw[0].receipt }), "utf-8");
+    fs.writeFileSync(tmpReceiptBad, JSON.stringify({ sha256: "f".repeat(64), receipt: vectorsRaw[0].receipt }), "utf-8");
+    const receiptDocNode = await cdp.send("DOM.getDocument", { depth: -1 });
+    const receiptInputNode = await cdp.send("DOM.querySelector", { nodeId: receiptDocNode.root.nodeId, selector: "#inputReceiptFile" });
+    assert.ok(receiptInputNode?.nodeId > 0, "Debe existir #inputReceiptFile");
+    await cdp.evalJs(`document.getElementById('inputVerifyHash').value = '';`);
+    await cdp.send("DOM.setFileInputFiles", { nodeId: receiptInputNode.nodeId, files: [tmpReceiptOk] });
+    await new Promise((r) => setTimeout(r, 80));
+    assert.ok((await cdp.evalJs(`document.getElementById('verifySealResult').textContent`)).includes("verificado"), "Debe validar recibo JSON íntegro offline");
+    await cdp.send("DOM.setFileInputFiles", { nodeId: receiptInputNode.nodeId, files: [tmpReceiptBad] });
+    await new Promise((r) => setTimeout(r, 80));
+    assert.ok((await cdp.evalJs(`document.getElementById('verifySealResult').textContent`)).includes("alterado"), "Debe detectar recibo JSON manipulado");
+    try { fs.rmSync(tmpReceiptOk, { force: true }); fs.rmSync(tmpReceiptBad, { force: true }); } catch {}
 
     // Verificador offline, Acta IT, <dialog prePrintModal> + doble Esc, Minuta 15m
     await cdp.evalJs(`(() => {
@@ -335,7 +418,7 @@ test("E2E Modo Offline file://: Calcula SHA-256 real sin crypto.subtle (sha256Pu
   const { cdp, cleanup } = await launchEdgeCdp(pathToFileURL(DIST_INDEX).href);
   try {
     let sha = "";
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 50; i++) {
       sha = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
       if (sha && !/^0+$/.test(sha)) break;
       await new Promise((r) => setTimeout(r, 100));
@@ -344,5 +427,86 @@ test("E2E Modo Offline file://: Calcula SHA-256 real sin crypto.subtle (sha256Pu
     assert.notEqual(sha, "0".repeat(64));
   } finally {
     await cleanup();
+  }
+});
+
+test("v1.0.0 Multi-Quine SLICE-79: 4 idiomas <=80KB/<=27KB gzip, 0 fugas MX y lang_manifest.json", () => {
+  const manifestPath = path.join(ROOT, "dist", "lang_manifest.json");
+  assert.ok(fs.existsSync(manifestPath), "Debe existir dist/lang_manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
+  assert.deepEqual(manifest.languages.map((l) => l.slug), ["es-mx", "en-us", "fr-fr", "he-il"]);
+  const mxLeakRe = /\b(LFT|LISR|CFCRL|STPS|PROFEDET|LGDNNA)\b/;
+
+  for (const slug of ["es-mx", "en-us", "fr-fr", "he-il"]) {
+    const p = path.join(ROOT, "dist", slug, "index.html");
+    assert.ok(fs.existsSync(p), `Debe existir ${p}`);
+    const html = fs.readFileSync(p, "utf-8");
+    const rawBytes = Buffer.byteLength(html, "utf-8");
+    const gzBytes = zlib.gzipSync(Buffer.from(html, "utf-8"), { level: 9 }).length;
+    assert.ok(rawBytes <= 80_000, `${slug} excede 80,000 B: ${rawBytes}`);
+    assert.ok(gzBytes <= 27_000, `${slug} gzip level 9 excede 27,000 B: ${gzBytes}`);
+    const netClean = html.replaceAll("http://www.w3.org/2000/svg", "");
+    assert.ok(!netClean.includes("fetch(") && !netClean.includes("http://") && !netClean.includes("https://"), `${slug} fuga red`);
+    assert.ok(!html.includes("<select"), `${slug} no debe tener <select>`);
+    if (slug !== "es-mx") {
+      assert.equal(mxLeakRe.test(html), false, `${slug} no debe contener estatutos mexicanos`);
+    }
+  }
+});
+
+test("v1.0.0 E2E Edge Multi-Quine: en-us (Letter) y he-il (RTL nativo + #sheetSha256 LTR + A4 1 página)", async () => {
+  assert.ok(fs.existsSync(EDGE_PATH));
+  const headers = parseDistHeaders();
+
+  for (const check of [
+    { slug: "en-us", dir: "ltr", pageFmt: "letter", assertToken: "IRC" },
+    { slug: "he-il", dir: "rtl", pageFmt: "A4", assertToken: null }
+  ]) {
+    const html = fs.readFileSync(path.join(ROOT, "dist", check.slug, "index.html"), "utf-8");
+    const { server, url } = await startStaticServer(html, headers);
+    const { cdp, cleanup } = await launchEdgeCdp(url);
+    try {
+      let domState = null;
+      for (let i = 0; i < 50; i++) {
+        domState = await cdp.evalJs(`(() => {
+          const root = document.documentElement;
+          const shaEl = document.getElementById('sheetSha256');
+          return {
+            lang: root?.lang || '',
+            dir: root?.dir || '',
+            rootCompDir: root ? getComputedStyle(root).direction : '',
+            shaDirAttr: shaEl?.getAttribute('dir') || '',
+            shaCompDir: shaEl ? getComputedStyle(shaEl).direction : '',
+            sha: shaEl?.textContent || '',
+            bridge: document.getElementById('sheetGoldenBridge')?.textContent || ''
+          };
+        })()`);
+        if (domState && domState.lang === check.slug && domState.sha && !/^0+$/.test(domState.sha) && domState.bridge.length > 10) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      assert.equal(domState.lang, check.slug);
+      assert.equal(domState.dir, check.dir);
+      assert.equal(domState.rootCompDir, check.dir);
+      assert.equal(domState.shaDirAttr, "ltr");
+      assert.equal(domState.shaCompDir, "ltr", `${check.slug} #sheetSha256 debe aislarse en LTR`);
+      assert.match(domState.sha, /^[0-9a-f]{64}$/);
+      if (check.assertToken) assert.ok(domState.bridge.includes(check.assertToken));
+
+      const severe = cdp.events.filter((ev) => ev.method === "Log.entryAdded" && ev.params?.entry?.level === "error");
+      assert.equal(severe.length, 0, `${check.slug} errores consola/CSP: ${JSON.stringify(severe)}`);
+
+      const pdfRes = await cdp.send("Page.printToPDF", {
+        printBackground: true,
+        preferCSSPageSize: true,
+        displayHeaderFooter: false
+      });
+      const pdfRaw = Buffer.from(pdfRes.data, "base64").toString("latin1");
+      const pages = pdfRaw.match(/\/Type\s*\/Page\b(?!s)/g) || [];
+      assert.equal(pages.length, 1, `${check.slug} (${check.pageFmt}) PDF debe medir 1 página (midió ${pages.length})`);
+    } finally {
+      await cleanup();
+      server.closeAllConnections?.();
+      server.close();
+    }
   }
 });

@@ -1,0 +1,433 @@
+// crates/beynora-core/src/compiler/i18n_pack.rs
+// Typed LanguagePack SSOT + Discovery + Static Manifest (ekovoz language.rs pattern)
+
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct LanguagePack {
+    pub code: String,
+    pub slug: String,
+    pub name: String,
+    pub autonym: String,
+    pub jurisdiction_id: String,
+    pub direction: String,
+    pub script: String,
+    pub font_family: String,
+    pub page_size: String,
+    pub locale: String,
+    pub currency: String,
+    pub status: String,
+    pub approved: bool,
+    pub jurisdiction: String,
+}
+
+impl Default for LanguagePack {
+    fn default() -> Self {
+        Self {
+            code: "es".to_string(),
+            slug: "es-mx".to_string(),
+            name: "Español".to_string(),
+            autonym: "Español (MX)".to_string(),
+            jurisdiction_id: "MX".to_string(),
+            direction: "ltr".to_string(),
+            script: "latin".to_string(),
+            font_family: "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, sans-serif".to_string(),
+            page_size: "letter".to_string(),
+            locale: "es_MX".to_string(),
+            currency: "MXN".to_string(),
+            status: "human".to_string(),
+            approved: true,
+            jurisdiction: String::new(),
+        }
+    }
+}
+
+pub struct LoadedLanguageAssets {
+    pub pack: LanguagePack,
+    pub strings: serde_json::Value,
+    pub profiles_dir: PathBuf,
+    pub presets: serde_json::Value,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LangManifestEntry {
+    pub code: String,
+    pub slug: String,
+    pub autonym: String,
+    pub direction: String,
+    pub locale: String,
+    pub page_size: String,
+    pub currency: String,
+    pub jurisdiction_id: String,
+    pub status: String,
+    pub coverage: f64,
+    pub path: String,
+    pub html_size_bytes: usize,
+    pub dom_nodes: usize,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LangManifest {
+    pub version: String,
+    pub default_slug: String,
+    pub languages: Vec<LangManifestEntry>,
+}
+
+/// Parses key = value lines from lang.toml without external crates.
+pub(crate) fn parse_lang_toml_map(toml_str: &str) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    for raw_line in toml_str.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') || line.starts_with('[') {
+            continue;
+        }
+        if let Some((k, v)) = line.split_once('=') {
+            let key = k.trim().to_string();
+            let mut val_str = v.trim();
+            if (val_str.starts_with('"') && val_str.ends_with('"'))
+                || (val_str.starts_with('\'') && val_str.ends_with('\''))
+            {
+                if val_str.len() >= 2 {
+                    val_str = &val_str[1..val_str.len() - 1];
+                }
+            }
+            map.insert(key, val_str.to_string());
+        }
+    }
+    map
+}
+
+pub fn parse_language_pack(toml_str: &str, dir_name: &str) -> Result<LanguagePack, String> {
+    let m = parse_lang_toml_map(toml_str);
+    let get = |k: &str, d: &str| m.get(k).cloned().unwrap_or_else(|| d.to_string());
+    let code = get("code", dir_name).to_ascii_lowercase();
+    let slug = get("slug", &code).to_ascii_lowercase();
+    let direction = get("direction", "ltr").to_ascii_lowercase();
+    if direction != "ltr" && direction != "rtl" {
+        return Err(format!("Dirección inválida '{}' en lang.toml de '{}'", direction, dir_name));
+    }
+    let page_size = get("page_size", "letter");
+    if page_size != "letter" && page_size != "A4" {
+        return Err(format!("page_size inválido '{}' en lang.toml de '{}'", page_size, dir_name));
+    }
+    let approved = m.get("approved").map(|s| s == "true").unwrap_or(false);
+    Ok(LanguagePack {
+        code,
+        slug,
+        name: get("name", dir_name),
+        autonym: get("autonym", dir_name),
+        jurisdiction_id: get("jurisdiction_id", "MX").to_ascii_uppercase(),
+        direction,
+        script: get("script", "latin"),
+        font_family: get(
+            "font_family",
+            "-apple-system, BlinkMacSystemFont, SF Pro Text, Inter, sans-serif",
+        ),
+        page_size,
+        locale: get("locale", "es_MX"),
+        currency: get("currency", "MXN"),
+        status: get("status", "draft_legal_review"),
+        approved,
+        jurisdiction: get("jurisdiction", ""),
+    })
+}
+
+pub fn resolve_pack_dir(languages_dir: &Path, requested: &str) -> PathBuf {
+    let req = requested.trim().to_ascii_lowercase();
+    let direct = languages_dir.join(&req);
+    if direct.exists() {
+        return direct;
+    }
+    if req == "es-mx" {
+        let es_dir = languages_dir.join("es");
+        if es_dir.exists() {
+            return es_dir;
+        }
+    }
+    direct
+}
+
+pub fn discover_complete_packs(languages_dir: &Path) -> Result<Vec<LanguagePack>, String> {
+    let mut packs = Vec::new();
+    let entries = fs::read_dir(languages_dir)
+        .map_err(|e| format!("No se pudo leer {}: {}", languages_dir.display(), e))?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+        let dir_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if dir_name.is_empty() || dir_name == "stubs" || dir_name.starts_with('.') {
+            continue;
+        }
+        let toml_path = path.join("lang.toml");
+        let strings_path = path.join("strings.json");
+        if !toml_path.exists() || !strings_path.exists() {
+            continue;
+        }
+        let toml_str = fs::read_to_string(&toml_path).map_err(|e| e.to_string())?;
+        let pack = parse_language_pack(&toml_str, dir_name)?;
+        if pack.approved {
+            packs.push(pack);
+        }
+    }
+    packs.sort_by(|a, b| {
+        let rank = |s: &str| if s == "es-mx" { 0 } else { 1 };
+        rank(&a.slug).cmp(&rank(&b.slug)).then(a.slug.cmp(&b.slug))
+    });
+    Ok(packs)
+}
+
+pub fn load_language_pack(
+    languages_dir: &Path,
+    requested_lang: &str,
+    default_profiles_dir: &Path,
+) -> Result<LoadedLanguageAssets, String> {
+    let pack_dir = resolve_pack_dir(languages_dir, requested_lang);
+    let strings_path = pack_dir.join("strings.json");
+    if !strings_path.exists() {
+        return Err(format!(
+            "Idioma '{}' sin paquete runtime completo: falta {}",
+            requested_lang,
+            strings_path.display()
+        ));
+    }
+    let strings_raw = fs::read_to_string(&strings_path)
+        .map_err(|e| format!("Error leyendo {}: {}", strings_path.display(), e))?;
+    let strings: serde_json::Value = serde_json::from_str(&strings_raw)
+        .map_err(|e| format!("JSON inválido en {}: {}", strings_path.display(), e))?;
+
+    let toml_path = pack_dir.join("lang.toml");
+    let dir_name = pack_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or(requested_lang);
+    let pack = if toml_path.exists() {
+        let toml_str = fs::read_to_string(&toml_path).map_err(|e| e.to_string())?;
+        parse_language_pack(&toml_str, dir_name)?
+    } else {
+        LanguagePack::default()
+    };
+
+    let pack_profiles_dir = pack_dir.join("profiles");
+    let profiles_dir = if pack_profiles_dir.exists() {
+        pack_profiles_dir
+    } else {
+        default_profiles_dir.to_path_buf()
+    };
+
+    let presets_path = pack_dir.join("presets.json");
+    let presets = if presets_path.exists() {
+        let p_raw = fs::read_to_string(&presets_path)
+            .map_err(|e| format!("Error leyendo {}: {}", presets_path.display(), e))?;
+        serde_json::from_str(&p_raw)
+            .map_err(|e| format!("JSON inválido en {}: {}", presets_path.display(), e))?
+    } else {
+        serde_json::json!({})
+    };
+
+    Ok(LoadedLanguageAssets {
+        pack,
+        strings,
+        profiles_dir,
+        presets,
+    })
+}
+
+pub fn write_lang_manifest(out_dir: &Path, entries: &[LangManifestEntry]) -> Result<(), String> {
+    let manifest = LangManifest {
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        default_slug: "es-mx".to_string(),
+        languages: entries.to_vec(),
+    };
+    let json = serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?;
+    fs::write(out_dir.join("lang_manifest.json"), json).map_err(|e| e.to_string())
+}
+
+fn escape_html_attr(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn escape_html_text(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+fn read_attr_value(bytes: &[u8], start: usize) -> Option<(String, usize)> {
+    if start >= bytes.len() {
+        return None;
+    }
+    if bytes[start] == b'"' || bytes[start] == b'\'' {
+        let q = bytes[start];
+        let mut j = start + 1;
+        while j < bytes.len() && bytes[j] != q {
+            j += 1;
+        }
+        if j >= bytes.len() {
+            return None;
+        }
+        let val = String::from_utf8_lossy(&bytes[start + 1..j]).to_string();
+        return Some((val, j + 1));
+    }
+    let mut j = start;
+    while j < bytes.len() && !bytes[j].is_ascii_whitespace() && bytes[j] != b'>' {
+        j += 1;
+    }
+    Some((String::from_utf8_lossy(&bytes[start..j]).to_string(), j))
+}
+
+/// Compile-time i18n hydration: populates empty [data-i18n] tags & placeholders and removes attributes.
+pub fn hydrate_html_i18n(html: &str, strings: &serde_json::Value) -> String {
+    let mut work = html.to_string();
+    let placeholder_pat = "data-i18n-placeholder=";
+    let mut out = String::with_capacity(work.len() + 2048);
+    let mut idx = 0usize;
+    let b = work.as_bytes();
+    while let Some(rel) = work[idx..].find(placeholder_pat) {
+        let pos = idx + rel;
+        out.push_str(&work[idx..pos]);
+        let val_start = pos + placeholder_pat.len();
+        if let Some((key, next_pos)) = read_attr_value(b, val_start) {
+            let txt = strings.get(&key).and_then(|v| v.as_str()).unwrap_or(&key);
+            out.push_str(&format!("placeholder=\"{}\"", escape_html_attr(txt)));
+            idx = next_pos;
+        } else {
+            out.push_str(placeholder_pat);
+            idx = val_start;
+        }
+    }
+    out.push_str(&work[idx..]);
+    work = out;
+
+    let mut final_out = String::with_capacity(work.len() + 2048);
+    let mut cursor = 0usize;
+    let i18n_pat = "data-i18n=";
+    while let Some(rel) = work[cursor..].find(i18n_pat) {
+        let attr_pos = cursor + rel;
+        let wb = work.as_bytes();
+        if let Some((key, attr_end)) = read_attr_value(wb, attr_pos + i18n_pat.len()) {
+            let before = &work[cursor..attr_pos];
+            let trim_pos = if before.ends_with(' ') { attr_pos - 1 } else { attr_pos };
+            final_out.push_str(&work[cursor..trim_pos]);
+            if let Some(gt_rel) = work[attr_end..].find('>') {
+                let gt_pos = attr_end + gt_rel;
+                final_out.push_str(&work[attr_end..=gt_pos]);
+                if work[gt_pos + 1..].starts_with("</") {
+                    if let Some(txt) = strings.get(&key).and_then(|v| v.as_str()) {
+                        final_out.push_str(&escape_html_text(txt));
+                    }
+                }
+                cursor = gt_pos + 1;
+                continue;
+            }
+        }
+        final_out.push_str(&work[cursor..attr_pos + i18n_pat.len()]);
+        cursor = attr_pos + i18n_pat.len();
+    }
+    final_out.push_str(&work[cursor..]);
+    final_out
+}
+
+pub fn project_runtime_strings(strings: &serde_json::Value) -> serde_json::Value {
+    const RUNTIME_KEYS: &[&str] = &[
+        "btnStealth", "btnStealthNormal", "factsPlaceholder", "integrityBadgeIncomplete",
+        "integrityBadgeComplete", "sheetTitleLaboral", "sheetTitleEscolar", "webviewWarning",
+        "capacityOk", "capacityCompact", "capacityOver", "minutaCopied", "minutaCopyError",
+        "overflowBlocked", "verifySealMatch", "verifySealMismatch", "actaItCopied",
+        "fileHashAttached", "iframeBlockedWarning", "missingSalaryIsr", "missingSalaryNet",
+        "verifyReceiptOk", "verifyReceiptTampered", "verifyReceiptInvalid",
+        "lp", "sp", "le", "se", "st", "la", "em", "df", "rx", "dc", "dp", "rg", "cl", "cp",
+        "tx", "ad", "at", "cc", "rl", "rs", "de", "pl", "ps", "pf", "nm", "sl", "ss",
+        "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8",
+        "k0", "k1", "k2", "k3", "k4",
+        "dt", "dm", "dn", "mt", "mp", "me", "md", "ag", "al", "ac", "as", "af",
+        "f0", "f1", "f2", "f3", "f4",
+    ];
+    let mut out = serde_json::Map::new();
+    for k in RUNTIME_KEYS {
+        if let Some(v) = strings.get(*k) {
+            out.insert((*k).to_string(), v.clone());
+        }
+    }
+    serde_json::Value::Object(out)
+}
+
+pub fn project_ui_presets(presets: &serde_json::Value) -> serde_json::Value {
+    let Some(obj) = presets.as_object() else {
+        return serde_json::json!({});
+    };
+    let mut out = serde_json::Map::new();
+    for (id, pval) in obj {
+        let mut m = serde_json::Map::new();
+        for k in ["id", "shortLabel", "ambito", "daysAgo", "liptMarkers", "popperianChecks"] {
+            if let Some(v) = pval.get(k) {
+                m.insert(k.to_string(), v.clone());
+            }
+        }
+        for k in ["subGate", "promovente", "entidad", "rfc", "canal", "hechos", "domicilio", "fecha"] {
+            if let Some(v) = pval.get(k).and_then(|s| s.as_str()) {
+                if !v.is_empty() {
+                    m.insert(k.to_string(), serde_json::json!(v));
+                }
+            }
+        }
+        for k in ["leymannWeekly", "leymannSixMonths"] {
+            if pval.get(k).and_then(|b| b.as_bool()) == Some(true) {
+                m.insert(k.to_string(), serde_json::json!(true));
+            }
+        }
+        for k in ["antiguedad", "salarioMensual", "finiquitoPropuesto"] {
+            if let Some(n) = pval.get(k).and_then(|v| v.as_f64()) {
+                if n != 0.0 {
+                    m.insert(k.to_string(), serde_json::json!(n));
+                }
+            }
+        }
+        out.insert(id.clone(), serde_json::Value::Object(m));
+    }
+    serde_json::Value::Object(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_language_pack_defaults_and_rtl() {
+        let toml = "code = \"he-il\"\nslug = \"he-il\"\nautonym = \"עברית\"\njurisdiction_id = \"IL\"\ndirection = \"rtl\"\npage_size = \"A4\"\nlocale = \"he_IL\"\ncurrency = \"ILS\"\nstatus = \"draft_legal_review\"\napproved = true\n";
+        let pack = parse_language_pack(toml, "he-il").expect("valid he-il toml");
+        assert_eq!(pack.direction, "rtl");
+        assert_eq!(pack.page_size, "A4");
+        assert_eq!(pack.jurisdiction_id, "IL");
+        assert!(pack.approved);
+    }
+
+    #[test]
+    fn test_rejects_invalid_direction() {
+        let res = parse_language_pack("direction = \"ttb\"\n", "xx");
+        assert!(res.is_err());
+    }
+
+    #[test]
+    fn test_hydrate_html_i18n_and_projection() {
+        let s = serde_json::json!({
+            "btnPrintNow": "Print",
+            "phDom": "Street & Ave",
+            "btnStealth": "Hide"
+        });
+        let raw = r#"<button id=b data-i18n=btnPrintNow disabled></button><input data-i18n-placeholder="phDom">"#;
+        let out = hydrate_html_i18n(raw, &s);
+        assert_eq!(out, r#"<button id=b disabled>Print</button><input placeholder="Street &amp; Ave">"#);
+        let proj = project_runtime_strings(&s);
+        assert!(proj.get("btnStealth").is_some());
+        assert!(proj.get("btnPrintNow").is_none());
+    }
+}

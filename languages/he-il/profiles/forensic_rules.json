@@ -1,0 +1,56 @@
+{
+  "rules": [
+    {
+      "id": "RULE_INSULT_SUPERVISOR",
+      "lang": "he-il",
+      "pattern_terms": ["טיפש", "אידיוט", "מושחת", "פסיכופת"],
+      "replacement": "נהג באופן חריג ללא הצדקה תפעולית",
+      "statutory_basis": "Anti-DARVO"
+    },
+    {
+      "id": "RULE_VERBAL_AGGRESSION",
+      "lang": "he-il",
+      "pattern_terms": ["צועק עליי", "מקלל אותי", "משפיל אותי"],
+      "replacement": "השמיע התבטאויות פוגעניות מול צוות",
+      "statutory_basis": "LIPT-5D"
+    },
+    {
+      "id": "RULE_PRISON_THREAT",
+      "lang": "he-il",
+      "pattern_terms": ["אכניס לכלא", "אהרוס אתכם"],
+      "replacement": "שומר על כל הסעדים על פי דין",
+      "statutory_basis": "איפוק משפטי"
+    },
+    {
+      "id": "RULE_SCHOOL_NEGLIGENCE",
+      "lang": "he-il",
+      "pattern_terms": ["לא עושים כלום", "מגן על אלימים"],
+      "replacement": "המוסד נמנע מהפעלת נהלי השגחה",
+      "statutory_basis": "חובת זהירות"
+    },
+    {
+      "id": "RULE_ENVY_RETALIATION",
+      "lang": "he-il",
+      "pattern_terms": ["מקנאים בי", "מפטר מקנאה"],
+      "replacement": "נקט שינוי חד-צדדי בתנאים",
+      "statutory_basis": "מניעת התנכלות"
+    },
+    {
+      "id": "RULE_COLLECTIVE_DEMONIZATION",
+      "lang": "he-il",
+      "pattern_terms": ["כולם אותו דבר", "קנוניה נגדי"],
+      "replacement": "מתעד מעשים מזוהים בציון תאריך וראיה",
+      "statutory_basis": "הפרדה"
+    }
+  ],
+  "red_flag_terms": [
+    {"id": "RF_ABSOLUTE", "pattern_terms": ["תמיד", "אף פעם", "כל הזמן"], "guidance": "ציין תאריכים במקום הכללות."},
+    {"id": "RF_DIAGNOSIS", "pattern_terms": ["נרקיסיסט", "רעיל", "משוגע"], "guidance": "תאר עובדות ללא תוויות."},
+    {"id": "RF_LEGAL_LABEL", "pattern_terms": ["עבירה פלילית", "הונאה", "סחיטה"], "guidance": "תאר עובדות מדויקות בלבד."}
+  ],
+  "emergency_triage_terms": [
+    {"id": "EM_PHYSICAL_VIOLENCE", "pattern_terms": ["הכה", "מכות", "שבר", "דימום", "סכין"], "guidance": "סכנה פיזית: חייג 100/101 ופנה למיון."},
+    {"id": "EM_SEXUAL_ABUSE", "pattern_terms": ["פגיעה מינית", "הטרדה מינית", "אונס"], "guidance": "פנה למשטרה (100) או מוקד 105."},
+    {"id": "EM_SEVERE_THREAT", "pattern_terms": ["איום ברצח", "יהרוג אותי", "חטיפה"], "guidance": "איום חמור: חייג 100 מיד."}
+  ]
+}
