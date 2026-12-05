@@ -10,6 +10,35 @@ export function isInAppBrowser(ua = globalThis.navigator?.userAgent || "") {
   return IN_APP_UA_RE.test(String(ua || ""));
 }
 
+const PAPER_DIMS = {
+  A4: { w: 210, h: 297, maxH: 277, pageKeyword: "A4" },
+  letter: { w: 215.9, h: 279.4, maxH: 259, pageKeyword: "letter" }
+};
+
+export function setPaperGeometry(paperSize = "letter") {
+  const key = String(paperSize || "").toUpperCase() === "A4" ? "A4" : "letter";
+  const dims = PAPER_DIMS[key];
+  const wStr = `${dims.w}mm`;
+  const hStr = `${dims.h}mm`;
+  const maxHStr = `${dims.maxH}mm`;
+  if (typeof document !== "undefined") {
+    const root = document.documentElement;
+    root.style.setProperty("--page-w", wStr);
+    root.style.setProperty("--page-h", hStr);
+    root.style.setProperty("--print-max-h", maxHStr);
+    let styleEl = document.getElementById("beynoraPaperRule");
+    if (!styleEl && document.head) {
+      styleEl = document.createElement("style");
+      styleEl.id = "beynoraPaperRule";
+      document.head.appendChild(styleEl);
+    }
+    if (styleEl) {
+      styleEl.textContent = `@page{size:${dims.pageKeyword} portrait;margin:12mm 14mm}`;
+    }
+  }
+  return { paperSize: key, w: wStr, h: hStr, maxH: maxHStr, pageKeyword: dims.pageKeyword };
+}
+
 export function estimateSheetCapacity({ hechos = "", markersCount = 0, isLabor = true } = {}) {
   const text = String(hechos || "").trim();
   const textLen = Array.from(text).length;

@@ -143,10 +143,18 @@ pub struct FiduciaryGateConfig {
 pub struct GoldenBridgeConfig {
     pub mechanism: String,              // "MUTUAL_AGREEMENT_SETTLEMENT"
     pub statutory_article: String,      // Ej. "Art. 53 Fracc. I LFT" o "Convenio Extrajudicial"
+    #[serde(default)]
     pub uma_daily_cents: u64,           // Valor diario UMA en centavos enteros u64 (ej. 10857)
+    #[serde(default)]
     pub exempt_umas_per_year: f64,      // Límite anual exento (90.0 en México)
     pub rehire_clause_text: String,     // Declaración de elegibilidad laboral
     pub garden_leave_enabled: bool,     // Cláusula de dispensa con goce de sueldo íntegro
+    #[serde(default)]
+    pub bridge_title: Option<String>,
+    #[serde(default)]
+    pub bridge_sheet_text: Option<String>,
+    #[serde(default)]
+    pub tax_guidance_text: Option<String>,
 }
 
 /// Sub-compuerta fiduciaria declarativa por tipo de institución (SOX / PyME STPS / Gobierno OIC)
@@ -159,6 +167,16 @@ pub struct SubGateConfig {
     pub clause_text: String,
     #[serde(default)]
     pub legal_citations: Vec<String>,
+    #[serde(default)]
+    pub prescription_warn_days: Option<u32>,
+    #[serde(default)]
+    pub oversight_basis: Option<String>,
+    #[serde(default)]
+    pub insurance_policy_type: Option<String>,
+    #[serde(default)]
+    pub tax_mode: Option<String>,
+    #[serde(default)]
+    pub bridge_sheet_text: Option<String>,
 }
 
 /// Contenido jurídico colapsable para el Legal Drawer (<details>)
@@ -236,8 +254,8 @@ impl Profile {
                 self.fiduciary_gate.deterrence_threshold
             ));
         }
-        if self.golden_bridge.uma_daily_cents == 0 {
-            return Err("El valor de la UMA en centavos no puede ser cero".to_string());
+        if self.tax_regime.eq_ignore_ascii_case("MX_LISR_93") && self.golden_bridge.uma_daily_cents == 0 {
+            return Err("El valor de la UMA en centavos no puede ser cero en régimen MX_LISR_93".to_string());
         }
         Ok(())
     }
@@ -341,6 +359,60 @@ mod tests {
 
         let profile: Profile = serde_json::from_str(invalid_json).unwrap();
         assert!(profile.validate().is_err());
+    }
+
+    #[test]
+    fn test_non_mx_profile_without_uma_and_mx_zero_uma_validation() {
+        let non_mx_json = r#"{
+            "id": "corporate_labor",
+            "schema_version": "1.0.0",
+            "title": "Workplace US",
+            "jurisdiction_code": "US-FED",
+            "tax_regime": "US_IRC_104_GUIDANCE",
+            "recipient_authority": "HR",
+            "cc_authority": "Audit Committee",
+            "lipt_questions": [{
+                "id": "LIPT-12",
+                "marker": "LIPT_12",
+                "dimension": "Isolation",
+                "prompt": "Excluded?",
+                "legal_marker": "LIPT-12"
+            }],
+            "fiduciary_gate": {
+                "gate_type": "SOX_WHISTLEBLOWER",
+                "primary_statute": "Title VII",
+                "insurance_policy_type": "EPLI",
+                "deterrence_threshold": 0.75
+            },
+            "golden_bridge": {
+                "mechanism": "MUTUAL_AGREEMENT_SETTLEMENT",
+                "statutory_article": "EEOC",
+                "rehire_clause_text": "Neutral Reference",
+                "garden_leave_enabled": true,
+                "bridge_sheet_text": "Preservation demand"
+            },
+            "sub_gates": [{
+                "id": "federal_merit",
+                "label": "Federal / OSC",
+                "primary_statute": "WPA",
+                "cc_authority": "OSC",
+                "clause_text": "Hold",
+                "prescription_warn_days": 35,
+                "oversight_basis": "WPA 5 U.S.C. 2302",
+                "insurance_policy_type": ""
+            }],
+            "legal_drawer": {
+                "summary_label": "Title VII",
+                "citations": []
+            }
+        }"#;
+        let non_mx: Profile = serde_json::from_str(non_mx_json).expect("Perfil no-MX válido sin uma_daily_cents");
+        assert!(non_mx.validate().is_ok());
+        assert_eq!(non_mx.sub_gates[0].prescription_warn_days, Some(35));
+
+        let mx_zero_json = non_mx_json.replace("\"US_IRC_104_GUIDANCE\"", "\"MX_LISR_93\"");
+        let mx_zero: Profile = serde_json::from_str(&mx_zero_json).unwrap();
+        assert!(mx_zero.validate().is_err());
     }
 
     #[test]

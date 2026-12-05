@@ -83,7 +83,7 @@ const FALLBACK_FORENSIC_RULES = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" 
       "todos en la escuela son cómplices"
     ],
     replacement: "se documentan actos específicos atribuibles a personas identificadas con fecha y canal verificables",
-    statutory_basis: "Separación fáctica individualizada y veto a culpa colectiva o demonización (Ley IV, Landry et al. 2022)."
+    statutory_basis: "Separación fáctica individualizada y veto a culpa colectiva."
   }
 ];
 
@@ -108,16 +108,25 @@ const FALLBACK_RED_FLAG_TERMS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" 
 const FALLBACK_EMERGENCY_TRIAGE = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYNORA_QUINE_BUILD__) ? [] : [
   {
     id: "EM_PHYSICAL_VIOLENCE",
+    scopes: ["all"],
     pattern_terms: ["golpeó", "golpeo", "golpiza", "fractura", "lesión física", "lesion fisica", "sangre", "arma", "cuchillo", "navaja"],
     guidance: "Riesgo físico detectado: acude de inmediato a emergencias (911) o atención médica y solicita parte de lesiones."
   },
   {
     id: "EM_SEXUAL_ABUSE",
+    scopes: ["laboral"],
     pattern_terms: ["abuso sexual", "acoso sexual", "tocamientos", "violación", "violacion", "agresión sexual", "agresion sexual"],
     guidance: "Posible violencia sexual: denuncia ante Ministerio Público / Fiscalía (911) y solicita apoyo (Línea de la Vida 800-911-2000)."
   },
   {
+    id: "EM_CHILD_ABUSE",
+    scopes: ["escolar"],
+    pattern_terms: ["abuso sexual", "acoso sexual", "tocamientos", "violación", "violacion", "agresión sexual", "agresion sexual"],
+    guidance: "Posible violencia contra menor: llama al 911 / Fiscalía de Menores, solicita atención médica y avisa a SEP / SIPINNA."
+  },
+  {
     id: "EM_SEVERE_THREAT",
+    scopes: ["all"],
     pattern_terms: ["amenaza de muerte", "me va a matar", "te voy a matar", "secuestro", "extorsión armada"],
     guidance: "Amenaza grave detectada: prioriza tu integridad física al 911 / Fiscalía y asesórate gratis en PROFEDET (800-911-7877)."
   }
@@ -250,9 +259,14 @@ export function detectRedFlags(rawText, customRedFlags = null) {
 
 /**
  * Detecta riesgo físico grave, violencia sexual o amenazas para triaje de emergencia (Arbitraje 26).
+ * Soporta filtrado por ámbito (`"laboral"` adulto vs. `"escolar"` menor) y devuelve todas las alertas activas.
  */
-export function detectEmergencyTriage(rawText, { selectedMarkers = [], customRules = null } = {}) {
-  const hits = scanTermRules(rawText, resolveSsotList(customRules, "emergencyTriageTerms", FALLBACK_EMERGENCY_TRIAGE));
+export function detectEmergencyTriage(rawText, { selectedMarkers = [], ambito = null, customRules = null } = {}) {
+  const allRules = resolveSsotList(customRules, "emergencyTriageTerms", FALLBACK_EMERGENCY_TRIAGE);
+  const scopedRules = ambito
+    ? allRules.filter((r) => !Array.isArray(r.scopes) || r.scopes.length === 0 || r.scopes.includes("all") || r.scopes.includes(ambito))
+    : allRules;
+  const hits = scanTermRules(rawText, scopedRules);
   if (Array.isArray(selectedMarkers) && selectedMarkers.includes("LIPT_42") && !hits.some((h) => h.id === "EM_PHYSICAL_VIOLENCE")) {
     hits.push({
       id: "EM_LIPT42_PHYSICAL",

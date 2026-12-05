@@ -154,7 +154,20 @@ const DEV_ES_STRINGS = (typeof __BEYNORA_QUINE_BUILD__ !== "undefined" && __BEYN
   f1: "Marca al menos una conducta.",
   f2: "Completa las 4 preguntas objetivas.",
   f3: "Activa la compuerta del perfil.",
-  f4: "Activa la salida pacífica / 24h para emitir."
+  f4: "Activa la salida pacífica / 24h para emitir.",
+  selectLangLbl: "Idioma",
+  selectJurisdictionLbl: "País / Marco",
+  selectPaperLbl: "Papel",
+  jurisdictionUniversal: "Universal (Global)",
+  jurisdictionNative: "México (Marco local)",
+  universalBanner: "Registro fáctico universal (Common Law / Civil Law) — confirma plazos de tu ciudad con un especialista.",
+  sheetTitleUniversalLabor: "CONSTANCIA DE HECHOS Y PRESERVACIÓN DE DERECHOS",
+  sheetTitleUniversalSchool: "NOTIFICACIÓN DE HECHOS Y DEBER DE CUSTODIA ESCOLAR",
+  bUniversalLabor: "Solicitud pacífica de investigación interna, cese de represalias y preservación de evidencias, con reserva expresa de derechos.{rehire}",
+  bUniversalSchool: "Solicitud de plan escrito de protección escolar en 24h, supervisión efectiva y continuidad académica sin estigma.",
+  tenureFmt: "{y} a {m} m",
+  badgeDesk45s: "45 seg",
+  specialistGuideTitle: "Cómo elegir abogado especialista en tu ciudad"
 };
 
 export function detectLangSlugFromLocation(pathname = null) {

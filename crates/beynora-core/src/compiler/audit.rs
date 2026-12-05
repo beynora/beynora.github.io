@@ -177,18 +177,64 @@ pub fn audit_jurisdiction_anti_leak(html: &str, jurisdiction_id: &str) -> Result
     Ok(())
 }
 
+fn strip_script_blocks(html: &str) -> String {
+    let lower = html.to_ascii_lowercase();
+    let mut out = String::with_capacity(html.len());
+    let mut idx = 0usize;
+    while let Some(rel) = lower[idx..].find("<script") {
+        let start = idx + rel;
+        out.push_str(&html[idx..start]);
+        if let Some(end_rel) = lower[start..].find("</script>") {
+            idx = start + end_rel + 9;
+        } else {
+            return out;
+        }
+    }
+    out.push_str(&html[idx..]);
+    out
+}
+
 /// Veto determinista anti-Letter en compilaciones declaradas como A4 (`fr-fr`, `he-il`).
 pub fn audit_paper_geometry_anti_letter(html: &str, page_size: &str) -> Result<(), String> {
     if !page_size.eq_ignore_ascii_case("A4") {
         return Ok(());
     }
-    let lower = html.to_ascii_lowercase();
+    let non_script_lower = strip_script_blocks(html).to_ascii_lowercase();
     for forbidden in ["215.9mm", "279.4mm", "size:letter"] {
-        if lower.contains(forbidden) {
+        if non_script_lower.contains(forbidden) {
             return Err(format!(
                 "Contaminación Letter ('{}') detectada en build A4",
                 forbidden
             ));
+        }
+    }
+    Ok(())
+}
+
+/// Veto determinista v3.0.0 multi-idioma: cero mojibake, cero Ley/Loi IV, euro postfijo en FR y RTL limpio.
+pub fn audit_multilingual_invariants(html: &str, lang_slug: &str, direction: &str) -> Result<(), String> {
+    for bad in ["âœ", "Ã©", "Ã¨", "Ã ", "Ã¡", "Ã³", "Ãº", "Ã±"] {
+        if html.contains(bad) {
+            return Err(format!("Mojibake UTF-8 '{}' detectado en build '{}'", bad, lang_slug));
+        }
+    }
+    for bad_law in ["Ley IV", "Loi IV"] {
+        if html.contains(bad_law) {
+            return Err(format!("Referencia apócrifa '{}' detectada en build '{}'", bad_law, lang_slug));
+        }
+    }
+    if lang_slug.eq_ignore_ascii_case("fr-fr") {
+        for digit in '1'..='9' {
+            let pat = format!("€{}", digit);
+            if html.contains(&pat) {
+                return Err(format!("Formato euro prefijo prohibido '{}' en fr-fr", pat));
+            }
+        }
+    }
+    if direction.eq_ignore_ascii_case("rtl") {
+        let non_script = strip_script_blocks(html);
+        if non_script.contains("freq\">=") || non_script.contains("duration\">=") || non_script.contains(" (>= ") {
+            return Err("Operador ASCII '>= ' sin aislar detectado en superficie visible RTL".to_string());
         }
     }
     Ok(())
@@ -267,6 +313,15 @@ mod tests {
         assert!(audit_css_content_logical(".box{border-left:4px solid #000}", "test.css").is_err());
         assert!(audit_paper_geometry_anti_letter("@page{size:A4 portrait}.s{width:210mm}", "A4").is_ok());
         assert!(audit_paper_geometry_anti_letter(".s{width:215.9mm}", "A4").is_err());
+        assert!(audit_paper_geometry_anti_letter("<script>const x='size:letter';</script><style>@page{size:A4 portrait}</style>", "A4").is_ok());
         assert!(audit_paper_geometry_anti_letter(".s{width:215.9mm}", "letter").is_ok());
+
+        assert!(audit_multilingual_invariants("<p>1 250,00 €</p>", "fr-fr", "ltr").is_ok());
+        assert!(audit_multilingual_invariants("<p>€22,000</p>", "fr-fr", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>✓ Listo</p>", "es-mx", "ltr").is_ok());
+        assert!(audit_multilingual_invariants("<p>âœ“</p>", "en-us", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>Ley IV</p>", "es-mx", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>לפחות פעם בשבוע</p>", "he-il", "rtl").is_ok());
+        assert!(audit_multilingual_invariants("<label id=\"freq\">= 1</label>", "he-il", "rtl").is_err());
     }
 }

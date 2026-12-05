@@ -1,6 +1,6 @@
 {
   "id": "k12_school_bullying",
-  "schema_version": "0.9.1",
+  "schema_version": "1.0.0",
   "title": "Escolar K-12 (CCF / SEP)",
   "jurisdiction_code": "MX-FED",
   "tax_regime": "NONE",
@@ -86,230 +86,23 @@
     ]
   },
   "lipt_catalog": [
-    {
-      "marker": "LIPT_01",
-      "dimension": "A",
-      "label": "Superior restringe uso de palabra"
-    },
-    {
-      "marker": "LIPT_02",
-      "dimension": "A",
-      "label": "Interrupciones continuas al hablar"
-    },
-    {
-      "marker": "LIPT_03",
-      "dimension": "A",
-      "label": "Órdenes verbales contradictorias"
-    },
-    {
-      "marker": "LIPT_04",
-      "dimension": "A",
-      "label": "Gritos o insultos en público"
-    },
-    {
-      "marker": "LIPT_05",
-      "dimension": "A",
-      "label": "Crítica continua del trabajo"
-    },
-    {
-      "marker": "LIPT_06",
-      "dimension": "A",
-      "label": "Crítica sobre vida privada"
-    },
-    {
-      "marker": "LIPT_07",
-      "dimension": "A",
-      "label": "Prohibición de contacto relacional"
-    },
-    {
-      "marker": "LIPT_08",
-      "dimension": "A",
-      "label": "Llamadas o mensajes intimidatorios"
-    },
-    {
-      "marker": "LIPT_09",
-      "dimension": "A",
-      "label": "Amenazas verbales directas"
-    },
-    {
-      "marker": "LIPT_10",
-      "dimension": "A",
-      "label": "Amenazas o avisos por escrito"
-    },
-    {
-      "marker": "LIPT_11",
-      "dimension": "A",
-      "label": "Evitación o rechazo de trato"
-    },
-    {
-      "marker": "LIPT_12",
-      "dimension": "B",
-      "label": "Exclusión de juntas, correo o sistemas"
-    },
-    {
-      "marker": "LIPT_13",
-      "dimension": "B",
-      "label": "Represalia asimétrica tras reporte"
-    },
-    {
-      "marker": "LIPT_14",
-      "dimension": "B",
-      "label": "Traslado físico lejos del equipo"
-    },
-    {
-      "marker": "LIPT_15",
-      "dimension": "B",
-      "label": "Prohíben a colegas hablarte"
-    },
-    {
-      "marker": "LIPT_16",
-      "dimension": "B",
-      "label": "Trato invisible o ley del hielo"
-    },
-    {
-      "marker": "LIPT_17",
-      "dimension": "C",
-      "label": "Calumnias y rumores"
-    },
-    {
-      "marker": "LIPT_18",
-      "dimension": "C",
-      "label": "Burlas por origen o discapacidad"
-    },
-    {
-      "marker": "LIPT_19",
-      "dimension": "C",
-      "label": "Imitación ofensiva de voz o gestos"
-    },
-    {
-      "marker": "LIPT_20",
-      "dimension": "C",
-      "label": "Ataques a creencias o convicciones"
-    },
-    {
-      "marker": "LIPT_21",
-      "dimension": "C",
-      "label": "Burlas por nacionalidad"
-    },
-    {
-      "marker": "LIPT_22",
-      "dimension": "C",
-      "label": "Tareas humillantes forzadas"
-    },
-    {
-      "marker": "LIPT_23",
-      "dimension": "C",
-      "label": "Evaluación maliciosa del trabajo"
-    },
-    {
-      "marker": "LIPT_24",
-      "dimension": "C",
-      "label": "Decisiones cuestionadas sin criterio"
-    },
-    {
-      "marker": "LIPT_25",
-      "dimension": "C",
-      "label": "Palabras obscenas o injurias"
-    },
-    {
-      "marker": "LIPT_26",
-      "dimension": "C",
-      "label": "Insinuaciones sexuales no deseadas"
-    },
-    {
-      "marker": "LIPT_27",
-      "dimension": "C",
-      "label": "Reprensiones públicas"
-    },
-    {
-      "marker": "LIPT_28",
-      "dimension": "C",
-      "label": "Sarcasmo o comentarios hirientes"
-    },
-    {
-      "marker": "LIPT_29",
-      "dimension": "C",
-      "label": "Retención de información clave"
-    },
-    {
-      "marker": "LIPT_30",
-      "dimension": "C",
-      "label": "Plazos imposibles de cumplir"
-    },
-    {
-      "marker": "LIPT_31",
-      "dimension": "C",
-      "label": "Acusaciones fabricadas"
-    },
-    {
-      "marker": "LIPT_32",
-      "dimension": "D",
-      "label": "Retiro total de tareas (escritorio vacío)"
-    },
-    {
-      "marker": "LIPT_33",
-      "dimension": "D",
-      "label": "Tareas inútiles o absurdas"
-    },
-    {
-      "marker": "LIPT_34",
-      "dimension": "D",
-      "label": "Tareas muy inferiores a tu perfil"
-    },
-    {
-      "marker": "LIPT_35",
-      "dimension": "D",
-      "label": "Cambios constantes desmoralizadores"
-    },
-    {
-      "marker": "LIPT_36",
-      "dimension": "D",
-      "label": "Encargos diseñados para fallar"
-    },
-    {
-      "marker": "LIPT_37",
-      "dimension": "D",
-      "label": "Daño o sabotaje a equipo de trabajo"
-    },
-    {
-      "marker": "LIPT_38",
-      "dimension": "D",
-      "label": "Perjuicio económico o retención de pago"
-    },
-    {
-      "marker": "LIPT_39",
-      "dimension": "D",
-      "label": "Destrucción de objetos personales"
-    },
-    {
-      "marker": "LIPT_40",
-      "dimension": "E",
-      "label": "Cargas físicas como castigo"
-    },
-    {
-      "marker": "LIPT_41",
-      "dimension": "E",
-      "label": "Amenazas de violencia física"
-    },
-    {
-      "marker": "LIPT_42",
-      "dimension": "E",
-      "label": "Golpes o agresión física directa"
-    },
-    {
-      "marker": "LIPT_43",
-      "dimension": "E",
-      "label": "Daño físico o enfermedad provocada"
-    },
-    {
-      "marker": "LIPT_44",
-      "dimension": "E",
-      "label": "Evaluación degradante sin competencia"
-    },
-    {
-      "marker": "LIPT_45",
-      "dimension": "E",
-      "label": "Agresión sexual o tocamientos"
-    }
+    { "marker": "LIPT_04", "dimension": "A", "label": "Gritos o intimidación verbal en clase o patio" },
+    { "marker": "LIPT_08", "dimension": "A", "label": "Mensajes o llamadas intimidantes contra el alumno" },
+    { "marker": "LIPT_09", "dimension": "A", "label": "Amenazas verbales directas en el plantel" },
+    { "marker": "LIPT_11", "dimension": "A", "label": "Omisión del personal ante avisos de riesgo" },
+    { "marker": "LIPT_12", "dimension": "B", "label": "Exclusión deliberada de actividades o juegos" },
+    { "marker": "LIPT_13", "dimension": "B", "label": "Represalia académica tras reporte familiar" },
+    { "marker": "LIPT_14", "dimension": "B", "label": "Aislamiento o cambio punitivo de aula de la víctima" },
+    { "marker": "LIPT_15", "dimension": "B", "label": "Ley del hielo o prohibición de hablar al menor" },
+    { "marker": "LIPT_17", "dimension": "C", "label": "Burlas, apodos o rumores en chats escolares" },
+    { "marker": "LIPT_18", "dimension": "C", "label": "Mofa por origen, discapacidad o apariencia" },
+    { "marker": "LIPT_25", "dimension": "C", "label": "Insultos u obscenidades en aula o pasillos" },
+    { "marker": "LIPT_26", "dimension": "C", "label": "Insinuaciones o tocamientos sexuales no consentidos" },
+    { "marker": "LIPT_31", "dimension": "C", "label": "Acusaciones fabricadas o culpabilización al menor" },
+    { "marker": "LIPT_39", "dimension": "D", "label": "Robo o daño de útiles, mochila o dispositivo" },
+    { "marker": "LIPT_41", "dimension": "E", "label": "Amenazas de agresión física al salir de escuela" },
+    { "marker": "LIPT_42", "dimension": "E", "label": "Golpes, empujones, zancadillas o agresión física" },
+    { "marker": "LIPT_43", "dimension": "E", "label": "Lesiones físicas que requirieron enfermería" },
+    { "marker": "LIPT_45", "dimension": "E", "label": "Abuso o violencia sexual contra menor" }
   ]
 }

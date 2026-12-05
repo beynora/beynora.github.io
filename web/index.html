@@ -39,7 +39,11 @@
   <main id="workspaceS1" class="workspace-grid">
     <aside class="apple-inspector">
       <div class="case-utility-bar">
-        <nav class="lang-switch" aria-label="Language"><a href="{{LANG_NAV_PREFIX}}es-mx/index.html">ES</a><a href="{{LANG_NAV_PREFIX}}en-us/index.html">EN</a><a href="{{LANG_NAV_PREFIX}}fr-fr/index.html">FR</a><a href="{{LANG_NAV_PREFIX}}he-il/index.html">HE</a></nav>
+        <div class="utility-selects">
+          <select id="selectLang" class="toolbar-select" aria-label="Language"><option value="es-mx">ES</option><option value="en-us">EN</option><option value="fr-fr">FR</option><option value="he-il">HE</option></select>
+          <select id="selectJurisdiction" class="toolbar-select" aria-label="Jurisdiction"><option value="UNIVERSAL" data-i18n="jurisdictionUniversal"></option><option value="NATIVE" data-i18n="jurisdictionNative"></option></select>
+          <select id="selectPaperSize" class="toolbar-select hidden" aria-label="Paper"><option value="A4">A4</option><option value="letter">Letter</option></select>
+        </div>
         <button type="button" id="btnLoadDemo" class="btn-apple btn-apple-secondary btn-compact" data-i18n="btnLoadDemo"></button>
       </div>
       <div id="modePrepare">
@@ -60,16 +64,16 @@
             <button type="button" id="btnScopeLaboral" class="active" data-i18n="scopeLaboral"></button>
             <button type="button" id="btnScopeEscolar" data-i18n="scopeEscolar"></button>
           </div>
+          <div id="laboralSubGate" class="seg subgate-control mt6" role="group">
+            <button type="button" class="subgate-btn active"></button>
+            <button type="button" class="subgate-btn"></button>
+            <button type="button" class="subgate-btn"></button>
+          </div>
           <div class="ff mt6"><label for="inputPromovente" class="fl" id="lblPromovente" data-i18n="lp"></label><input type="text" id="inputPromovente" class="inp" dir="auto" autocomplete="off"></div>
           <div class="ff"><label for="inputEntidad" class="fl" id="lblEntidad" data-i18n="le"></label><input type="text" id="inputEntidad" class="inp" dir="auto" autocomplete="off"></div>
           <div class="ff"><label for="inputFecha" class="fl" data-i18n="lblDate"></label><input type="date" id="inputFecha" class="inp" autocomplete="off" required></div>
           <details class="optional-drawer mt6">
             <summary data-i18n="lblDom"></summary>
-            <div id="laboralSubGate" class="seg subgate-control mt6" role="group">
-              <button type="button" class="subgate-btn active"></button>
-              <button type="button" class="subgate-btn"></button>
-              <button type="button" class="subgate-btn"></button>
-            </div>
             <div class="ff mt6"><label for="inputRfc" class="fl" data-i18n="lblRfc"></label><input type="text" id="inputRfc" class="inp ltr-iso" dir="ltr" autocomplete="off"></div>
             <div class="ff"><input type="text" id="inputDomicilio" class="inp" dir="auto" autocomplete="off" data-i18n-placeholder="phDom"></div>
           </details>
@@ -162,6 +166,7 @@
             <button type="button" id="btnCopySha" class="btn-apple btn-apple-secondary" data-i18n="btnCopySha"></button>
           </div>
           <button type="button" id="btnOpenFeedback" class="btn-apple btn-apple-secondary wf mt6" data-i18n="btnOpenFeedback"></button>
+          <details id="specialistGuideStep4" class="legal-drawer mt6"><summary data-i18n="specialistGuideTitle"></summary><div id="specialistGuideStep4Body" class="mt6"></div></details>
         </section>
 
         <div id="stepNavFooter" class="step-nav-footer">
@@ -172,16 +177,17 @@
 
       <div id="modeDesk" class="hidden">
         <section class="card">
-          <div class="ch"><span data-i18n="sumKit"></span><span>45s</span></div>
+          <div class="ch"><span data-i18n="sumKit"></span><span data-i18n="badgeDesk45s"></span></div>
           <ul id="kitVentanillaList" class="drawer-list"></ul>
           <div class="kit-sub" data-i18n="kitPrebunks"></div><ul id="prebunkList" class="drawer-list"></ul>
-          <div class="kit-sub" data-i18n="kitBackup"></div><ul id="itChecklist" class="drawer-list"></ul>
+          <div id="deskBackupSection"><div class="kit-sub" data-i18n="kitBackup"></div><ul id="itChecklist" class="drawer-list"></ul></div>
           <div class="ff r2 mt6">
             <div><label for="actaFolios" class="fl" data-i18n="lblActaFolios"></label><input type="text" id="actaFolios" class="inp" dir="auto" autocomplete="off"></div>
             <div><label for="actaAnexos" class="fl" data-i18n="lblActaAnexos"></label><input type="text" id="actaAnexos" class="inp" dir="auto" autocomplete="off"></div>
           </div>
-          <div class="ff"><label for="actaObservaciones" class="fl" data-i18n="lblActaObs"></label><input type="text" id="actaObservaciones" class="inp" dir="auto" autocomplete="off"></div>
+          <div id="deskItObsWrap" class="ff"><label for="actaObservaciones" class="fl" data-i18n="lblActaObs"></label><input type="text" id="actaObservaciones" class="inp" dir="auto" autocomplete="off"></div>
           <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-secondary" data-i18n="btnMinuta"></button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary" data-i18n="btnActaIt"></button><span id="minutaCopyStatus" class="fh"></span></div>
+          <details id="specialistGuideDrawer" class="legal-drawer mt6"><summary data-i18n="specialistGuideTitle"></summary><div id="specialistGuideBody" class="mt6"></div></details>
         </section>
         <section class="card">
           <div class="ch"><span data-i18n="secHist"></span><span id="historyCountBadge">0</span></div>

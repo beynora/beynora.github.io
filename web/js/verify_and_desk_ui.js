@@ -4,6 +4,12 @@ import { t } from "./i18n.js";
 import { escapeHtml } from "./inspector_ui.js";
 import { getAnonymousTelemetrySummary } from "./telemetry.js";
 
+export function syncDeskScopeVisibility($, ambito) {
+  const isLabor = ambito === "laboral";
+  $("deskItObsWrap")?.classList.toggle("hidden", !isLabor);
+  $("btnCopyActaIt")?.classList.toggle("hidden", !isLabor);
+}
+
 export function renderEvidenceChips($, state, onChange) {
   const wrap = $("evidenceFileList");
   if (!wrap) return;

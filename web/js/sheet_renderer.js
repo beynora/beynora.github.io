@@ -6,26 +6,39 @@ import { renderQrSvg } from "./qr_svg.js";
 import { DagClassification } from "./dag_engine.js";
 import { escapeHtml } from "./inspector_ui.js";
 
-export function formatMxnFromCents(cents, lang = null) {
+export function formatMxnFromCents(cents, lang = null, opts = null) {
   const meta = getActiveLangMeta();
   const localeMap = { es: "es-MX", en: "en-US", "en-us": "en-US", fr: "fr-FR", "fr-fr": "fr-FR", he: "he-IL", "he-il": "he-IL" };
-  const locale = (meta.locale || "").replace("_", "-") || localeMap[lang] || "es-MX";
-  const ccy = meta.currency || "MXN";
-  const sym = ccy === "EUR" ? "€" : ccy === "ILS" ? "₪" : "$";
-  return sym + (cents / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const locale = (opts?.locale || meta.locale || "").replace("_", "-") || localeMap[lang] || "es-MX";
+  const ccy = opts?.currency || meta.currency || "MXN";
+  if (!ccy || ccy === "NONE") {
+    return (cents / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  const num = (cents / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (ccy === "EUR") return `${num} €`;
+  const sym = ccy === "ILS" ? "₪" : "$";
+  return `${sym}${num}`;
 }
 
-export function renderNotarialSheet({ state, profile, dagEval, tax }) {
+export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdictionView = null }) {
   const lang = state.lang || "es";
-  const fmt = (c) => formatMxnFromCents(c, lang);
+  const fmtOpts = jurisdictionView ? { currency: jurisdictionView.currency, locale: jurisdictionView.locale } : null;
+  const fmt = (c) => formatMxnFromCents(c, lang, fmtOpts);
   const isLabor = state.ambito === "laboral";
+  const isUniversal = Boolean(jurisdictionView?.isUniversal);
   const subGateCfg = isLabor
-    ? (profile?.sub_gates || []).find((g) => g.id === state.subGate) || (profile?.sub_gates || [])[0] || null
+    ? (jurisdictionView?.activeSubGate || (profile?.sub_gates || []).find((g) => g.id === state.subGate) || (profile?.sub_gates || [])[0] || null)
     : null;
 
   const $ = (id) => document.getElementById(id);
 
-  if ($("sheetTitle")) $("sheetTitle").textContent = isLabor ? t("sheetTitleLaboral", lang) : t("sheetTitleEscolar", lang);
+  if ($("sheetTitle")) {
+    if (isUniversal) {
+      $("sheetTitle").textContent = isLabor ? t("sheetTitleUniversalLabor", lang) : t("sheetTitleUniversalSchool", lang);
+    } else {
+      $("sheetTitle").textContent = isLabor ? t("sheetTitleLaboral", lang) : t("sheetTitleEscolar", lang);
+    }
+  }
 
   if ($("sheetDate")) {
     $("sheetDate").textContent = state.fecha ? t("dc", lang).replace("{d}", state.fecha) : t("dp", lang);
@@ -52,7 +65,7 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
   if ($("sheetPromovente")) {
     const prom = state.promovente?.trim() || (isLabor ? t("pl", lang) : t("ps", lang));
     const standing = profile?.standing_label || (isLabor ? t("sl", lang) : t("ss", lang));
-    $("sheetPromovente").textContent = `${prom} (${standing})`;
+    $("sheetPromovente").textContent = prom.includes("(") ? prom : `${prom} (${standing})`;
   }
 
   if ($("sheetCanal")) {
@@ -91,10 +104,10 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
       sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(t("b0", lang))}</div><div class="golden-bridge-text">${escapeHtml(t("b1", lang))}</div>`;
     } else if (isLabor) {
       const title = profile?.golden_bridge?.bridge_title || t("b2", lang);
-      const rehire = profile?.golden_bridge?.rehire_clause_text || "Eligible for Rehire";
+      const rehire = profile?.golden_bridge?.rehire_clause_text || "";
       const gardenActive = state.gardenLeaveAccepted !== false && profile?.golden_bridge?.garden_leave_enabled !== false;
       const gateExtra = subGateCfg ? ` <b>${escapeHtml(subGateCfg.primary_statute)}:</b> ${escapeHtml(subGateCfg.clause_text)}` : "";
-      const isMxTax = profile?.tax_regime === "MX_LISR_93" || (!profile?.tax_regime && tax && typeof tax.estimatedTaxCents === "number");
+      const isMxTax = profile?.tax_regime === "MX_LISR_93" || (!profile?.tax_regime && !isUniversal && tax && typeof tax.estimatedTaxCents === "number");
       if (tax && isMxTax) {
         const netHtml = tax.missingSalaryBasis
           ? escapeHtml(t("b4", lang))
@@ -103,29 +116,36 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
           .replace("{ex}", `<b dir="ltr" class="ltr-iso">${fmt(tax.exemptAmountCents)}</b>`)
           .replace("{tot}", `<b dir="ltr" class="ltr-iso">${fmt(tax.totalSettlementCents)}</b>`)
           .replace("{net}", netHtml)
-          .replace("{rehire}", `<b>${escapeHtml(rehire)}</b>`)
+          .replace("{rehire}", gardenActive && rehire ? `<b>${escapeHtml(rehire)}</b>` : "")
           .replace("{extra}", gateExtra);
         if (!gardenActive) body = body.replace(/,?\s*Garden Leave\b/i, "");
         sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${body}</div>`;
       } else {
-        const guidance = profile?.golden_bridge?.tax_guidance_text || "";
+        const sheetBase = isUniversal
+          ? t("bUniversalLabor", lang)
+          : (subGateCfg?.bridge_sheet_text || profile?.golden_bridge?.bridge_sheet_text || t("b6", lang));
         const proposalParts = [];
         if ((state.antiguedadAnios || 0) > 0 || (state.antiguedadMeses || 0) > 0) {
-          proposalParts.push(`${state.antiguedadAnios || 0}y ${state.antiguedadMeses || 0}m`);
+          const fmtTenure = t("tenureFmt", lang);
+          const tenureTxt = fmtTenure && fmtTenure !== "tenureFmt"
+            ? fmtTenure.replace("{y}", String(state.antiguedadAnios || 0)).replace("{m}", String(state.antiguedadMeses || 0))
+            : `${state.antiguedadAnios || 0}y ${state.antiguedadMeses || 0}m`;
+          proposalParts.push(escapeHtml(tenureTxt));
         }
         if (tax && tax.totalSettlementCents > 0) {
           proposalParts.push(`<b dir="ltr" class="ltr-iso">${fmt(tax.totalSettlementCents)}</b>`);
         }
         const intlMetric = proposalParts.length ? ` (${proposalParts.join(" · ")})` : "";
-        const body = escapeHtml(t("b6", lang))
-          .replace("{guidance}", escapeHtml(guidance) + intlMetric)
-          .replace("{rehire}", `<b>${escapeHtml(rehire)}</b>`)
+        const rehireHtml = gardenActive && rehire ? ` <b>${escapeHtml(rehire)}.</b>` : "";
+        const body = escapeHtml(sheetBase)
+          .replace("{guidance}", intlMetric)
+          .replace("{rehire}", rehireHtml)
           .replace("{extra}", gateExtra);
-        sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${body}</div>`;
+        sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${body}${gateExtra && !sheetBase.includes("{extra}") ? gateExtra : ""}</div>`;
       }
     } else {
       const title = profile?.golden_bridge?.bridge_title || t("b7", lang);
-      const body = profile?.golden_bridge?.tax_guidance_text || t("b8", lang);
+      const body = isUniversal ? t("bUniversalSchool", lang) : (profile?.golden_bridge?.bridge_sheet_text || profile?.golden_bridge?.tax_guidance_text || t("b8", lang));
       sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${escapeHtml(body)}</div>`;
     }
   }
@@ -133,8 +153,10 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
   const fgBox = $("fiduciaryGateBox");
   if (fgBox) {
     const fg = profile?.fiduciary_gate;
-    fgBox.innerHTML = fg
-      ? `<b>${escapeHtml(t("fiduciaryNoticeLbl"))}</b> ${escapeHtml(fg.primary_statute || "")} · ${escapeHtml(fg.insurance_policy_type || "")}`
+    const gateBasis = subGateCfg?.oversight_basis || subGateCfg?.primary_statute || fg?.primary_statute || "";
+    const gateIns = subGateCfg?.insurance_policy_type !== undefined ? subGateCfg.insurance_policy_type : (fg?.insurance_policy_type || "");
+    fgBox.innerHTML = (gateBasis || gateIns)
+      ? `<b>${escapeHtml(t("fiduciaryNoticeLbl"))}</b> ${escapeHtml(gateBasis)}${gateIns ? ` · ${escapeHtml(gateIns)}` : ""}`
       : "";
   }
 
@@ -143,10 +165,12 @@ export function renderNotarialSheet({ state, profile, dagEval, tax }) {
     if (label) $("legalDrawerSummary").textContent = `⚖️ ${label}`;
   }
   if ($("legalDrawerContent")) {
-    const baseCitations = Array.isArray(profile?.legal_drawer?.citations) ? profile.legal_drawer.citations : [];
     const gateCitations = isLabor && Array.isArray(subGateCfg?.legal_citations) ? subGateCfg.legal_citations : [];
-    const merged = [...new Set([...baseCitations, ...gateCitations])];
-    $("legalDrawerContent").innerHTML = merged.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
+    const baseCitations = Array.isArray(profile?.legal_drawer?.citations) ? profile.legal_drawer.citations : [];
+    const chosen = gateCitations.length > 0 && subGateCfg?.isolate_citations !== false
+      ? gateCitations
+      : [...new Set([...baseCitations, ...gateCitations])];
+    $("legalDrawerContent").innerHTML = chosen.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
   }
 }
 

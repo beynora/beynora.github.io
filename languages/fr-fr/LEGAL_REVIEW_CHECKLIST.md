@@ -25,4 +25,8 @@
 Pour promouvoir `languages/fr-fr/lang.toml` vers `status = "human"` :
 - Nom & Barreau du réviseur : `____________________`
 - Date de validation (UTC ISO-8601) : `____________________`
-- Pérìmetres approuvés : `[ ] Travail  [ ] Protection scolaire`
+- Périmètres approuvés : `[ ] Travail  [ ] Protection scolaire`
+
+## Gouvernance Duale (v3.0.0)
+- **Mode Universel (`UNIVERSAL`, défaut mondial)** : statut `universal_ready` — fondé uniquement sur des invariants factuels et probatoires sans article national contraignant (prêt pour usage mondial en français).
+- **Superposition France (`FR`, opt-in)** : statut `draft_legal_review` — affiche `#draftLegalBanner` dès activation et oriente vers le Guide Avocat Spécialiste (Droit social / Droit public TA 2 mois / L911-4 C. éduc.) ainsi que DREETS, Défenseur des droits, `3018`/`119`/`17`. Ne pas basculer `lang.toml` sur `human` sans validation écrite d'un avocat inscrit au CNB.

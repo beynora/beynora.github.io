@@ -33,7 +33,7 @@
 .stamp-box-label{font-size:8.5px;font-weight:700;color:#1E293B;text-transform:uppercase}
 .stamp-box-sub,.stamp-box-seal{font-size:7.5px;color:#334155;margin-top:3px}
 @media (min-width:769px){
-  .sheet-scale-frame{transform:scale(.75);transform-origin:top center;margin-bottom:-250px}
+  .sheet-scale-frame{transform:scale(.68);transform-origin:top center;margin-bottom:-340px}
 }
 @media (max-width:768px){
   .parchment-desk{padding:10px}

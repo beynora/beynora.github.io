@@ -2,7 +2,7 @@
 
 import { t } from "./i18n.js";
 import { computeFileSha256, verifyReceiptJsonBundle, compareFileToSeal, downloadCanonicalReceiptJson } from "./crypto_ots.js";
-import { bindPrePrintModal, buildMinuta15m, buildActaIt, copyTextToClipboard } from "./print_guard.js";
+import { bindPrePrintModal, buildMinuta15m, buildActaIt, copyTextToClipboard, setPaperGeometry } from "./print_guard.js";
 import { recordAnonymousOutcome, downloadAnonymousTelemetryJson, purgeAllLocalData } from "./telemetry.js";
 
 export function resolveSubGate(prof, current) {
@@ -39,6 +39,25 @@ export function bindEvents({
   );
   $("btnStepPrev")?.addEventListener("click", () => wizard?.setStep((wizard.getStep() || 1) - 1));
   $("btnStepNext")?.addEventListener("click", () => wizard?.setStep((wizard.getStep() || 1) + 1));
+
+  const langPrefix = globalThis.__BEYNORA_DATA__?.lang?.navPrefix ?? "";
+  $("selectLang")?.addEventListener("change", (e) => {
+    const slug = e.target.value;
+    if (slug && typeof window !== "undefined") {
+      window.location.href = `${langPrefix}${slug}/index.html`;
+    }
+  });
+  $("selectJurisdiction")?.addEventListener("change", (e) => {
+    state.jurisdictionId = e.target.value === "UNIVERSAL" ? "UNIVERSAL" : (globalThis.__BEYNORA_DATA__?.lang?.jurisdiction_id || "MX");
+    state.subGate = state.ambito === "laboral" ? resolveSubGate(activeProfile(), state.subGate) : "";
+    updateScopeUi();
+    recalculateAll();
+  });
+  $("selectPaperSize")?.addEventListener("change", (e) => {
+    state.paperSize = e.target.value === "letter" ? "letter" : "A4";
+    setPaperGeometry(state.paperSize);
+    recalculateAll();
+  });
 
   $("btnLoadDemo")?.addEventListener("click", () => {
     const demoId = state.ambito === "escolar" ? "G-11" : "G-01";
@@ -234,7 +253,7 @@ export function bindEvents({
     deskHandlers.renderHistoryDesk?.($);
   });
   $("btnSubmitFeedback")?.addEventListener("click", () => {
-    const isMxRegime = activeProfile()?.tax_regime === "MX_LISR_93";
+    const isMxRegime = Boolean(deskHandlers.isMxTax ? deskHandlers.isMxTax() : (activeProfile()?.tax_regime === "MX_LISR_93"));
     recordAnonymousOutcome({
       ambito: state.ambito,
       antiguedad: state.antiguedad,

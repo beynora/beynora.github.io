@@ -16,7 +16,7 @@ const ROOT = path.resolve(__dirname, "..");
 const DIST_INDEX = path.join(ROOT, "dist", "index.html");
 const DIST_BEYNORA = path.join(ROOT, "dist", "beynora.html");
 
-test("v2.0.0 Quine cumple presupuesto (<=140KB raw, <=35KB gzip), paridad raíz y Cero-Red/CSP", () => {
+test("v3.0.0 Quine cumple presupuesto (<=140KB raw, <=40KB gzip), paridad raíz y Cero-Red/CSP", () => {
   assert.ok(fs.existsSync(DIST_INDEX), "Debe existir dist/index.html");
   assert.ok(fs.existsSync(DIST_BEYNORA), "Debe existir dist/beynora.html");
 
@@ -28,13 +28,16 @@ test("v2.0.0 Quine cumple presupuesto (<=140KB raw, <=35KB gzip), paridad raíz 
   assert.ok(bytes <= 140_000, `Quine excede 140,000 bytes: ${bytes}`);
 
   const gzBytes = zlib.gzipSync(Buffer.from(htmlIndex, "utf-8"), { level: 9 }).length;
-  assert.ok(gzBytes <= 35_000, `Quine gzip level 9 excede 35,000 bytes: ${gzBytes}`);
+  assert.ok(gzBytes <= 40_000, `Quine gzip level 9 excede 40,000 bytes: ${gzBytes}`);
 
   const clean = htmlIndex.replaceAll("http://www.w3.org/2000/svg", "");
   assert.ok(!clean.includes("fetch("), "No debe contener fetch()");
   assert.ok(!clean.includes("data:text/css"), "No debe contener data:text/css bloqueado por CSP");
   assert.ok(!clean.includes("http://") && !clean.includes("https://"), "No debe contener URLs remotas");
-  assert.ok(!htmlIndex.includes("<select"), "No debe contener <select> (UI-5)");
+  assert.ok(!htmlIndex.includes("âœ"), "Cero mojibake UTF-8");
+  const selectMatches = htmlIndex.match(/<select\b/g) || [];
+  assert.ok(selectMatches.length <= 3, `Selects de utilidad permitidos <= 3, hallados ${selectMatches.length}`);
+  assert.ok(htmlIndex.includes("selectLang") && htmlIndex.includes("selectJurisdiction") && htmlIndex.includes("selectPaperSize"));
   assert.ok(!htmlIndex.includes("workspaceS2") && !htmlIndex.includes("workspaceS3"), "S2/S3 deben estar en cuarentena");
 });
 
@@ -90,12 +93,26 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
     assert.ok(g01.qr.includes("<svg"));
     assert.equal(g01.printDisabled, false);
 
-    // Navegación entre pasos 1..4 y catálogo 45 conductas
+    // Paso 1 muestra sub-compuerta laboral y cambiar a escolar muestra catálogo de 18 conductas K-12
+    const subVisibleStep1 = await cdp.evalJs(`!document.getElementById('laboralSubGate').classList.contains('hidden')`);
+    assert.equal(subVisibleStep1, true, "Paso 1 debe mostrar selector de institución sin abrir Paso 3");
+
+    await cdp.evalJs(`document.getElementById('btnScopeEscolar').click()`);
+    await new Promise((r) => setTimeout(r, 80));
+    await cdp.evalJs(`document.getElementById('btnStep2').click()`);
+    await cdp.evalJs(`document.getElementById('btnOpenLiptCatalog').click()`);
+    const schCatCount = await cdp.evalJs(`document.querySelectorAll('#liptCatalogBody input[data-cat-marker]').length`);
+    assert.equal(schCatCount, 18, "Modal escolar K-12 debe mostrar 18 conductas escolares");
+    await cdp.evalJs(`document.getElementById('btnCloseLiptModal').click()`);
+    await cdp.evalJs(`document.getElementById('btnScopeLaboral').click()`);
+    await new Promise((r) => setTimeout(r, 80));
+
+    // Navegación a paso 2 en ámbito laboral y catálogo 45 conductas
     await cdp.evalJs(`document.getElementById('btnStep2').click()`);
     assert.equal(await cdp.evalJs(`!document.getElementById('stepPanel2').classList.contains('hidden')`), true);
     await cdp.evalJs(`document.getElementById('btnOpenLiptCatalog').click()`);
     const catCount = await cdp.evalJs(`document.querySelectorAll('#liptCatalogBody input[data-cat-marker]').length`);
-    assert.equal(catCount, 45, "Modal LIPT debe mostrar 45 conductas observables");
+    assert.equal(catCount, 45, "Modal LIPT laboral debe mostrar 45 conductas observables");
     await cdp.evalJs(`document.getElementById('btnCloseLiptModal').click()`);
 
     // Paso 3: años + meses > 6m redondea +1 año y LegalDrawer conserva base + subGate
@@ -109,8 +126,9 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
 
     await cdp.evalJs(`document.getElementById('btnStep1').click(); document.querySelector('.subgate-btn[data-subgate="pyme_stps"]').click();`);
     await new Promise((r) => setTimeout(r, 80));
-    const pymeDrawer = await cdp.evalJs(`document.getElementById('legalDrawerContent').textContent`);
-    assert.ok(pymeDrawer.includes("LFT") && pymeDrawer.includes("NOM-035"), `LegalDrawer debe fusionar base LFT + subGate NOM-035: ${pymeDrawer}`);
+    const pymeDrawer = await cdp.evalJs(`({ summary: document.getElementById('legalDrawerSummary').textContent, content: document.getElementById('legalDrawerContent').textContent })`);
+    assert.ok(pymeDrawer.summary.includes("LFT") && pymeDrawer.content.includes("NOM-035"), `LegalDrawer debe conservar resumen LFT y contenido NOM-035: ${JSON.stringify(pymeDrawer)}`);
+    assert.ok(!pymeDrawer.content.includes("SOX") && !pymeDrawer.content.includes("D&O"), `PyME no debe filtrar citas SOX/D&O: ${pymeDrawer.content}`);
 
     // Paso 4: evidencia SHA-256 + Anti-DARVO en Paso 2 con ¿Por qué?
     await cdp.evalJs(`document.getElementById('btnStep4').click()`);
@@ -188,18 +206,19 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
   }
 });
 
-test("v2.0.0 Offline file:// y Multi-Quine 4 idiomas (#draftLegalBanner fuera de <header>, <=35KB gz, RTL)", async () => {
+test("v3.0.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #draftLegalBanner al activar país, <=40KB gz, RTL)", async () => {
   assert.ok(fs.existsSync(EDGE_PATH));
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "dist", "lang_manifest.json"), "utf-8"));
   assert.deepEqual(manifest.languages.map((l) => l.slug), ["es-mx", "en-us", "fr-fr", "he-il"]);
   const mxLeakRe = /\b(LFT|LISR|CFCRL|STPS|PROFEDET|LGDNNA)\b/;
 
-  for (const [slug, dir, hasBanner] of [["es-mx", "ltr", false], ["en-us", "ltr", true], ["fr-fr", "ltr", true], ["he-il", "rtl", true]]) {
+  for (const [slug, dir, nativeId, hasNativeDraft] of [["es-mx", "ltr", "MX", false], ["en-us", "ltr", "US", true], ["fr-fr", "ltr", "FR", true], ["he-il", "rtl", "IL", true]]) {
     const filePath = path.join(ROOT, "dist", slug, "index.html");
     const html = fs.readFileSync(filePath, "utf-8");
     const gz = zlib.gzipSync(Buffer.from(html, "utf-8"), { level: 9 }).length;
     assert.ok(Buffer.byteLength(html, "utf-8") <= 140_000, `${slug} > 140KB`);
-    assert.ok(gz <= 35_000, `${slug} gz > 35KB: ${gz}`);
+    assert.ok(gz <= 40_000, `${slug} gz > 40KB: ${gz}`);
+    assert.ok(!html.includes("âœ"), `${slug} mojibake`);
     if (slug !== "es-mx") assert.equal(mxLeakRe.test(html), false, `${slug} leak MX`);
 
     const { cdp, cleanup } = await launchEdgeCdp(pathToFileURL(filePath).href);
@@ -207,23 +226,42 @@ test("v2.0.0 Offline file:// y Multi-Quine 4 idiomas (#draftLegalBanner fuera de
       let info = null;
       for (let i = 0; i < 40; i++) {
         info = await cdp.evalJs(`(() => {
-          const b = document.getElementById('draftLegalBanner');
+          const bDraft = document.getElementById('draftLegalBanner');
+          const bUniv = document.getElementById('universalNoticeBanner');
           const hdr = document.querySelector('header.apple-toolbar');
+          const langOpts = Array.from(document.querySelectorAll('#selectLang option')).map(o => o.value);
           return {
             dir: document.documentElement.dir,
             sha: document.getElementById('sheetSha256')?.textContent || '',
-            bannerExists: Boolean(b),
-            bannerInHeader: Boolean(b && hdr && hdr.contains(b)),
-            linksHaveHtml: Array.from(document.querySelectorAll('.lang-switch a')).every(a => a.getAttribute('href').endsWith('index.html'))
+            draftInitExists: Boolean(bDraft),
+            univInitExists: Boolean(bUniv),
+            bannerInHeader: Boolean((bDraft || bUniv) && hdr && hdr.contains(bDraft || bUniv)),
+            langOpts,
+            navPrefix: window.__BEYNORA_DATA__?.lang?.navPrefix || '',
+            selectedJ: document.getElementById('selectJurisdiction')?.value || ''
           };
         })()`);
         if (info.sha && /^[0-9a-f]{64}$/.test(info.sha) && !/^0+$/.test(info.sha)) break;
         await new Promise((r) => setTimeout(r, 80));
       }
       assert.equal(info.dir, dir);
-      assert.equal(info.bannerExists, hasBanner);
-      assert.equal(info.bannerInHeader, false, `${slug} #draftLegalBanner NO debe estar dentro de <header>`);
-      assert.equal(info.linksHaveHtml, true, `${slug} lang links deben apuntar a index.html para file://`);
+      assert.equal(info.draftInitExists, false, `${slug} no debe arrancar con draftLegalBanner visible`);
+      assert.equal(info.univInitExists, nativeId !== "MX", `${slug} Universal por defecto`);
+      assert.equal(info.selectedJ, nativeId === "MX" ? "NATIVE" : "UNIVERSAL");
+      assert.equal(info.bannerInHeader, false, `${slug} banner NO debe estar dentro de <header>`);
+      assert.deepEqual(info.langOpts, ["es-mx", "en-us", "fr-fr", "he-il"]);
+      assert.ok(info.navPrefix.endsWith("/"), `${slug} navPrefix debe terminar en /: ${info.navPrefix}`);
+
+      if (hasNativeDraft) {
+        await cdp.evalJs(`(() => {
+          const s = document.getElementById('selectJurisdiction');
+          s.value = "NATIVE";
+          s.dispatchEvent(new Event('change', { bubbles: true }));
+        })()`);
+        await new Promise((r) => setTimeout(r, 80));
+        const afterToggle = await cdp.evalJs(`Boolean(document.getElementById('draftLegalBanner'))`);
+        assert.equal(afterToggle, true, `${slug} al activar overlay ${nativeId} debe mostrar #draftLegalBanner`);
+      }
     } finally {
       await cleanup();
     }

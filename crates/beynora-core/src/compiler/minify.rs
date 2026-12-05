@@ -82,14 +82,16 @@ pub(crate) fn minify_css(css: &str) -> String {
     while i < bytes.len() {
         let b = bytes[i];
         if let Some(q) = quote {
-            out.push(b as char);
-            if b == b'\\' && i + 1 < bytes.len() {
-                i += 1;
-                out.push(bytes[i] as char);
+            let ch = css[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+            if b == b'\\' && i < bytes.len() {
+                let esc = css[i..].chars().next().unwrap();
+                out.push(esc);
+                i += esc.len_utf8();
             } else if b == q {
                 quote = None;
             }
-            i += 1;
             continue;
         }
         if b == b'"' || b == b'\'' {
@@ -358,5 +360,14 @@ mod tests {
         let out = minify_html_shell(html);
         assert!(out.contains(r#"<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'">"#));
         assert!(out.contains("<div class=card><input id=inputPromovente class=inp autocomplete=off></div>"));
+    }
+
+    #[test]
+    fn test_minify_css_preserves_utf8_in_quotes() {
+        let raw = ".touch-check-card.checked::before{content:\"✓ — עברית\";color:#ffffff}";
+        let out = minify_css(raw);
+        assert!(out.contains("content:\"✓ — עברית\""), "UTF-8 dentro de comillas no debe corromperse: {}", out);
+        assert!(!out.contains("â"), "No debe generar mojibake: {}", out);
+        assert!(out.contains("#fff"));
     }
 }

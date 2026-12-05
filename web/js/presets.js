@@ -80,15 +80,6 @@ function getPresetsArray() {
   return Object.values(DEV_FALLBACK_PRESETS);
 }
 
-export function getPresetList() {
-  return getPresetsArray().map((p) => ({
-    id: p.id,
-    shortLabel: p.shortLabel,
-    nombre: p.nombre,
-    ambito: p.ambito
-  }));
-}
-
 export function getPresetById(id, now = new Date()) {
   const list = getPresetsArray();
   const base = list.find((p) => p.id === id) || list.find((p) => p.id === "BLANK") || list[0] || {};

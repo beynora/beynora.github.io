@@ -1,12 +1,12 @@
 {
   "id": "k12_school_bullying",
   "schema_version": "1.0.0",
-  "title": "School K-12 (Title VI / IX & FERPA)",
+  "title": "School K-12 (State Duty / 504 / Title VI-IX)",
   "jurisdiction_code": "US-FED",
   "tax_regime": "NONE",
   "uma_year": 2026,
   "recipient_authority": "Principal & District Superintendent",
-  "cc_authority": "Title IX Coordinator & School Liability Insurer",
+  "cc_authority": "District Civil Rights / Title IX / 504 Coordinator",
   "lipt_questions": [
     {
       "id": "LIPT-42",
@@ -39,19 +39,18 @@
   ],
   "fiduciary_gate": {
     "gate_type": "CIVIL_IN_VIGILANDO",
-    "primary_statute": "Title VI/IX, FERPA & State Duty of Care",
-    "insurance_policy_type": "School Liability Policy",
+    "primary_statute": "State Anti-Bullying & Duty of Care / Sec. 504 / Title VI-IX",
+    "insurance_policy_type": "School District Risk & Liability Carrier",
     "deterrence_threshold": 0.8
   },
   "golden_bridge": {
     "mechanism": "PEACEFUL_PROTECTION_ACCORD",
-    "statutory_article": "Title VI / FERPA / State Education Code",
-    "uma_daily_cents": 1,
-    "exempt_umas_per_year": 0,
+    "statutory_article": "State Duty of Care / HIB / 504 / FERPA",
     "rehire_clause_text": "24h Non-Stigmatizing Safety Plan",
     "garden_leave_enabled": false,
     "bridge_title": "IMMEDIATE 24H STUDENT SAFEGUARD & DUTY OF CARE:",
-    "tax_guidance_text": "Under state duty of care, Title VI/IX and FERPA: implement a written 24h safety plan, hallway supervision, non-stigmatizing seating and preserved nurse/incident logs."
+    "bridge_sheet_text": "Request a written 24h student safety plan, active hallway supervision, non-stigmatizing seating without punitive student transfer, and preservation of nurse/incident logs and FERPA educational records.",
+    "tax_guidance_text": "Note: Title VI/IX require protected-class nexus and deliberate indifference; general peer bullying relies on state anti-bullying laws and Section 504/IDEA (if disability/IEP applies); FERPA allows record inspection within 45 days."
   },
   "popperian_questions": [
     "Would staff allow this with other families?",
@@ -80,238 +79,31 @@
     ]
   },
   "legal_drawer": {
-    "summary_label": "Title VI/IX, FERPA & State Law",
+    "summary_label": "State Anti-Bullying, 504, Title VI/IX & FERPA",
     "citations": [
-      "State tort duty of care / negligent supervision.",
-      "Title VI, Title IX & FERPA record inspection rights.",
-      "Preventive notice to District Risk / Liability Carrier."
+      "State anti-bullying HIB mandate & negligent supervision tort.",
+      "Title VI/IX (protected-class bias) & Section 504/IDEA (disability).",
+      "FERPA (20 U.S.C. §1232g): 45-day education record inspection right."
     ]
   },
   "lipt_catalog": [
-    {
-      "marker": "LIPT_01",
-      "dimension": "A",
-      "label": "Supervisor restricts speaking"
-    },
-    {
-      "marker": "LIPT_02",
-      "dimension": "A",
-      "label": "Continuous interruptions"
-    },
-    {
-      "marker": "LIPT_03",
-      "dimension": "A",
-      "label": "Conflicting verbal orders"
-    },
-    {
-      "marker": "LIPT_04",
-      "dimension": "A",
-      "label": "Yelling or verbal abuse"
-    },
-    {
-      "marker": "LIPT_05",
-      "dimension": "A",
-      "label": "Persistent criticism of work"
-    },
-    {
-      "marker": "LIPT_06",
-      "dimension": "A",
-      "label": "Criticism of private life"
-    },
-    {
-      "marker": "LIPT_07",
-      "dimension": "A",
-      "label": "Relational contact barriers"
-    },
-    {
-      "marker": "LIPT_08",
-      "dimension": "A",
-      "label": "Intimidating calls or messages"
-    },
-    {
-      "marker": "LIPT_09",
-      "dimension": "A",
-      "label": "Direct verbal threats"
-    },
-    {
-      "marker": "LIPT_10",
-      "dimension": "A",
-      "label": "Written threats or warnings"
-    },
-    {
-      "marker": "LIPT_11",
-      "dimension": "A",
-      "label": "Refusal of communication"
-    },
-    {
-      "marker": "LIPT_12",
-      "dimension": "B",
-      "label": "Excluded from meetings or systems"
-    },
-    {
-      "marker": "LIPT_13",
-      "dimension": "B",
-      "label": "Retaliation after report"
-    },
-    {
-      "marker": "LIPT_14",
-      "dimension": "B",
-      "label": "Relocated away from peers"
-    },
-    {
-      "marker": "LIPT_15",
-      "dimension": "B",
-      "label": "Coworkers told not to speak"
-    },
-    {
-      "marker": "LIPT_16",
-      "dimension": "B",
-      "label": "Treated as invisible"
-    },
-    {
-      "marker": "LIPT_17",
-      "dimension": "C",
-      "label": "Slander and false rumors"
-    },
-    {
-      "marker": "LIPT_18",
-      "dimension": "C",
-      "label": "Mocking origin or disability"
-    },
-    {
-      "marker": "LIPT_19",
-      "dimension": "C",
-      "label": "Mimicking voice or gestures"
-    },
-    {
-      "marker": "LIPT_20",
-      "dimension": "C",
-      "label": "Attacks on beliefs"
-    },
-    {
-      "marker": "LIPT_21",
-      "dimension": "C",
-      "label": "Mocking nationality"
-    },
-    {
-      "marker": "LIPT_22",
-      "dimension": "C",
-      "label": "Humiliating forced tasks"
-    },
-    {
-      "marker": "LIPT_23",
-      "dimension": "C",
-      "label": "Maliciously judged work"
-    },
-    {
-      "marker": "LIPT_24",
-      "dimension": "C",
-      "label": "Decisions constantly questioned"
-    },
-    {
-      "marker": "LIPT_25",
-      "dimension": "C",
-      "label": "Obscene or insulting words"
-    },
-    {
-      "marker": "LIPT_26",
-      "dimension": "C",
-      "label": "Unwanted sexual advances"
-    },
-    {
-      "marker": "LIPT_27",
-      "dimension": "C",
-      "label": "Public reprimands"
-    },
-    {
-      "marker": "LIPT_28",
-      "dimension": "C",
-      "label": "Derogatory sarcasm"
-    },
-    {
-      "marker": "LIPT_29",
-      "dimension": "C",
-      "label": "Withholding crucial info"
-    },
-    {
-      "marker": "LIPT_30",
-      "dimension": "C",
-      "label": "Impossible deadlines"
-    },
-    {
-      "marker": "LIPT_31",
-      "dimension": "C",
-      "label": "Fabricated accusations"
-    },
-    {
-      "marker": "LIPT_32",
-      "dimension": "D",
-      "label": "Empty desk / no tasks assigned"
-    },
-    {
-      "marker": "LIPT_33",
-      "dimension": "D",
-      "label": "Meaningless tasks"
-    },
-    {
-      "marker": "LIPT_34",
-      "dimension": "D",
-      "label": "Tasks below competence"
-    },
-    {
-      "marker": "LIPT_35",
-      "dimension": "D",
-      "label": "Demoralizing constant changes"
-    },
-    {
-      "marker": "LIPT_36",
-      "dimension": "D",
-      "label": "Tasks designed to fail"
-    },
-    {
-      "marker": "LIPT_37",
-      "dimension": "D",
-      "label": "Damaged work gear or sabotage"
-    },
-    {
-      "marker": "LIPT_38",
-      "dimension": "D",
-      "label": "Withheld pay or financial harm"
-    },
-    {
-      "marker": "LIPT_39",
-      "dimension": "D",
-      "label": "Personal property destroyed"
-    },
-    {
-      "marker": "LIPT_40",
-      "dimension": "E",
-      "label": "Harsh physical punishment tasks"
-    },
-    {
-      "marker": "LIPT_41",
-      "dimension": "E",
-      "label": "Threats of physical violence"
-    },
-    {
-      "marker": "LIPT_42",
-      "dimension": "E",
-      "label": "Direct physical assault"
-    },
-    {
-      "marker": "LIPT_43",
-      "dimension": "E",
-      "label": "Induced physical harm or illness"
-    },
-    {
-      "marker": "LIPT_44",
-      "dimension": "E",
-      "label": "Unqualified degrading review"
-    },
-    {
-      "marker": "LIPT_45",
-      "dimension": "E",
-      "label": "Sexual assault or groping"
-    }
+    { "marker": "LIPT_04", "dimension": "A", "label": "Yelling or verbal abuse in class or hallway" },
+    { "marker": "LIPT_08", "dimension": "A", "label": "Intimidating calls or chat messages" },
+    { "marker": "LIPT_09", "dimension": "A", "label": "Direct verbal threats at school" },
+    { "marker": "LIPT_11", "dimension": "A", "label": "Staff omitted safety or supervision duties" },
+    { "marker": "LIPT_12", "dimension": "B", "label": "Excluded from class group or school activities" },
+    { "marker": "LIPT_13", "dimension": "B", "label": "Academic retaliation after parent notice" },
+    { "marker": "LIPT_14", "dimension": "B", "label": "Victim isolated or moved punitively" },
+    { "marker": "LIPT_15", "dimension": "B", "label": "Peers pressured to ostracize student" },
+    { "marker": "LIPT_17", "dimension": "C", "label": "Slurs, rumors or cyberbullying in group chats" },
+    { "marker": "LIPT_18", "dimension": "C", "label": "Mocking disability, race, sex or origin" },
+    { "marker": "LIPT_25", "dimension": "C", "label": "Obscene or insulting words toward minor" },
+    { "marker": "LIPT_26", "dimension": "C", "label": "Unwanted sexual remarks or touching" },
+    { "marker": "LIPT_31", "dimension": "C", "label": "Fabricated blame shifted onto victim" },
+    { "marker": "LIPT_39", "dimension": "D", "label": "Backpack, supplies or device stolen/damaged" },
+    { "marker": "LIPT_41", "dimension": "E", "label": "Threats of physical violence on campus or bus" },
+    { "marker": "LIPT_42", "dimension": "E", "label": "Hitting, shoving, tripping or physical assault" },
+    { "marker": "LIPT_43", "dimension": "E", "label": "Physical injury requiring nurse or urgent care" },
+    { "marker": "LIPT_45", "dimension": "E", "label": "Sexual assault or abuse of a minor" }
   ]
 }

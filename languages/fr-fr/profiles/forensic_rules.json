@@ -5,42 +5,35 @@
       "lang": "fr-fr",
       "pattern_terms": ["est un psychopathe", "est un incapable", "est incompétent", "est corrompu", "est un idiot", "incompétent", "corrompu", "idiot", "psychopathe"],
       "replacement": "a adopté un comportement asymétrique sans justification fonctionnelle ni conformité interne",
-      "statutory_basis": "Protection contre la diffamation (Anti-DARVO)."
+      "statutory_basis": "Remplace les jugements personnels par des faits neutres pour écarter tout grief de diffamation."
     },
     {
       "id": "RULE_VERBAL_AGGRESSION",
       "lang": "fr-fr",
       "pattern_terms": ["me hurle dessus", "m'insulte", "m'humilie", "se moque de moi"],
       "replacement": "a tenu des propos dévalorisants directs sans fondement technique devant témoins",
-      "statutory_basis": "Cadre factuel LIPT-5D."
+      "statutory_basis": "Décrit des propos observables devant témoins plutôt qu'une appréciation subjective."
     },
     {
       "id": "RULE_PRISON_THREAT",
       "lang": "fr-fr",
       "pattern_terms": ["mettre en prison", "je vais vous attaquer", "vous détruire au tribunal"],
-      "replacement": "réserve expressément toutes les voies civiles et prud'homales applicables",
-      "statutory_basis": "Ton factuel sans menaces."
+      "replacement": "réserve expressément toutes les voies civiles, administratives et prud'homales applicables",
+      "statutory_basis": "Privilégie une réserve de droits factuelle et crédible sans menaces personnelles."
     },
     {
       "id": "RULE_SCHOOL_NEGLIGENCE",
       "lang": "fr-fr",
       "pattern_terms": ["l'école protège les harceleurs", "les profs s'en fichent"],
       "replacement": "l'établissement a manqué à son obligation de vigilance et de sécurité pHARe",
-      "statutory_basis": "Art. 1242 Code civil."
+      "statutory_basis": "Invoque objectivement le manquement à l'obligation de surveillance scolaire."
     },
     {
       "id": "RULE_ENVY_RETALIATION",
       "lang": "fr-fr",
       "pattern_terms": ["me licencier par jalousie", "ils sont jaloux"],
       "replacement": "a appliqué une mesure défavorable asymétrique après signalement interne",
-      "statutory_basis": "Art. L1152-2 Code du travail."
-    },
-    {
-      "id": "RULE_COLLECTIVE_DEMONIZATION",
-      "lang": "fr-fr",
-      "pattern_terms": ["tous pareils", "tous corrompus", "complot pour me détruire"],
-      "replacement": "documente des actes précis attribuables à des personnes identifiées avec dates et preuves",
-      "statutory_basis": "Loi IV individualisation."
+      "statutory_basis": "Art. L1152-2 C. trav. : relie la mesure défavorable au signalement plutôt qu'à une supposition."
     }
   ],
   "red_flag_terms": [
@@ -58,23 +51,37 @@
       "id": "RF_LEGAL_LABEL",
       "pattern_terms": ["délit pénal", "escroquerie", "extorsion"],
       "guidance": "Décrivez le fait objectif sans qualification pénale hâtive."
+    },
+    {
+      "id": "RF_COLLECTIVE",
+      "pattern_terms": ["tous pareils", "tous corrompus", "complot pour me détruire"],
+      "guidance": "Citez des personnes identifiées, dates et preuves précises plutôt qu'une accusation générale."
     }
   ],
   "emergency_triage_terms": [
     {
       "id": "EM_PHYSICAL_VIOLENCE",
+      "scopes": ["all"],
       "pattern_terms": ["frappé", "coup", "fracture", "saignement", "arme", "couteau"],
       "guidance": "Urgence physique : appelez le 15 (SAMU) ou le 17, faites constater et saisissez la direction."
     },
     {
       "id": "EM_SEXUAL_ABUSE",
+      "scopes": ["laboral"],
       "pattern_terms": ["agression sexuelle", "attouchements", "viol", "harcèlement sexuel"],
-      "guidance": "Alerte grave : appelez le 17 / 3919 (ou 119 mineurs) et conservez les preuves médicales."
+      "guidance": "Alerte grave : appelez le 17 ou le 3919 (Violences) et conservez les preuves médicales."
+    },
+    {
+      "id": "EM_CHILD_SEXUAL_ABUSE",
+      "scopes": ["escolar"],
+      "pattern_terms": ["agression sexuelle", "attouchements", "viol", "harcèlement sexuel"],
+      "guidance": "Protection mineur : appelez le 17 ou le 119 (Enfance en danger) / 3018 et conservez les preuves."
     },
     {
       "id": "EM_SEVERE_THREAT",
+      "scopes": ["all"],
       "pattern_terms": ["menace de mort", "va me tuer", "enlèvement"],
-      "guidance": "Menace grave : appelez le 17 sans délai et informez l'Inspection ou le 3018."
+      "guidance": "Menace grave : appelez le 17 sans délai et informez l'Inspection du travail ou le 3018 (scolaire)."
     }
   ]
 }

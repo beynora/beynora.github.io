@@ -52,6 +52,7 @@ pub struct LoadedLanguageAssets {
     pub strings: serde_json::Value,
     pub profiles_dir: PathBuf,
     pub presets: serde_json::Value,
+    pub guide: serde_json::Value,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -245,11 +246,22 @@ pub fn load_language_pack(
         serde_json::json!({})
     };
 
+    let guide_path = pack_dir.join("guide.json");
+    let guide = if guide_path.exists() {
+        let g_raw = fs::read_to_string(&guide_path)
+            .map_err(|e| format!("Error leyendo {}: {}", guide_path.display(), e))?;
+        serde_json::from_str(&g_raw)
+            .map_err(|e| format!("JSON inválido en {}: {}", guide_path.display(), e))?
+    } else {
+        serde_json::Value::Null
+    };
+
     Ok(LoadedLanguageAssets {
         pack,
         strings,
         profiles_dir,
         presets,
+        guide,
     })
 }
 
@@ -363,6 +375,9 @@ pub fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bo
         "lp", "sp", "le", "se", "st", "la", "em", "df", "rx", "dc", "dp", "rg", "cl", "cp",
         "tx", "ad", "at", "cc", "rl", "rs", "de", "pl", "ps", "pf", "nm", "sl", "ss",
         "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8",
+        "draftBanner", "universalBanner", "jurisdictionNative", "jurisdictionUniversal",
+        "sheetTitleUniversalLabor", "sheetTitleUniversalSchool", "bUniversalLabor", "bUniversalSchool",
+        "tenureFmt", "specialistGuideTitle",
         "k0", "k1", "k2", "k3", "k4",
         "dt", "dm", "dn", "mt", "mp", "me", "md", "ag", "al", "ac", "as", "af",
         "f0", "f1", "f2", "f3", "f4",
@@ -377,7 +392,7 @@ pub fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bo
         if !is_mx && matches!(*k, "b2" | "b3" | "b4" | "b5" | "missingSalaryIsr" | "missingSalaryNet") {
             continue;
         }
-        if is_mx && *k == "b6" {
+        if is_mx && matches!(*k, "b6" | "draftBanner") {
             continue;
         }
         if let Some(v) = strings.get(*k) {
@@ -385,10 +400,6 @@ pub fn project_runtime_strings_for_regime(strings: &serde_json::Value, is_mx: bo
         }
     }
     serde_json::Value::Object(out)
-}
-
-pub fn project_runtime_strings(strings: &serde_json::Value) -> serde_json::Value {
-    project_runtime_strings_for_regime(strings, true)
 }
 
 fn preset_sort_rank(id: &str) -> (u8, &str) {
@@ -478,7 +489,7 @@ mod tests {
         let raw = r#"<button id=b data-i18n=btnPrintNow disabled></button><input data-i18n-placeholder="phDom">"#;
         let out = hydrate_html_i18n(raw, &s);
         assert_eq!(out, r#"<button id=b disabled>Print</button><input placeholder="Street &amp; Ave">"#);
-        let proj = project_runtime_strings(&s);
+        let proj = project_runtime_strings_for_regime(&s, true);
         assert!(proj.get("btnStealth").is_some());
         assert!(proj.get("btnPrintNow").is_none());
         assert!(proj.get("b5").is_some());

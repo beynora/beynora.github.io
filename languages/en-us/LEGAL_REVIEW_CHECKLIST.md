@@ -26,3 +26,8 @@ To promote `languages/en-us/lang.toml` from `status = "draft_legal_review"` to `
 - Reviewer Name & Bar License State/Number: `____________________`
 - Review Date (UTC ISO-8601): `____________________`
 - Scope Approved: `[ ] Corporate Labor  [ ] K-12 School Safety`
+
+
+## Dual Governance (v3.0.0)
+- **Universal Mode (`UNIVERSAL`, global default)**: `universal_ready` — relies strictly on neutral factual/evidentiary invariants across Common Law and Civil Law without statutory lock-in.
+- **US Country Overlay (`US`, explicit opt-in)**: `draft_legal_review` — surfaces `#draftLegalBanner` when selected and renders the Specialist-Attorney Selector Guide (Plaintiff Employment / Federal EEO-OSC / Title IX-504) plus free public routes (EEOC, NLRB, U.S. OSC, OCR, `988`, Childhelp). Do not promote `lang.toml` to `human` without written bar counsel sign-off.

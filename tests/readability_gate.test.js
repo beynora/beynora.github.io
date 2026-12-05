@@ -165,6 +165,7 @@ test("v1.0.0 SLICE-79: Cobertura 100% Multi-Quine y legibilidad EN (Flesch >= 60
     const str = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", slug, "strings.json"), "utf-8"));
     const corp = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", slug, "profiles", "corporate_labor.json"), "utf-8"));
     const sch = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", slug, "profiles", "k12_school_bullying.json"), "utf-8"));
+    assert.equal(sch.lipt_catalog.length, 18, `${slug} k12_school_bullying debe tener catálogo de 18 conductas`);
     const corpus = [
       ...uiKeys.map((k) => str[k]),
       ...corp.lipt_questions.map((q) => q.prompt),
@@ -220,6 +221,7 @@ test("v1.0.1 SLICE-89: Compuerta Abjad he-IL (<= 5.8 letras/palabra, <= 14 palab
   ].filter(Boolean);
 
   const score = scoreHebrewAbjadReadability(corpusItems.join("\n"));
+  assert.equal(schHe.lipt_catalog.length, 18, "he-IL k12_school_bullying debe tener catálogo de 18 conductas");
   assert.equal(score.skippedShortCowan, false);
   assert.ok(score.meanLettersPerWord <= 5.8, `he-IL promedio letras/palabra Abjad excede 5.8: ${score.meanLettersPerWord.toFixed(2)}`);
   assert.ok(score.meanWordsPerSentence <= 14.0, `he-IL promedio palabras/oración excede 14: ${score.meanWordsPerSentence.toFixed(2)}`);

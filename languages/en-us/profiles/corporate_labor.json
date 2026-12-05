@@ -39,52 +39,60 @@
   ],
   "fiduciary_gate": {
     "gate_type": "SOX_WHISTLEBLOWER",
-    "primary_statute": "Title VII, EEOC & SOX §301/806",
-    "insurance_policy_type": "D&O Liability Policy",
+    "primary_statute": "Title VII, NLRA §7 & SOX §301/806",
+    "insurance_policy_type": "Corporate Risk / D&O Policy",
     "deterrence_threshold": 0.75
   },
   "golden_bridge": {
     "mechanism": "MUTUAL_AGREEMENT_SETTLEMENT",
-    "statutory_article": "EEOC Mediation & SOX §806",
-    "uma_daily_cents": 1,
-    "exempt_umas_per_year": 0,
-    "rehire_clause_text": "Neutral Reference / Eligible for Rehire",
+    "statutory_article": "EEOC / NLRB / SOX §806 Preservation",
+    "rehire_clause_text": "Neutral Reference clause",
     "garden_leave_enabled": true,
-    "bridge_title": "COOPERATIVE RESOLUTION & D&O PRESERVATION:",
-    "tax_guidance_text": "Declarative tax notice: verify physical-injury exclusion under IRC §104(a)(2) vs taxable back pay."
+    "bridge_title": "PRESERVATION, ANTI-RETALIATION & RESOLUTION:",
+    "bridge_sheet_text": "Written demand for impartial inquiry, anti-retaliation hold and evidence preservation, expressly reserving all rights to communicate with EEOC, SEC, OSHA, NLRB or OIG (NLRA §7 / SEC Rule 21F-17).{guidance}{rehire}{extra}",
+    "tax_guidance_text": "Private guidance (not printed): IRC §104(a)(2) excludes only personal physical injury/sickness damages; back pay & non-physical claims are taxable. Employees age 40+ retain OWBPA 21-day review / 7-day revocation rights. Verify with CPA/counsel."
   },
   "sub_gates": [
     {
       "id": "corporate_sox",
-      "label": "Enterprise / SOX",
+      "label": "Public Co. / SOX",
+      "prescription_warn_days": 150,
+      "oversight_basis": "SOX §301/806 (publicly traded securities/fraud)",
+      "insurance_policy_type": "D&O Liability Policy",
       "primary_statute": "SOX §301/806 governance",
       "cc_authority": "Audit Committee & D&O Carrier",
-      "clause_text": "Preventive audit hold & D&O notice.",
+      "clause_text": "Preventive audit hold for publicly traded financial/compliance disclosures.",
       "legal_citations": [
-        "SOX §301/806 & D&O policy.",
-        "IRC §104(a)(2) guidance."
+        "SOX §301/806 (180-day OSHA deadline for covered public-company disclosures).",
+        "SEC Rule 21F-17(a) protected agency reporting rights."
       ]
     },
     {
       "id": "private_eeoc",
       "label": "Private / EEOC",
-      "primary_statute": "Title VII & EEOC 180/300d",
-      "cc_authority": "EEOC & Civil Rights Commission",
-      "clause_text": "Preservation for EEOC mediation.",
+      "prescription_warn_days": 150,
+      "oversight_basis": "Title VII (≥15 employees, protected class) & NLRA §7",
+      "insurance_policy_type": "EPLI / Employer Liability",
+      "primary_statute": "Title VII & NLRA §7",
+      "cc_authority": "EEOC & State FEPA",
+      "clause_text": "Preservation for EEOC / FEPA charge (180/300d) and NLRA §7 concerted activity (6m).",
       "legal_citations": [
-        "Title VII / NLRB §7.",
-        "IRC §104(a)(2) guidance."
+        "Title VII 42 U.S.C. §2000e (≥15 employees, protected class) & NLRA §7 (McLaren Macomb carve-out).",
+        "Verify state FEPA 180/300-day filing deadline and IRC §104(a)(2) tax limits with counsel."
       ]
     },
     {
       "id": "federal_merit",
-      "label": "Public / OSC",
-      "primary_statute": "WPA 5 U.S.C. §2302",
-      "cc_authority": "Inspector General & OSC",
-      "clause_text": "WPA disclosure hold for OIG/OSC.",
+      "label": "Federal / OSC",
+      "prescription_warn_days": 35,
+      "oversight_basis": "WPA 5 U.S.C. §2302 & Federal EEO (45-day Counselor rule)",
+      "insurance_policy_type": "",
+      "primary_statute": "WPA 5 U.S.C. §2302 / 29 C.F.R. §1614",
+      "cc_authority": "Agency EEO Counselor, OIG & U.S. OSC",
+      "clause_text": "Federal whistleblower hold for OIG/OSC and strict 45-day EEO Counselor preservation.",
       "legal_citations": [
-        "WPA 5 U.S.C. §2302(b)(8).",
-        "IRC §104(a)(2) review."
+        "29 C.F.R. §1614.105(a)(1): STRICT 45-day deadline to contact Federal EEO Counselor.",
+        "WPA 5 U.S.C. §2302(b)(8) protected disclosures to OIG / U.S. OSC."
       ]
     }
   ],

@@ -5,42 +5,35 @@
       "lang": "en-us",
       "pattern_terms": ["is a psychopath", "is incompetent", "is a scumbag", "is an idiot", "is corrupt", "is a jerk", "incompetent", "corrupt", "idiot", "psychopath", "scumbag"],
       "replacement": "engaged in asymmetric conduct lacking operational justification and inconsistent with internal policy",
-      "statutory_basis": "Anti-DARVO defamation guard."
+      "statutory_basis": "Replaces personal insults with neutral behavioral phrasing to prevent defamation counterclaims."
     },
     {
       "id": "RULE_VERBAL_AGGRESSION",
       "lang": "en-us",
       "pattern_terms": ["yells at me", "insults me", "humiliates me", "mocks me"],
       "replacement": "made direct disparaging statements lacking operational basis in the presence of colleagues",
-      "statutory_basis": "LIPT-5D factual behavioral framing."
+      "statutory_basis": "States observable verbal behavior before witnesses rather than subjective characterization."
     },
     {
       "id": "RULE_PRISON_THREAT",
       "lang": "en-us",
       "pattern_terms": ["put them in jail", "lock them up", "i will sue you", "destroy them in court"],
       "replacement": "expressly preserves all civil and administrative remedies available under applicable law",
-      "statutory_basis": "Factual preservation tone without threats."
+      "statutory_basis": "Replaces personal threats with calm legal rights reservation admissible in court."
     },
     {
       "id": "RULE_SCHOOL_NEGLIGENCE",
       "lang": "en-us",
       "pattern_terms": ["school protects bullies", "teachers dont care", "teachers don't care", "covers up delinquents"],
       "replacement": "school administration omitted required supervision and student safety protocols",
-      "statutory_basis": "Duty-of-care negligence framing."
+      "statutory_basis": "Frames institutional failure as an objective duty-of-care omission."
     },
     {
       "id": "RULE_ENVY_RETALIATION",
       "lang": "en-us",
       "pattern_terms": ["firing me out of jealousy", "they are jealous of me"],
       "replacement": "executed an asymmetric adverse change in working conditions and channel access",
-      "statutory_basis": "Protected-activity retaliation framing."
-    },
-    {
-      "id": "RULE_COLLECTIVE_DEMONIZATION",
-      "lang": "en-us",
-      "pattern_terms": ["everyone is the same", "all of them are corrupt", "conspiracy to destroy me"],
-      "replacement": "documents specific acts attributable to identified individuals with verifiable dates and channels",
-      "statutory_basis": "Ley IV individualization guard."
+      "statutory_basis": "Describes observable adverse job actions rather than unprovable personal motives."
     }
   ],
   "red_flag_terms": [
@@ -58,23 +51,37 @@
       "id": "RF_LEGAL_LABEL",
       "pattern_terms": ["felony", "fraud", "extortion", "criminal"],
       "guidance": "Avoid criminal conclusions: state verifiable observable facts."
+    },
+    {
+      "id": "RF_COLLECTIVE",
+      "pattern_terms": ["everyone is the same", "all of them are corrupt", "conspiracy to destroy me"],
+      "guidance": "Name specific people, dates and channels instead of blaming an entire group."
     }
   ],
   "emergency_triage_terms": [
     {
       "id": "EM_PHYSICAL_VIOLENCE",
+      "scopes": ["all"],
       "pattern_terms": ["punched", "assaulted", "fracture", "bleeding", "weapon", "knife", "gun"],
       "guidance": "Physical danger: call 911 now, seek urgent medical care and request a clinical report."
     },
     {
       "id": "EM_SEXUAL_ABUSE",
+      "scopes": ["laboral"],
       "pattern_terms": ["sexual assault", "sexual abuse", "groped", "rape"],
-      "guidance": "Potential sexual violence: call 911 or local authorities and preserve medical/police records."
+      "guidance": "Potential sexual violence: call 911 or RAINN (1-800-656-4673) and preserve medical/police records."
+    },
+    {
+      "id": "EM_CHILD_SAFETY",
+      "scopes": ["escolar"],
+      "pattern_terms": ["sexual assault", "sexual abuse", "groped", "rape", "suicide", "self-harm"],
+      "guidance": "Child safety crisis: call 911, 988 Suicide & Crisis Lifeline, or Childhelp (1-800-422-4453) immediately."
     },
     {
       "id": "EM_SEVERE_THREAT",
+      "scopes": ["all"],
       "pattern_terms": ["death threat", "going to kill me", "kill you", "kidnap"],
-      "guidance": "Severe threat: prioritize physical safety via 911 and notify law enforcement / Title IX or HR immediately."
+      "guidance": "Severe threat: prioritize safety via 911 (or 988 in distress) and notify law enforcement / HR or District immediately."
     }
   ]
 }

@@ -20,6 +20,8 @@ pub struct RedFlagRuleOwned {
     pub id: String,
     pub pattern_terms: Vec<String>,
     pub guidance: String,
+    #[serde(default)]
+    pub scopes: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -196,7 +198,21 @@ pub fn detect_red_flags(raw_text: &str) -> Vec<RedFlagMatch> {
 
 /// Detecta señales de violencia física, abuso sexual o amenazas graves para triaje de emergencia (Arbitraje 26).
 pub fn detect_emergency_triage(raw_text: &str) -> Vec<RedFlagMatch> {
-    scan_term_rules(raw_text, emergency_triage_rules())
+    detect_emergency_triage_scoped(raw_text, "all")
+}
+
+/// Filtra triaje de emergencia por ámbito (`"laboral"` adulto vs. `"escolar"` menor) devolviendo todas las coincidencias activas.
+fn detect_emergency_triage_scoped(raw_text: &str, scope: &str) -> Vec<RedFlagMatch> {
+    let filtered: Vec<RedFlagRuleOwned> = emergency_triage_rules()
+        .iter()
+        .filter(|r| {
+            scope.eq_ignore_ascii_case("all")
+                || r.scopes.is_empty()
+                || r.scopes.iter().any(|s| s == "all" || s.eq_ignore_ascii_case(scope))
+        })
+        .cloned()
+        .collect();
+    scan_term_rules(raw_text, &filtered)
 }
 
 #[cfg(test)]
@@ -300,5 +316,18 @@ mod tests {
             res.sanitized_text
         );
         assert!(res.sanitized_text.starts_with("Mi jefe incurre en conducta"));
+    }
+
+    #[test]
+    fn test_detect_emergency_triage_scoped_isolates_school_and_labor() {
+        let school = detect_emergency_triage_scoped("Reporto acoso sexual en escuela.", "escolar");
+        let school_ids: Vec<&str> = school.iter().map(|h| h.id.as_str()).collect();
+        assert!(school_ids.contains(&"EM_CHILD_ABUSE"));
+        assert!(!school_ids.contains(&"EM_SEXUAL_ABUSE"));
+
+        let labor = detect_emergency_triage_scoped("Reporto acoso sexual en planta.", "laboral");
+        let labor_ids: Vec<&str> = labor.iter().map(|h| h.id.as_str()).collect();
+        assert!(labor_ids.contains(&"EM_SEXUAL_ABUSE"));
+        assert!(!labor_ids.contains(&"EM_CHILD_ABUSE"));
     }
 }

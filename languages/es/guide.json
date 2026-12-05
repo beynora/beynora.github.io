@@ -1,0 +1,40 @@
+{
+  "l": [
+    "Busca:",
+    "Evita:",
+    "Verifica licencia:",
+    "Rutas gratuitas oficiales:",
+    "5 preguntas filtro (3 min):",
+    "Entrega en cita:",
+    "Hoja impresa + recibo JSON SHA-256 + archivos sellados."
+  ],
+  "q": [
+    "¿Representas solo a trabajadores o familias sin conflicto con la institución?",
+    "Según la fecha del hecho, ¿cuál es el plazo legal más corto en esta ciudad?",
+    "¿Qué normas locales conviene agregar o quitar antes de entregar el escrito?",
+    "¿Alguna cláusula requiere espera obligatoria o aviso previo aquí?",
+    "¿Cuáles son tus honorarios por escrito antes de actuar?"
+  ],
+  "u": [
+    "Abogado laboralista defensor de trabajadores / despido y acoso|Abogado generalista o de empresas|Colegio de Abogados oficial de tu ciudad|Inspectoría del Trabajo, Procuraduría laboral gratuita o sindicato",
+    "Abogado en función pública / derecho administrativo laboral|Abogado civil generalista|Colegio de Abogados oficial de tu ciudad|Defensoría del Pueblo, Contraloría o Órgano de Ética pública",
+    "Abogado en derecho educativo y responsabilidad civil escolar|Abogado penal o generalista sin experiencia escolar|Colegio de Abogados oficial de tu ciudad|Autoridad educativa regional, Defensoría de la Niñez o asistencia legal gratuita"
+  ],
+  "n": [
+    "Abogado laboralista (defensa del trabajador / CFCRL y Tribunales Laborales)|Gestores informales o abogados de empresa|Registro Nacional de Profesionistas (SEP)|PROFEDET gratuita y Centro de Conciliación Laboral (CFCRL)",
+    "Abogado burocrático / administrativo (TFCA / OIC / Amparo)|Abogado mercantil o laboral privado puro|Registro Nacional de Profesionistas (SEP)|Procuraduría de los Trabajadores al Servicio del Estado / SFP OIC",
+    "Abogado en responsabilidad civil escolar (Art. 1924 CC) y amparo educativo|Abogado sin litigio civil o educativo|Registro Nacional de Profesionistas (SEP)|Autoridad Educativa (SEP), SIPINNA o Comisión de Derechos Humanos"
+  ],
+  "t": [
+    "Trabajo (Invariantes Universales)",
+    "Escuela (Deber de Custodia)",
+    "SOLICITUD DE PRESERVACIÓN Y PROTECCIÓN:",
+    "Dirección / Cumplimiento",
+    "Supervisión Escolar"
+  ],
+  "g": [
+    ["univ_corp","Empresa / Corporativo","Invariantes Probatorios Universales","Dirección / Cumplimiento / Auditoría","Preservación de evidencias, investigación imparcial y cese de represalias.",["Fijación cronológica de hechos y acuse físico.","Deber de preservación documental y no represalia.","Verifique los plazos legales locales con un especialista."]],
+    ["univ_smb","PyME / Negocio Local","Registro Probatorio Objetivo","Dirección / Representación Legal","Constancia fehaciente de hechos y solicitud de solución pacífica.",["Cronología verificable y resguardo de pruebas.","Tono factual sin calificaciones penales ni difamatorias.","Verifique los plazos legales locales con un especialista."]],
+    ["univ_pub","Sector Público","Integridad y Control Administrativo","Órgano Interno / Defensoría / Control Público","Escrito con fecha cierta ante instancia administrativa competente.",["Registro escrito con sello oficial de recepción.","Protección contra represalias y conservación de expediente.","Verifique los plazos administrativos locales (suelen ser breves)."]]
+  ]
+}

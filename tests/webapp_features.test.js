@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { getPresetList, getPresetById } from "../web/js/presets.js";
+import { getPresetById } from "../web/js/presets.js";
 import { sanitizeForensicText, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "../web/js/linter_forense.js";
 import { evaluateDag } from "../web/js/dag_engine.js";
 import { calculateFiduciaryTax } from "../web/js/tax_calculator.js";
@@ -18,14 +18,16 @@ import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
 import { t, detectLangSlugFromLocation } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
 import { canonicalizeAndHash, verifyReceiptJsonBundle, computeFileSha256 } from "../web/js/crypto_ots.js";
-import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt } from "../web/js/print_guard.js";
+import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt, setPaperGeometry } from "../web/js/print_guard.js";
 import { defaultSubGate } from "../web/js/events_binder.js";
+import { resolveJurisdictionView, buildSpecialistGuide } from "../web/js/jurisdiction_resolver.js";
 
 const VECTORS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "receipt_v2_vectors.json");
 
 test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () => {
-  const list = getPresetList();
-  assert.deepEqual(list.map((x) => x.id), ["G-01", "G-11", "BLANK"]);
+  assert.equal(getPresetById("G-01").id, "G-01");
+  assert.equal(getPresetById("G-11").id, "G-11");
+  assert.equal(getPresetById("BLANK").id, "BLANK");
 
   const g01 = getPresetById("G-01");
   assert.equal(g01.ambito, "laboral");
@@ -248,22 +250,26 @@ test("v1.0.0 SLICE-76: Régimen fiscal declarativo no-MX y formato moneda multi-
   globalThis.__BEYNORA_DATA__ = {
     lang: { code: "fr-fr", locale: "fr_FR", currency: "EUR" }
   };
-  assert.ok(formatMxnFromCents(125000, "fr-fr").startsWith("€"));
+  const frFmt = formatMxnFromCents(125000, "fr-fr");
+  assert.ok(frFmt.endsWith("€") && !frFmt.startsWith("€"), `EUR FR debe ir posfijo: ${frFmt}`);
 
   const bridgeBox = { innerHTML: "" };
+  const fgBox = { innerHTML: "" };
   globalThis.document = {
-    getElementById: (id) => (id === "sheetGoldenBridge" ? bridgeBox : null),
+    getElementById: (id) => (id === "sheetGoldenBridge" ? bridgeBox : id === "fiduciaryGateBox" ? fgBox : null),
     querySelector: () => null
   };
   try {
     renderNotarialSheet({
-      state: { ambito: "laboral", lang: "en-us", fecha: "2026-12-01", hechosSanitizados: "Written retaliation notice.", liptMarkers: ["LIPT_12"], goldenBridgeAccepted: true },
+      state: { ambito: "laboral", lang: "en-us", fecha: "2026-12-01", hechosSanitizados: "Written retaliation notice.", liptMarkers: ["LIPT_12"], goldenBridgeAccepted: true, gardenLeaveAccepted: false },
       profile: {
         tax_regime: "US_IRC_104_GUIDANCE",
         golden_bridge: {
-          bridge_title: "RESOLUTION & SEVERANCE ACCORD (EEOC / SOX):",
-          rehire_clause_text: "Eligible for Rehire",
-          tax_guidance_text: "Confirm IRC §104(a)(2) tax treatment with counsel."
+          bridge_title: "PRESERVATION, ANTI-RETALIATION & RESOLUTION:",
+          rehire_clause_text: "Neutral Reference clause",
+          garden_leave_enabled: true,
+          bridge_sheet_text: "Demand anti-retaliation hold preserving EEOC/SEC/NLRB rights.{guidance}{rehire}",
+          tax_guidance_text: "Private guidance (not printed): Confirm IRC §104(a)(2) tax treatment with counsel."
         }
       },
       dagEval: { classification: "PreventiveEarlyWarning" },
@@ -273,8 +279,66 @@ test("v1.0.0 SLICE-76: Régimen fiscal declarativo no-MX y formato moneda multi-
     globalThis.document = prevDoc;
     globalThis.__BEYNORA_DATA__ = prevData;
   }
-  assert.ok(bridgeBox.innerHTML.includes("IRC §104(a)(2)"));
+  assert.ok(bridgeBox.innerHTML.includes("EEOC/SEC/NLRB"));
+  assert.ok(!bridgeBox.innerHTML.includes("IRC §104(a)(2)"), "Guía fiscal privada no debe imprimirse en hoja");
+  assert.ok(!bridgeBox.innerHTML.includes("Neutral Reference"), "Desmarcar Rehire/Garden Leave debe omitir cláusula");
   assert.ok(!bridgeBox.innerHTML.includes("LFT") && !bridgeBox.innerHTML.includes("LISR") && !bridgeBox.innerHTML.includes("CFCRL"));
+});
+
+test("v3.0.0 Universal vs Overlay, Plazos por subGate, Triage Scoped y Guía Especialista", () => {
+  const prevData = globalThis.__BEYNORA_DATA__;
+  try {
+    const usLab = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "languages", "en-us", "profiles", "corporate_labor.json"), "utf-8"));
+    const strEn = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "languages", "en-us", "strings.json"), "utf-8"));
+    const mockData = {
+      lang: { code: "en-us", slug: "en-us", jurisdiction_id: "US", defaultJurisdiction: "UNIVERSAL", status: "draft_legal_review", page_size: "letter", locale: "en_US", currency: "USD", prescriptionWarnDays: 150 },
+      strings: strEn,
+      profiles: { corporate_labor: usLab, k12_school_bullying: {} },
+      emergencyTriageTerms: [
+        { id: "EM_SEXUAL_ABUSE", scopes: ["laboral"], pattern_terms: ["sexual harassment"], guidance: "EEOC / 911" },
+        { id: "EM_CHILD_ABUSE", scopes: ["escolar"], pattern_terms: ["sexual harassment"], guidance: "Childhelp / 911" },
+        { id: "EM_SEVERE_THREAT", scopes: ["all"], pattern_terms: ["death threat"], guidance: "Call 911" }
+      ]
+    };
+    globalThis.__BEYNORA_DATA__ = mockData;
+
+    const vUniv = resolveJurisdictionView({ data: mockData, ambito: "laboral" });
+    assert.equal(vUniv.isUniversal, true);
+    assert.equal(vUniv.status, "universal_ready");
+    assert.equal(vUniv.paperSize, "A4");
+    assert.equal(vUniv.prescriptionWarnDays, 60);
+    assert.ok(!JSON.stringify(vUniv.profile.sub_gates).includes("SOX"));
+
+    const vUsFed = resolveJurisdictionView({ data: mockData, jurisdictionId: "US", ambito: "laboral", subGateId: "federal_merit" });
+    assert.equal(vUsFed.isUniversal, false);
+    assert.equal(vUsFed.prescriptionWarnDays, 35);
+    assert.equal(vUsFed.activeSubGate.insurance_policy_type, "");
+    assert.equal(vUsFed.bannerMode, "draft");
+
+    const rxFed = evaluatePrescriptionAlert({ fechaStr: "2026-10-25", isLabor: true, now: new Date("2026-12-04T12:00:00Z"), warnDays: vUsFed.prescriptionWarnDays });
+    assert.equal(rxFed?.type, "prescription_warn");
+    assert.equal(rxFed?.warnDays, 35);
+
+    const triLabor = detectEmergencyTriage("Death threat and sexual harassment reported.", { ambito: "laboral", rules: mockData.emergencyTriageTerms });
+    assert.deepEqual(triLabor.map((x) => x.id), ["EM_SEXUAL_ABUSE", "EM_SEVERE_THREAT"]);
+
+    const triSchool = detectEmergencyTriage("Sexual harassment in class.", { ambito: "escolar", rules: mockData.emergencyTriageTerms });
+    assert.deepEqual(triSchool.map((x) => x.id), ["EM_CHILD_ABUSE"]);
+
+    const gUsPub = buildSpecialistGuide({ langCode: "en-us", jurisdictionId: "US", ambito: "laboral", subGateId: "federal_merit" });
+    assert.ok(gUsPub.freeRoute.includes("45-day"));
+    const gFrSch = buildSpecialistGuide({ langCode: "fr-fr", jurisdictionId: "FR", ambito: "escolar" });
+    assert.ok(gFrSch.freeRoute.includes("3018"));
+    const gIlPriv = buildSpecialistGuide({ langCode: "he-il", jurisdictionId: "IL", ambito: "laboral" });
+    assert.ok(gIlPriv.freeRoute.includes("1202/1203"));
+
+    const paperA4 = setPaperGeometry("A4");
+    assert.equal(paperA4.w, "210mm");
+    const paperLetter = setPaperGeometry("letter");
+    assert.equal(paperLetter.w, "215.9mm");
+  } finally {
+    globalThis.__BEYNORA_DATA__ = prevData;
+  }
 });
 
 test("v1.0.1 SLICE-81/85/86: Presets en arreglo ordenado, defaultSubGate FR/HE, prescriptionWarnDays multi-país y errores localizados", async () => {
@@ -289,7 +353,9 @@ test("v1.0.1 SLICE-81/85/86: Presets en arreglo ordenado, defaultSubGate FR/HE, 
         { id: "BLANK", shortLabel: "+ Cas vierge", ambito: "laboral" }
       ]
     };
-    assert.deepEqual(getPresetList().map((x) => x.id), ["G-01", "G-11", "BLANK"]);
+    assert.equal(getPresetById("G-01").shortLabel, "Travail");
+    assert.equal(getPresetById("G-11").shortLabel, "École");
+    assert.equal(getPresetById("BLANK").shortLabel, "+ Cas vierge");
     assert.equal(defaultSubGate({ sub_gates: [{ id: "enterprise_cse" }, { id: "pme_inspection" }] }), "enterprise_cse");
     assert.equal(defaultSubGate({ sub_gates: [{ id: "corp_board" }] }), "corp_board");
 

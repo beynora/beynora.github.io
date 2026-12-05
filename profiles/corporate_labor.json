@@ -75,6 +75,9 @@
     {
       "id": "public_oic",
       "label": "Gobierno / OIC",
+      "prescription_warn_days": 45,
+      "oversight_basis": "LGRA, LFTSE / LFT Art. 51 y CONAPRED",
+      "insurance_policy_type": "",
       "primary_statute": "LGRA, LFTSE / LFT Art. 51, CONAPRED",
       "cc_authority": "OIC, ASF y CONAPRED",
       "clause_text": "Notificación preventiva LGRA ante OIC/ASF y no represalia Art. 1° Const.",

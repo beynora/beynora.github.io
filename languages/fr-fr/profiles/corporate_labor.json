@@ -38,53 +38,61 @@
     }
   ],
   "fiduciary_gate": {
-    "gate_type": "SOX_WHISTLEBLOWER",
-    "primary_statute": "C. trav. L1152-1 & Loi Sapin II",
-    "insurance_policy_type": "Responsabilité Civile Dirigeants",
+    "gate_type": "FR_PROTECTION",
+    "primary_statute": "C. trav. L1152-1, L4121-1 & Loi Sapin II",
+    "insurance_policy_type": "Responsabilité Civile Employeur",
     "deterrence_threshold": 0.75
   },
   "golden_bridge": {
-    "mechanism": "MUTUAL_AGREEMENT_SETTLEMENT",
-    "statutory_article": "Art. L1152-1 / L4121-1 C. trav.",
-    "uma_daily_cents": 1,
-    "exempt_umas_per_year": 0,
-    "rehire_clause_text": "Certificat neutre / Départ apaisé",
+    "mechanism": "PROTECTIVE_MEASURES",
+    "statutory_article": "Art. L4121-1 / L1152-1 C. trav.",
+    "rehire_clause_text": "Certificat de travail neutre le cas échéant",
     "garden_leave_enabled": true,
-    "bridge_title": "PROTOCOLE D'ACCORD AMIABLE (L1152-1 / L4121-1) :",
-    "tax_guidance_text": "Régime CGI art. 80 duodecies : vérifier avec un conseil l'exonération des dommages et intérêts / indemnité légale."
+    "bridge_title": "MESURES DE PROTECTION ET PRÉVENTION (L4121-1) :",
+    "bridge_sheet_text": "Demande écrite de cessation immédiate des agissements, enquête impartiale (CSE / Référent), maintien des droits sans représailles (L1152-2) et entretien écrit{guidance}.{rehire}{extra}",
+    "tax_guidance_text": "Repère privé (non imprimé) : en France, une transaction (Art. 2044 C. civ.) signée avant notification du licenciement est nulle (Cass. soc. 29 mai 1996). Une sortie amiable en poste passe par une rupture conventionnelle homologuée (L1237-11 : 15j rétractation + 15j DREETS, contribution patronale 30 %, plafond CGI art. 80 duodecies)."
   },
   "sub_gates": [
     {
       "id": "enterprise_cse",
       "label": "Entreprise / CSE",
+      "prescription_warn_days": 300,
+      "oversight_basis": "C. trav. L1152-1, L4121-1 & Saisine CSE",
+      "insurance_policy_type": "Responsabilité Civile Dirigeants",
       "primary_statute": "C. trav. L1152-1 & CSE",
-      "cc_authority": "CSE et Référent Harcèlement",
-      "clause_text": "Saisine CSE et obligation de sécurité (L4121-1).",
+      "cc_authority": "CSE (CSSCT) et Médecine du travail",
+      "clause_text": "Alerte obligation de sécurité de résultat (L4121-1) et droit d'alerte CSE.",
       "legal_citations": [
-        "Code du travail L1152-1 / L4121-1.",
-        "CGI art. 80 duodecies."
+        "Code du travail L1152-1 (harcèlement moral), L1152-2 (protection) et L4121-1 (sécurité).",
+        "Prescription CPH : 5 ans (faits) / 12 mois après rupture (Art. L1471-1)."
       ]
     },
     {
       "id": "pme_inspection",
       "label": "PME / DREETS",
+      "prescription_warn_days": 300,
+      "oversight_basis": "C. trav. L1152-1 & Inspection du travail",
+      "insurance_policy_type": "Responsabilité Civile Entreprise",
       "primary_statute": "L1152-1 & DREETS",
-      "cc_authority": "Inspection du travail et Médecin",
-      "clause_text": "Prévention et conciliation avant Prud'hommes.",
+      "cc_authority": "Inspection du travail (DREETS) et Médecin",
+      "clause_text": "Prévention et demande d'enquête écrite avant saisine prud'homale.",
       "legal_citations": [
-        "C. trav. L1152-1 & Inspection.",
-        "CGI art. 80 duodecies."
+        "Code du travail L1152-1 / L4121-1 & saisine Inspection du travail (DREETS).",
+        "Prescription CPH : 5 ans en poste / 12 mois après notification de rupture."
       ]
     },
     {
       "id": "public_referent",
       "label": "Public / Référent",
-      "primary_statute": "CGFP L133-2 & Sapin II",
-      "cc_authority": "Référent & Défenseur des droits",
-      "clause_text": "Protection fonctionnelle Sapin II sans représailles.",
+      "prescription_warn_days": 45,
+      "oversight_basis": "CGFP art. L133-2, L134-1 & Loi Sapin II / Waserman",
+      "insurance_policy_type": "",
+      "primary_statute": "CGFP L133-2 & Loi 2022-401",
+      "cc_authority": "Référent alerte, Déontologue et Défenseur des droits",
+      "clause_text": "Demande de protection fonctionnelle (CGFP L134-1) et garantie anti-représailles.",
       "legal_citations": [
-        "CGFP L133-2 & Sapin II.",
-        "CGI art. 80 duodecies."
+        "CGFP L133-2 (harcèlement) & L134-1 (protection fonctionnelle) + Loi Waserman 2022-401.",
+        "DÉLAI CRITIQUE : 2 mois (60j) pour recours devant le Tribunal administratif (Art. R421-1 CJA)."
       ]
     }
   ],

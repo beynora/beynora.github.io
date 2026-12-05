@@ -236,7 +236,7 @@ fn test_v08_art93_under_six_months_and_sub_gates() {
     let school: Profile = serde_json::from_str(&read_workspace_file("profiles/k12_school_bullying.json"))
         .expect("Perfil k12_school_bullying.json válido");
     assert_eq!(labor.schema_version, "0.9.1");
-    assert_eq!(school.schema_version, "0.9.1");
+    assert_eq!(school.schema_version, "1.0.0");
     assert_eq!(labor.sub_gates.len(), 3);
     assert_eq!(labor.sub_gates[0].id, "corporate_sox");
     assert_eq!(labor.sub_gates[1].id, "pyme_stps");
@@ -319,7 +319,8 @@ fn test_v101_multilang_profiles_packs_and_geometry_guard() {
             let prof: Profile = serde_json::from_str(&read_workspace_file(&p_path))
                 .unwrap_or_else(|e| panic!("JSON inválido {}: {}", p_path, e));
             assert!(prof.validate().is_ok(), "Perfil inválido {}", p_path);
-            assert_eq!(prof.lipt_catalog.len(), 45, "Catálogo 5D incompleto en {}", p_path);
+            let expected_cat = if pname == "k12_school_bullying.json" { 18 } else { 45 };
+            assert_eq!(prof.lipt_catalog.len(), expected_cat, "Catálogo 5D incompleto en {}", p_path);
         }
     }
 

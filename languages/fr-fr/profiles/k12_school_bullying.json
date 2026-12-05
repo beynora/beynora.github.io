@@ -1,12 +1,12 @@
 {
   "id": "k12_school_bullying",
   "schema_version": "1.0.0",
-  "title": "École K-12 (pHARe / L111-6)",
+  "title": "Établissement scolaire (pHARe / L111-6 / L911-4)",
   "jurisdiction_code": "FR-NAT",
   "tax_regime": "NONE",
   "uma_year": 2026,
   "recipient_authority": "Direction d'établissement et DSDEN",
-  "cc_authority": "Référent pHARe et Assurance Scolaire",
+  "cc_authority": "Référent pHARe et Rectorat",
   "lipt_questions": [
     {
       "id": "LIPT-42",
@@ -39,19 +39,18 @@
   ],
   "fiduciary_gate": {
     "gate_type": "CIVIL_IN_VIGILANDO",
-    "primary_statute": "C. éduc. L111-6, pHARe & C. civ. 1242",
-    "insurance_policy_type": "Assurance Responsabilité Établissement",
+    "primary_statute": "C. éduc. L111-6 & L911-4, pHARe, Loi Balanant",
+    "insurance_policy_type": "Responsabilité État (L911-4) / Établissement",
     "deterrence_threshold": 0.8
   },
   "golden_bridge": {
     "mechanism": "PEACEFUL_PROTECTION_ACCORD",
-    "statutory_article": "Programme pHARe / C. éduc. L111-6",
-    "uma_daily_cents": 1,
-    "exempt_umas_per_year": 0,
+    "statutory_article": "Programme pHARe / C. éduc. L111-6 & L911-4",
     "rehire_clause_text": "Mise en sûreté 24h sans changement forcé",
     "garden_leave_enabled": false,
-    "bridge_title": "PROTECTION SCOLAIRE IMMÉDIATE 24H (pHARe) :",
-    "tax_guidance_text": "En vertu de l'art. L111-6 C. éduc. et de l'art. 1242 C. civ. : mise en sûreté sous 24h, surveillance renforcée, médiation sans stigmatiser l'enfant et suivi écrit."
+    "bridge_title": "PROTECTION SCOLAIRE IMMÉDIATE 24H (pHARe / L111-6) :",
+    "bridge_sheet_text": "En vertu des art. L111-6 et L911-4 du Code de l'éducation et du programme pHARe : mise en sûreté sous 24h, surveillance renforcée, protection sans déplacement forcé de l'élève victime (Décret 2023-782) et suivi écrit.",
+    "tax_guidance_text": "Repère : dans le public et le privé sous contrat, l'art. L911-4 C. éduc. substitue la responsabilité de l'État ; le harcèlement scolaire est réprimé par l'art. 222-33-2-3 C. pén. (Loi Balanant)."
   },
   "popperian_questions": [
     "Cela serait-il toléré pour un autre élève ?",
@@ -80,237 +79,31 @@
     ]
   },
   "legal_drawer": {
-    "summary_label": "pHARe, L111-6 & C. civ. 1242",
+    "summary_label": "pHARe, L111-6, L911-4 & Loi Balanant",
     "citations": [
-      "Art. L111-6 Code de l'éducation et plan pHARe.",
-      "Art. 1242 Code civil (surveillance scolaire)."
+      "Art. L111-6 Code de l'éducation, programme pHARe et Décret 2023-782.",
+      "Art. L911-4 Code de l'éducation (substitution de responsabilité de l'État) et Art. 1242 C. civ.",
+      "Art. 222-33-2-3 Code pénal (Loi Balanant sur le harcèlement scolaire)."
     ]
   },
   "lipt_catalog": [
-    {
-      "marker": "LIPT_01",
-      "dimension": "A",
-      "label": "Parole restreinte par supérieur"
-    },
-    {
-      "marker": "LIPT_02",
-      "dimension": "A",
-      "label": "Interruptions constantes"
-    },
-    {
-      "marker": "LIPT_03",
-      "dimension": "A",
-      "label": "Ordres contradictoires"
-    },
-    {
-      "marker": "LIPT_04",
-      "dimension": "A",
-      "label": "Cris ou injures en public"
-    },
-    {
-      "marker": "LIPT_05",
-      "dimension": "A",
-      "label": "Critique incessante du travail"
-    },
-    {
-      "marker": "LIPT_06",
-      "dimension": "A",
-      "label": "Atteinte à la vie privée"
-    },
-    {
-      "marker": "LIPT_07",
-      "dimension": "A",
-      "label": "Isolement relationnel imposé"
-    },
-    {
-      "marker": "LIPT_08",
-      "dimension": "A",
-      "label": "Appels ou messages intimidants"
-    },
-    {
-      "marker": "LIPT_09",
-      "dimension": "A",
-      "label": "Menaces verbales directes"
-    },
-    {
-      "marker": "LIPT_10",
-      "dimension": "A",
-      "label": "Menaces ou avertissements écrits"
-    },
-    {
-      "marker": "LIPT_11",
-      "dimension": "A",
-      "label": "Refus de contact ou dialogue"
-    },
-    {
-      "marker": "LIPT_12",
-      "dimension": "B",
-      "label": "Écarté des réunions ou outils"
-    },
-    {
-      "marker": "LIPT_13",
-      "dimension": "B",
-      "label": "Représailles après signalement"
-    },
-    {
-      "marker": "LIPT_14",
-      "dimension": "B",
-      "label": "Déplacement isolé de l'équipe"
-    },
-    {
-      "marker": "LIPT_15",
-      "dimension": "B",
-      "label": "Collègues dissuadés de parler"
-    },
-    {
-      "marker": "LIPT_16",
-      "dimension": "B",
-      "label": "Ignoré comme invisible"
-    },
-    {
-      "marker": "LIPT_17",
-      "dimension": "C",
-      "label": "Calomnies et rumeurs"
-    },
-    {
-      "marker": "LIPT_18",
-      "dimension": "C",
-      "label": "Moqueries sur handicap ou origine"
-    },
-    {
-      "marker": "LIPT_19",
-      "dimension": "C",
-      "label": "Imitation vexatoire de gestes"
-    },
-    {
-      "marker": "LIPT_20",
-      "dimension": "C",
-      "label": "Attaques sur convictions"
-    },
-    {
-      "marker": "LIPT_21",
-      "dimension": "C",
-      "label": "Moqueries sur nationalité"
-    },
-    {
-      "marker": "LIPT_22",
-      "dimension": "C",
-      "label": "Tâches humiliantes imposées"
-    },
-    {
-      "marker": "LIPT_23",
-      "dimension": "C",
-      "label": "Évaluation malveillante"
-    },
-    {
-      "marker": "LIPT_24",
-      "dimension": "C",
-      "label": "Décisions systématiquement niées"
-    },
-    {
-      "marker": "LIPT_25",
-      "dimension": "C",
-      "label": "Propos obscènes ou injurieux"
-    },
-    {
-      "marker": "LIPT_26",
-      "dimension": "C",
-      "label": "Avances sexuelles non désirées"
-    },
-    {
-      "marker": "LIPT_27",
-      "dimension": "C",
-      "label": "Réprimandes en public"
-    },
-    {
-      "marker": "LIPT_28",
-      "dimension": "C",
-      "label": "Sarcasmes dévalorisants"
-    },
-    {
-      "marker": "LIPT_29",
-      "dimension": "C",
-      "label": "Rétention d'infos clés"
-    },
-    {
-      "marker": "LIPT_30",
-      "dimension": "C",
-      "label": "Délais impossibles à tenir"
-    },
-    {
-      "marker": "LIPT_31",
-      "dimension": "C",
-      "label": "Accusations fabriquées"
-    },
-    {
-      "marker": "LIPT_32",
-      "dimension": "D",
-      "label": "Placardisation sans tâches"
-    },
-    {
-      "marker": "LIPT_33",
-      "dimension": "D",
-      "label": "Tâches absurdes ou vaines"
-    },
-    {
-      "marker": "LIPT_34",
-      "dimension": "D",
-      "label": "Tâches sous-qualifiées"
-    },
-    {
-      "marker": "LIPT_35",
-      "dimension": "D",
-      "label": "Changements incessants"
-    },
-    {
-      "marker": "LIPT_36",
-      "dimension": "D",
-      "label": "Missions vouées à l'échec"
-    },
-    {
-      "marker": "LIPT_37",
-      "dimension": "D",
-      "label": "Sabotage ou matériel abîmé"
-    },
-    {
-      "marker": "LIPT_38",
-      "dimension": "D",
-      "label": "Préjudice salarial ou retenue"
-    },
-    {
-      "marker": "LIPT_39",
-      "dimension": "D",
-      "label": "Biens personnels détruits"
-    },
-    {
-      "marker": "LIPT_40",
-      "dimension": "E",
-      "label": "Tâches physiques punitives"
-    },
-    {
-      "marker": "LIPT_41",
-      "dimension": "E",
-      "label": "Menaces de violence physique"
-    },
-    {
-      "marker": "LIPT_42",
-      "dimension": "E",
-      "label": "Coups ou agression physique"
-    },
-    {
-      "marker": "LIPT_43",
-      "dimension": "E",
-      "label": "Atteinte à la santé physique"
-    },
-    {
-      "marker": "LIPT_44",
-      "dimension": "E",
-      "label": "Évaluation dégradante"
-    },
-    {
-      "marker": "LIPT_45",
-      "dimension": "E",
-      "label": "Agression sexuelle ou gestes"
-    }
+    { "marker": "LIPT_04", "dimension": "A", "label": "Cris, moqueries ou injures en classe ou cour" },
+    { "marker": "LIPT_08", "dimension": "A", "label": "Messages ou appels intimidants visant l'élève" },
+    { "marker": "LIPT_09", "dimension": "A", "label": "Menaces verbales directes dans l'établissement" },
+    { "marker": "LIPT_11", "dimension": "A", "label": "Absence de réaction après signalement écrit" },
+    { "marker": "LIPT_12", "dimension": "B", "label": "Écartement systématique des jeux ou groupes" },
+    { "marker": "LIPT_13", "dimension": "B", "label": "Représailles scolaires après alerte des parents" },
+    { "marker": "LIPT_14", "dimension": "B", "label": "Déplacement ou mise à l'écart de l'élève victime" },
+    { "marker": "LIPT_15", "dimension": "B", "label": "Consigne d'isolement donnée aux camarades" },
+    { "marker": "LIPT_17", "dimension": "C", "label": "Rumeurs ou cyberharcèlement sur messageries" },
+    { "marker": "LIPT_18", "dimension": "C", "label": "Moqueries sur handicap, origine ou apparence" },
+    { "marker": "LIPT_25", "dimension": "C", "label": "Propos obscènes ou humiliants envers un mineur" },
+    { "marker": "LIPT_26", "dimension": "C", "label": "Gestes ou propos à caractère sexuel subis" },
+    { "marker": "LIPT_31", "dimension": "C", "label": "Accusations fabriquées contre l'élève victime" },
+    { "marker": "LIPT_39", "dimension": "D", "label": "Fournitures, cartable ou lunettes volés/abîmés" },
+    { "marker": "LIPT_41", "dimension": "E", "label": "Menaces de coups aux abords ou en sortie" },
+    { "marker": "LIPT_42", "dimension": "E", "label": "Coups, bousculades ou violences physiques" },
+    { "marker": "LIPT_43", "dimension": "E", "label": "Blessure constatée à l'infirmerie ou médecin" },
+    { "marker": "LIPT_45", "dimension": "E", "label": "Atteinte ou agression sexuelle sur mineur" }
   ]
 }

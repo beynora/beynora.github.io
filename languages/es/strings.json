@@ -1,5 +1,5 @@
 {
-  "suiteBadge": "v1.0.1·S1",
+  "suiteBadge": "v3.0.0",
   "btnStealth": "🕶️ Ocultar",
   "btnStealthNormal": "☀️ Volver",
   "btnPanic": "🗑️ Borrar",
@@ -228,5 +228,18 @@
   "anchorReady": "Lista",
   "anchorBlocked": "En curso",
   "anchorStepFmt": "{scope} · Paso {step}/4 · {status}",
-  "liptSelectedFmt": "{n} seleccionada(s)"
+  "liptSelectedFmt": "{n} seleccionada(s)",
+  "selectLangLbl": "Idioma",
+  "selectJurisdictionLbl": "País / Marco",
+  "selectPaperLbl": "Papel",
+  "jurisdictionUniversal": "Universal (Global)",
+  "jurisdictionNative": "México (LFT/LISR)",
+  "universalBanner": "Registro fáctico universal (Common Law / Civil Law) — confirma plazos de tu ciudad con un especialista.",
+  "sheetTitleUniversalLabor": "CONSTANCIA DE HECHOS Y PRESERVACIÓN DE DERECHOS",
+  "sheetTitleUniversalSchool": "NOTIFICACIÓN DE HECHOS Y DEBER DE CUSTODIA ESCOLAR",
+  "bUniversalLabor": "Solicitud pacífica de investigación interna, cese de represalias y preservación de evidencias, con reserva expresa de derechos.{rehire}",
+  "bUniversalSchool": "Solicitud de plan escrito de protección escolar en 24h, supervisión efectiva y continuidad académica sin estigma.",
+  "tenureFmt": "{y}a {m}m",
+  "badgeDesk45s": "45s",
+  "specialistGuideTitle": "Cómo elegir abogado especialista en tu ciudad"
 }

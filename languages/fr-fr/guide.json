@@ -1,0 +1,40 @@
+{
+  "l": [
+    "Rechercher :",
+    "Éviter :",
+    "Vérifier l'inscription :",
+    "Voies gratuites officielles :",
+    "5 questions filtres (3 min) :",
+    "À apporter :",
+    "Acte imprimé + reçu JSON SHA-256 + fichiers scellés."
+  ],
+  "q": [
+    "Défendez-vous exclusivement des salariés ou familles sans conflit d'intérêts ?",
+    "À partir de la date des faits, quel est le délai de recours le plus court ?",
+    "Quels articles locaux ajouter ou retirer avant l'envoi ?",
+    "Une sortie amiable exige-t-elle un délai légal (rupture conventionnelle / rétractation) ?",
+    "Fournissez-vous une convention d'honoraires écrite dès le départ ?"
+  ],
+  "u": [
+    "Avocat en droit du travail — défense des salariés|Avocat généraliste ou conseil employeur|Annuaire officiel du Barreau ou Conseil de l'Ordre|Inspection du travail, syndicat ou permanence juridique gratuite",
+    "Avocat en droit de la fonction publique et droit administratif|Avocat uniquement privé ou civiliste|Annuaire officiel du Barreau|Médiateur public, Défenseur des droits ou aide juridictionnelle",
+    "Avocat en droit de l'éducation et réparation du préjudice scolaire|Généraliste sans pratique scolaire|Annuaire officiel du Barreau|Inspection académique, 3018 / 119 ou Point-Justice gratuit"
+  ],
+  "n": [
+    "Avocat en droit social (défense des salariés / CPH / harcèlement)|Avocat généraliste ou côté employeur|Annuaire officiel CNB (Conseil National des Barreaux)|Inspection du travail (DREETS), défenseur syndical ou aide juridictionnelle",
+    "Avocat en droit public / fonction publique (TA — délai 2 mois)|Praticien exclusif du Code du travail privé|Annuaire officiel CNB (spécialité droit public)|Référent alerte CGFP, Défenseur des droits ou aide juridictionnelle",
+    "Avocat droit administratif (Art. L911-4 C. éduc.) / préjudice scolaire|Avocat non rompu à la responsabilité de l'État|Annuaire officiel CNB|Référent pHARe / DSDEN, Rectorat, 3018, 119 ou Point-Justice"
+  ],
+  "t": [
+    "Travail (Constat Universel)",
+    "Établissement Scolaire (Protection)",
+    "CONSERVATION DES PREUVES ET PROTECTION :",
+    "Direction / RH / Conformité",
+    "Direction d'établissement"
+  ],
+  "g": [
+    ["univ_corp","Entreprise / Groupe","Constat Factuel Universel","Direction / RH / Conformité interne","Conservation des preuves, examen impartial et prévention des représailles.",["Chronologie datée et récépissé de dépôt.","Devoir de conservation des preuves numériques.","Vérifiez les délais légaux de votre pays avec un avocat."]],
+    ["univ_smb","PME / Local","Écrit Probatoire Objectif","Direction / Représentant légal","Mise en évidence factuelle et demande de mesure de protection écrite.",["Faits vérifiables sans qualification diffamatoire.","Préservation sous empreinte SHA-256 et horodatage.","Vérifiez les délais légaux de votre pays avec un avocat."]],
+    ["univ_pub","Secteur Public","Signalement Administratif","Contrôle interne / Médiateur / Référent","Dépôt écrit daté aux fins de protection et d'enquête administrative.",["Date certaine et accusé de réception administratif.","Garantie contre toute mesure défavorable après signalement.","Vérifiez les délais administratifs (souvent courts)."]]
+  ]
+}

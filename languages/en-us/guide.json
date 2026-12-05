@@ -1,0 +1,40 @@
+{
+  "l": [
+    "Search:",
+    "Avoid:",
+    "Verify bar license:",
+    "Free official routes:",
+    "5 filter questions (3 min):",
+    "Bring to consult:",
+    "Printed notice + JSON SHA-256 receipt + hashed evidence."
+  ],
+  "q": [
+    "Do you represent employees/families only, with no defense conflict?",
+    "From my event date, what is the shortest local filing deadline?",
+    "Which local statutes should be added or removed before delivery?",
+    "Does any settlement clause need mandatory waiting days here (e.g. OWBPA)?",
+    "Will you put fee terms or contingency rates in writing upfront?"
+  ],
+  "u": [
+    "Plaintiff-side employment attorney (retaliation & workplace rights)|General practitioner or corporate defense firm|Official local Law Society or State Bar directory|Official labor inspectorate, Legal Aid clinic, or union rep",
+    "Public-sector employment & civil service whistleblower counsel|General civil or private-only counsel|Official State Bar or Law Society registry|Public Ombudsman, Inspector General, or Legal Aid",
+    "Education & student civil-rights / school injury attorney|Generalist with no K-12 school litigation focus|Official State Bar or Law Society registry|Regional education office, child helpline, or Legal Aid"
+  ],
+  "n": [
+    "Plaintiff-side employment lawyer (retaliation, Title VII, SOX, NLRA)|Employer defense firm or general practice|Your State Bar official attorney lookup|EEOC (180/300d), state FEPA, NLRB, OSHA, or local Legal Aid",
+    "Federal EEO / MSPB / OSC whistleblower plaintiff counsel|Private-sector-only HR lawyer|Your State Bar official attorney lookup|Agency EEO Counselor (strict 45-day deadline) & U.S. OSC",
+    "Education law & Title IX / Section 504 / school tort attorney|Family divorce or general civil lawyer|Your State Bar official attorney lookup|District Civil Rights office, U.S. OCR, Childhelp (1-800-422-4453)"
+  ],
+  "t": [
+    "Workplace (Universal Record)",
+    "School (Duty of Care)",
+    "EVIDENCE PRESERVATION & PROTECTIVE NOTICE:",
+    "Management / HR / Compliance",
+    "School Leadership"
+  ],
+  "g": [
+    ["univ_corp","Enterprise / Corp","Universal Evidentiary Record","Management / HR / Internal Compliance","Evidence preservation hold, impartial inquiry and anti-retaliation notice.",["Contemporaneous dated record and signed receipt.","Duty to preserve relevant logs and prevent retaliation.","Confirm local statutory deadlines with a specialist attorney."]],
+    ["univ_smb","Private / SMB","Contemporaneous Written Notice","Management / Legal Representative","Factual preservation record requesting prompt written resolution.",["Verifiable chronology and chain-of-custody hash.","Objective non-defamatory tone admissible across jurisdictions.","Confirm local statutory deadlines with a specialist attorney."]],
+    ["univ_pub","Public Sector","Public Administration Notice","Internal Oversight / Inspector / Ombudsman","Dated written submission for administrative oversight and protection.",["Official stamped filing establishing actual notice.","Preservation of administrative record without retaliation.","Confirm short administrative appeal limits in your jurisdiction."]]
+  ]
+}

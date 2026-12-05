@@ -11,9 +11,32 @@ export function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-export function activeProfileForScope(ambito) {
+function activeProfileForScope(ambito) {
   const pid = ambito === "laboral" ? "corporate_labor" : "k12_school_bullying";
   return globalThis.__BEYNORA_DATA__?.profiles?.[pid] || {};
+}
+
+export function renderEmergencyAlerts(container, hits, escape = escapeHtml) {
+  if (!container) return;
+  const list = Array.isArray(hits) ? hits : [];
+  container.classList.toggle("hidden", !list.length);
+  container.innerHTML = list
+    .map((r) => `<div class="emergency-item">🚨 <b>[${escape(r.term)}]</b> ${escape(r.guidance)}</div>`)
+    .join("");
+}
+
+export function renderSpecialistGuide(container, guide) {
+  if (!container || !guide) return;
+  const qList = (guide.questions || []).map((q) => `<li>${escapeHtml(q)}</li>`).join("");
+  container.innerHTML =
+    `<div class="specialist-guide-card">` +
+    `<div class="specialist-guide-pill"><b>${escapeHtml(guide.lblSearch)}</b> ${escapeHtml(guide.search)}</div>` +
+    `<div><b>${escapeHtml(guide.lblAvoid)}</b> ${escapeHtml(guide.avoid)}</div>` +
+    `<div><b>${escapeHtml(guide.lblVerify)}</b> ${escapeHtml(guide.verify)}</div>` +
+    `<div class="specialist-free-box"><b>${escapeHtml(guide.lblFree)}</b> ${escapeHtml(guide.freeRoute)}</div>` +
+    `<div><b>${escapeHtml(guide.lblQuestions)}</b><ul>${qList}</ul></div>` +
+    `<div><b>${escapeHtml(guide.lblPack)}</b> ${escapeHtml(guide.pack)}</div>` +
+    `</div>`;
 }
 
 export function renderLinterAlerts(container, alerts) {

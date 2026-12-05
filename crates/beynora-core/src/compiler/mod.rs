@@ -4,18 +4,20 @@
 pub mod audit;
 pub mod i18n_pack;
 pub mod minify;
+pub mod overlays;
 pub mod projection;
 
 pub use audit::{
     audit_css_logical_properties, audit_html_invariants, audit_i18n_coverage,
-    audit_jurisdiction_anti_leak, audit_paper_geometry_anti_letter, count_body_dom_nodes,
-    HtmlAuditReport,
+    audit_jurisdiction_anti_leak, audit_multilingual_invariants, audit_paper_geometry_anti_letter,
+    count_body_dom_nodes, HtmlAuditReport,
 };
 pub use i18n_pack::{
-    discover_complete_packs, hydrate_html_i18n, load_language_pack, project_runtime_strings,
+    discover_complete_packs, hydrate_html_i18n, load_language_pack,
     project_runtime_strings_for_regime, project_ui_presets, resolve_pack_dir, write_lang_manifest,
     LangManifestEntry, LanguagePack,
 };
+pub use overlays::{build_quine_overlay_meta, validate_public_subgates_fail_closed};
 pub use projection::{project_ui_forensic_rules, project_ui_profile};
 
 use minify::{
@@ -250,6 +252,9 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
                 serde_json::from_str(&content).map_err(|e| format!("Perfil inválido {}: {}", p_path.display(), e))?;
             parsed_profile.validate()?;
             let val: serde_json::Value = serde_json::from_str(&content).map_err(|e| e.to_string())?;
+            if id == "corporate_labor" {
+                validate_public_subgates_fail_closed(&val, &pack.slug)?;
+            }
             profiles_map.insert(id.to_string(), project_ui_profile(&val));
         }
     }
@@ -264,9 +269,22 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         (serde_json::json!([]), serde_json::json!([]), serde_json::json!([]))
     };
 
+    let out_path = Path::new(&config.output_html_path);
+    let out_dir = out_path.parent().unwrap_or_else(|| Path::new("dist"));
+    let is_root_copy = out_path.file_name().and_then(|n| n.to_str()) == Some("beynora.html")
+        || out_dir.file_name().and_then(|n| n.to_str()) == Some("dist");
+    let nav_prefix = if is_root_copy { "./" } else { "../" };
+
     let is_mx_pack = pack.jurisdiction_id.eq_ignore_ascii_case("MX");
+    let (default_jurisdiction, overlay_descriptors) = build_quine_overlay_meta(pack);
     let mut lang_obj = serde_json::Map::new();
     lang_obj.insert("code".to_string(), serde_json::json!(pack.code));
+    lang_obj.insert("slug".to_string(), serde_json::json!(pack.slug));
+    lang_obj.insert("jurisdiction_id".to_string(), serde_json::json!(pack.jurisdiction_id));
+    lang_obj.insert("defaultJurisdiction".to_string(), serde_json::json!(default_jurisdiction));
+    lang_obj.insert("status".to_string(), serde_json::json!(pack.status));
+    lang_obj.insert("page_size".to_string(), serde_json::json!(pack.page_size));
+    lang_obj.insert("navPrefix".to_string(), serde_json::json!(nav_prefix));
     lang_obj.insert("direction".to_string(), serde_json::json!(pack.direction));
     lang_obj.insert("locale".to_string(), serde_json::json!(pack.locale));
     lang_obj.insert("currency".to_string(), serde_json::json!(pack.currency));
@@ -274,39 +292,46 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         lang_obj.insert("prescriptionWarnDays".to_string(), serde_json::json!(pack.prescription_warn_days));
     }
     let lang_meta = serde_json::Value::Object(lang_obj);
-    let ssot_data = serde_json::json!({
-        "lang": lang_meta,
-        "strings": project_runtime_strings_for_regime(&assets.strings, is_mx_pack),
-        "presets": project_ui_presets(&assets.presets),
-        "profiles": serde_json::Value::Object(profiles_map),
-        "forensicRules": forensic_rules,
-        "redFlagTerms": red_flag_terms,
-        "emergencyTriageTerms": emergency_triage_terms
-    });
+    let mut ssot_obj = serde_json::Map::new();
+    ssot_obj.insert("lang".to_string(), lang_meta);
+    ssot_obj.insert("overlays".to_string(), serde_json::json!(overlay_descriptors));
+    ssot_obj.insert("strings".to_string(), project_runtime_strings_for_regime(&assets.strings, is_mx_pack));
+    ssot_obj.insert("presets".to_string(), project_ui_presets(&assets.presets));
+    ssot_obj.insert("profiles".to_string(), serde_json::Value::Object(profiles_map));
+    ssot_obj.insert("forensicRules".to_string(), forensic_rules);
+    ssot_obj.insert("redFlagTerms".to_string(), red_flag_terms);
+    ssot_obj.insert("emergencyTriageTerms".to_string(), emergency_triage_terms);
+    if !assets.guide.is_null() {
+        ssot_obj.insert("guide".to_string(), assets.guide);
+    }
+    let ssot_data = serde_json::Value::Object(ssot_obj);
     html = hydrate_html_i18n(&html, &assets.strings);
     let slot_variants = ["<div id=\"draftLegalBannerSlot\"></div>", "<div id=draftLegalBannerSlot></div>"];
-    let mut draft_banner_html = String::new();
-    if pack.status != "human" {
+    let mut initial_banner_html = String::new();
+    if default_jurisdiction == "UNIVERSAL" {
+        if let Some(u_txt) = assets.strings.get("universalBanner").and_then(|v| v.as_str()) {
+            if !u_txt.trim().is_empty() {
+                initial_banner_html = format!(
+                    "<div id=universalNoticeBanner class=\"webview-banner no-print\" role=status>{}</div>",
+                    escape_html_text_basic(u_txt)
+                );
+            }
+        }
+    } else if pack.status != "human" {
         if let Some(banner_txt) = assets.strings.get("draftBanner").and_then(|v| v.as_str()) {
             if !banner_txt.trim().is_empty() {
-                draft_banner_html = format!(
+                initial_banner_html = format!(
                     "<div id=draftLegalBanner class=\"webview-banner no-print\" role=status>{}</div>",
                     escape_html_text_basic(banner_txt)
                 );
             }
         }
     }
-    let mut slot_replaced = false;
+    let banner_slot_filled = format!("<div id=draftLegalBannerSlot>{}</div>", initial_banner_html);
     for pat in slot_variants {
         if html.contains(pat) {
-            html = html.replacen(pat, &draft_banner_html, 1);
-            slot_replaced = true;
+            html = html.replacen(pat, &banner_slot_filled, 1);
             break;
-        }
-    }
-    if !slot_replaced && !draft_banner_html.is_empty() {
-        if let Some(pos) = html.find("<main") {
-            html.insert_str(pos, &draft_banner_html);
         }
     }
     let quoted_target = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/index.html\"", pack.slug);
@@ -334,15 +359,12 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
         .replacen("<html lang=\"es\">", &html_tag, 1)
         .replace("</head>", &format!("{}</head>", data_injection));
 
-    let out_path = Path::new(&config.output_html_path);
-    let out_dir = out_path.parent().unwrap_or_else(|| Path::new("dist"));
-    let is_root_copy = out_path.file_name().and_then(|n| n.to_str()) == Some("beynora.html")
-        || out_dir.file_name().and_then(|n| n.to_str()) == Some("dist");
-    html = html.replace("{{LANG_NAV_PREFIX}}", if is_root_copy { "./" } else { "../" });
+    html = html.replace("{{LANG_NAV_PREFIX}}", nav_prefix);
 
     let audit = audit_html_invariants(&html, config.max_bytes_limit, config.max_dom_nodes)?;
     audit_jurisdiction_anti_leak(&html, &pack.jurisdiction_id)?;
     audit_paper_geometry_anti_letter(&html, &pack.page_size)?;
+    audit_multilingual_invariants(&html, &pack.slug, &pack.direction)?;
 
     fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
     fs::write(out_path, &html).map_err(|e| e.to_string())?;

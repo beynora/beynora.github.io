@@ -21,7 +21,8 @@ const calcDiscrete = ({ settlementCents, monthlySalaryCents, tenureYears, remain
     umaDailyCents
   });
 import { canonicalizeJson, computeSha256, sha256Pure, computeFileSha256, verifySealHash, buildReceiptPayload } from "../web/js/crypto_ots.js";
-import { sanitizeFacts, detectRedFlags } from "../web/js/linter_forense.js";
+import { sanitizeFacts, detectRedFlags, detectEmergencyTriage } from "../web/js/linter_forense.js";
+import { setPaperGeometry } from "../web/js/print_guard.js";
 import { evaluateDag, DagClassification, DagNode } from "../web/js/dag_engine.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -220,4 +221,13 @@ test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async (
   assert.equal(pBase.tenure_tenths, 30);
   const pOtherGate = buildReceiptPayload({ ...pBase, scope: "laboral", subGate: "public_oic", date: "2026-10-15", claimantName: "Ana", entityName: "Corp", rfc: "XYZ990101BB2", domicilio: "Centro 20", evidenceChannel: "Correo", factsDigest: pure, classification: "SystematicLipt5dAccredited", liptMarkers: ["LIPT_12"], tenureYears: 3, settlementProposedCents: 18000000, exemptCents: 3167370, goldenBridgeAccepted: true });
   assert.notEqual(canonicalizeJson(pBase), canonicalizeJson(pOtherGate));
+
+  const ssotRules = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "profiles", "forensic_rules.json"), "utf-8"));
+  const tri = detectEmergencyTriage("Reporto acoso sexual", { ambito: "escolar", rules: ssotRules.emergency_triage_terms });
+  assert.ok(tri.some((a) => a.id === "EM_CHILD_ABUSE"));
+  assert.ok(!tri.some((a) => a.id === "EM_SEXUAL_ABUSE"));
+  const triFallback = detectEmergencyTriage("Reporto acoso sexual", { ambito: "escolar" });
+  assert.ok(triFallback.some((a) => a.id === "EM_CHILD_ABUSE"));
+  assert.equal(setPaperGeometry("A4").pageKeyword, "A4");
+  assert.equal(setPaperGeometry("letter").pageKeyword, "letter");
 });
