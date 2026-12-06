@@ -136,5 +136,9 @@ export function bindLiptCatalogModal({ $, getState, getActiveProfile, getCapabil
   $("btnCloseLiptModal")?.addEventListener("click", () => {
     if (typeof dlg.close === "function") dlg.close();
     else dlg.removeAttribute("open");
+    bodyEl.innerHTML = "";
+  });
+  dlg.addEventListener("close", () => {
+    bodyEl.innerHTML = "";
   });
 }

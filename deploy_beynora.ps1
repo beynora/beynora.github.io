@@ -1,6 +1,6 @@
-<#
+﻿<#
 .SYNOPSIS
-    Pipeline soberano pre-flight y despliegue para Beynora v3.4.0 (Universal + Multi-Quine Dual MX/INTL + RTL Nativo).
+    Pipeline soberano pre-flight y despliegue para Beynora v3.4.1 (Universal + Multi-Quine Dual MX/INTL + RTL Nativo).
     Construye Vite dual (dist_webapp_mx/ + dist_webapp_intl/) + Multi-Quine Rust (--lang all), audita presupuesto
     (<=190 KB raw / <=55 KB gzip RFC 6928, <=240 DOM vivo / <=420 techo, Cero-Red/CSP, P5), emite 5 satélites HTML + SHA256SUMS.txt,
     ejecuta pruebas Rust + Paridad + Legibilidad + Arquetipos + E2E Edge Headless
@@ -18,7 +18,7 @@ $ErrorActionPreference = "Stop"
 Push-Location $PSScriptRoot
 try {
 
-Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v3.4.0 (lang=$Lang)" -ForegroundColor Cyan
+Write-Host "`n🛡️  INICIANDO PIPELINE SOBERANO: BEYNORA v3.4.1 (lang=$Lang)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 Write-Host "`n[Paso 1/6] Compilando WebApp dual MX/INTL con Vite..." -ForegroundColor Yellow

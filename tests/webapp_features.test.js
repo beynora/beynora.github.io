@@ -26,7 +26,7 @@ import { createVerifySession, verifyReceiptIntoSession, verifyHashInputInSession
 import { createInitialState } from "../web/js/state_store.js";
 import { evaluateStepReadiness } from "../web/js/wizard_controller.js";
 import { translateClassification, translateSchemaName, translateSubGate, translateRuleId, translateLiptMarkers } from "../web/js/domain_labels.js";
-import { computeUiTransition, preserveFocusAndSelection, buildCurrencyLabel } from "../web/js/view_model.js";
+import { computeUiTransition, preserveFocusAndSelection, buildCurrencyLabel, syncViewModelDynamicNodes } from "../web/js/view_model.js";
 import { applyJurisdictionChange } from "../web/js/app.js";
 
 const VECTORS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "receipt_v2_vectors.json");
@@ -590,4 +590,18 @@ test("v3.4.0 domain_labels, view_model Single-Writer, preservación de foco y sy
   }));
   assert.equal(st.gardenLeaveAccepted, true, "Cambiar a NATIVE US debe resincronizar gardenLeaveAccepted");
   assert.equal(st.subGate, "private_eeoc");
+
+  const mxProf = { tax_regime: "MX_LISR_93", caps: { tax: true, calc: true, itActa: true, subGates: true } };
+  assert.equal(getActiveCapabilities(mxProf, "laboral", "MX", { tax_mode: "NONE" }).tax, false, "tax_mode NONE debe apagar motor fiscal");
+  assert.equal(getActiveCapabilities(mxProf, "laboral", "MX", { tax_mode: "GUIDANCE_ONLY" }).tax, false, "tax_mode GUIDANCE_ONLY debe apagar motor fiscal");
+  assert.equal(getActiveCapabilities(mxProf, "laboral", "MX", { tax_mode: "MX_LISR_93" }).tax, true, "tax_mode MX_LISR_93 debe mantener motor fiscal");
+
+  const domTags = { unitSalaryTag: { textContent: "" }, unitProposalTag: { textContent: "" } };
+  syncViewModelDynamicNodes({
+    $: (id) => domTags[id] || null,
+    state: { ambito: "laboral", subGate: "" },
+    view: { currency: "NONE", profile: {}, capabilities: { calc: true, tax: false, subGates: false } }
+  });
+  assert.equal(domTags.unitSalaryTag.textContent.includes("MXN"), false, "UNIVERSAL no debe filtrar MXN en salario");
+  assert.equal(domTags.unitProposalTag.textContent.includes("MXN"), false, "UNIVERSAL no debe filtrar MXN en total");
 });

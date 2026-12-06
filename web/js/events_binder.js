@@ -17,7 +17,7 @@ function hasActiveCaseData(state) {
     !state?.isDemoCase &&
     (String(state?.promovente || "").trim() ||
       String(state?.entidad || "").trim() ||
-      String(state?.hechos || "").trim() ||
+      String(state?.hechosOriginales || state?.hechosSanitizados || "").trim() ||
       (state?.attachedFiles || []).length > 0)
   );
 }

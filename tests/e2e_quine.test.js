@@ -85,9 +85,11 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
       anchorTxt: document.getElementById('wizardAnchorStrip')?.textContent || '',
       liveDomCount: document.body ? document.body.querySelectorAll('*').length : 999,
       hasStepCardHdrs: Boolean(document.querySelector('#stepPanel1 .ch, #stepPanel2 .ch, #stepPanel4 .ch')),
-      hasDupLinksDesk: Boolean(document.getElementById('linkGuidePortableDesk') || document.getElementById('linkSha256SumsDesk'))
+      hasDupLinksDesk: Boolean(document.getElementById('linkGuidePortableDesk') || document.getElementById('linkSha256SumsDesk')),
+      calcDrawerOpenBlank: Boolean(document.getElementById('step3CalcDrawer')?.open)
     }))()`);
     assert.ok(init.liveDomCount <= 380, `DOM vivo en Preparar excede techo estratificado 380 nodos: ${init.liveDomCount}`);
+    assert.equal(init.calcDrawerOpenBlank, false, "En BLANK #step3CalcDrawer debe iniciar colapsado (Decision-First)");
 
     assert.equal(init.prom, "", "Inicio limpio sin 'undefined' en inputPromovente");
     assert.equal(init.ent, "", "Inicio limpio sin 'undefined' en inputEntidad");
@@ -120,9 +122,11 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
       net: document.getElementById('lblFiscalNet')?.textContent || '',
       bridge: document.getElementById('sheetGoldenBridge')?.textContent || '',
       qr: document.getElementById('sheetQrContainer')?.innerHTML || '',
-      printDisabled: document.getElementById('btnSignAndPrint')?.disabled
+      printDisabled: document.getElementById('btnSignAndPrint')?.disabled,
+      calcDrawerOpenDemo: Boolean(document.getElementById('step3CalcDrawer')?.open)
     }))()`);
     assert.equal(g01.demoHidden, false, "#demoCaseBanner debe mostrarse al cargar ejemplo");
+    assert.equal(g01.calcDrawerOpenDemo, true, "En G-01 #step3CalcDrawer debe abrirse automáticamente");
     assert.ok(g01.exempt.includes("31,673.70"), `Exento G-01 incorrecto: ${g01.exempt}`);
     assert.ok(g01.taxable.includes("148,326.30"), `Gravable G-01 incorrecto: ${g01.taxable}`);
     assert.ok(g01.isr.includes("22,346.10"), `ISR G-01 incorrecto: ${g01.isr}`);
@@ -207,12 +211,12 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
     assert.equal(await cdp.evalJs(`Boolean(document.getElementById('modeDesk')) && !document.getElementById('modePrepare')`), true);
     const deskDomCount = await cdp.evalJs(`document.body ? document.body.querySelectorAll('*').length : 999`);
-    assert.ok(deskDomCount <= 420, `DOM vivo en Ventanilla excede techo estratificado 420 nodos: ${deskDomCount}`);
+    assert.ok(deskDomCount <= 260, `DOM vivo en Ventanilla excede techo limpio 260 nodos: ${deskDomCount}`);
     assert.equal(await cdp.evalJs(`document.getElementById('btnExportTelemetryDesk').disabled`), true);
     await cdp.evalJs(`document.getElementById('tabModeVerify').click()`);
     assert.equal(await cdp.evalJs(`Boolean(document.getElementById('modeVerify')) && !document.getElementById('modeDesk')`), true);
     const verifyDomCount = await cdp.evalJs(`document.body ? document.body.querySelectorAll('*').length : 999`);
-    assert.ok(verifyDomCount <= 350, `DOM vivo en Verificar excede techo estratificado 350 nodos: ${verifyDomCount}`);
+    assert.ok(verifyDomCount <= 200, `DOM vivo en Verificar excede techo limpio 200 nodos: ${verifyDomCount}`);
     const verifySurfaceCount = await cdp.evalJs(`document.getElementById('workspaceS1')?.querySelectorAll('*').length || 999`);
     assert.ok(verifySurfaceCount <= 60, `Superficie montada de Verificar excede 60 nodos: ${verifySurfaceCount}`);
 

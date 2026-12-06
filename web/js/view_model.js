@@ -54,6 +54,11 @@ export function buildCurrencyLabel(view) {
   return !ccy || ccy === "NONE" ? t("unitLocalCurrency") : ccy;
 }
 
+function formatCurrencyUnit(rawUnit, ccyLbl) {
+  const stripped = String(rawUnit || "").replace(/\b(MXN|USD|EUR|ILS)\b/gi, "").replace(/\s{2,}/g, " ").trim();
+  return stripped ? `${ccyLbl} ${stripped}` : ccyLbl;
+}
+
 function renderEntrySurfaceHtml() {
   return `<section id="entryScreen" class="entry-screen no-print" aria-labelledby="entryTitleHeading">
     <h1 id="entryTitleHeading" class="entry-title entry-hero">${escHtml(t("entryTitle"))}</h1>
@@ -114,9 +119,16 @@ function renderSubGatesButtonsHtml(view, state) {
 function renderPrepareSurfaceHtml({ state, view }) {
   const caps = view?.capabilities || { calc: true, tax: false, subGates: true };
   const ccyLbl = buildCurrencyLabel(view);
-  const perMonthTxt = `${t("unitPerMonth")} (${ccyLbl})`;
-  const totalTxt = `${t("unitTotal")} (${ccyLbl})`;
+  const perMonthTxt = formatCurrencyUnit(t("unitPerMonth"), ccyLbl);
+  const totalTxt = formatCurrencyUnit(t("unitTotal"), ccyLbl);
   const sec3Title = caps.tax ? t("sec3LaborTitle") : t("sec3LaborTitleNoTax");
+  const hasCalcData = Boolean(
+    state?.isDemoCase ||
+    (Number(state?.finiquitoPropuesto) || 0) > 0 ||
+    (Number(state?.salarioMensual) || 0) > 0 ||
+    (Number(state?.antiguedadAnios) || 0) > 0 ||
+    (Number(state?.antiguedadMeses) || 0) > 0
+  );
 
   return `<div class="mobile-view-bar no-print" role="tablist">
     <button type="button" id="btnMobInspector" class="btn-apple btn-apple-primary">${escHtml(t("mobInspector"))}</button>
@@ -194,29 +206,32 @@ function renderPrepareSurfaceHtml({ state, view }) {
           <div id="chkGardenLeaveWrap" class="ff"><label class="touch-check-card checked"><input type="checkbox" id="chkGardenLeave" checked><span>${escHtml(t("chkGardenLeave"))}</span></label></div>
           <details class="legal-drawer mt6"><summary id="legalDrawerSummary">${escHtml(t("sumLegal"))}</summary><div id="fiduciaryGateBox" class="fh mt6"></div><ul id="legalDrawerContent" class="drawer-list"></ul></details>
           <div id="laboralBridgeSection" class="mt6">
-            <div class="ff r2">
-              <div><label for="inputAntiguedadAnios" class="fl">${escHtml(t("lblYears"))}</label><input type="number" id="inputAntiguedadAnios" class="inp" min="0" max="60" step="1" value="0"></div>
-              <div><label for="inputAntiguedadMeses" class="fl">${escHtml(t("lblMonths"))}</label><input type="number" id="inputAntiguedadMeses" class="inp" min="0" max="11" step="1" value="0"></div>
-            </div>
-            <div id="tenureRoundBadge" class="fh hidden"></div>
-            <div class="ff r2 mt6">
-              <div id="salarioFieldWrap"><label for="inputSalario" class="fl fl-row"><span>${escHtml(t("lblSalary"))}</span><span id="unitSalaryTag" class="input-unit-tag">${escHtml(perMonthTxt)}</span></label><input type="number" id="inputSalario" class="inp" min="0" step="500" value="0"></div>
-              <div><label for="inputFiniquito" class="fl fl-row"><span>${escHtml(t("lblProposal"))}</span><span id="unitProposalTag" class="input-unit-tag">${escHtml(totalTxt)}</span></label><input type="number" id="inputFiniquito" class="inp" min="0" step="1000" value="0"></div>
-            </div>
-            <div id="umaFieldWrap" class="ff"><label for="inputUma" class="fl fl-row"><span>${escHtml(t("lblUma"))}</span><span class="input-unit-tag">${escHtml(t("unitPerDay"))}</span></label><input type="number" id="inputUma" class="inp" min="1" step="0.01" value="117.31"><div id="taxUmaYearBadge" class="fh hidden"></div></div>
-            <div id="satBreakdownWrap">
-              <div class="fg">
-                <div class="fb"><span class="fbl">${escHtml(t("lblTaxEx"))}</span><div id="lblFiscalExempt" class="fbv highlight"></div></div>
-                <div class="fb"><span class="fbl">${escHtml(t("lblTaxBase"))}</span><div id="lblFiscalTaxable" class="fbv"></div></div>
-                <div class="fb"><span class="fbl">${escHtml(t("lblTaxEst"))}</span><div id="lblFiscalIsr" class="fbv"></div></div>
-                <div class="fb"><span class="fbl">${escHtml(t("lblTaxNet"))}</span><div id="lblFiscalNet" class="fbv highlight"></div></div>
+            <details id="step3CalcDrawer" class="optional-drawer mt6"${hasCalcData ? " open" : ""}>
+              <summary id="step3CalcSummary">${escHtml(sec3Title)}</summary>
+              <div class="ff r2 mt6">
+                <div><label for="inputAntiguedadAnios" class="fl">${escHtml(t("lblYears"))}</label><input type="number" id="inputAntiguedadAnios" class="inp" min="0" max="60" step="1" value="0"></div>
+                <div><label for="inputAntiguedadMeses" class="fl">${escHtml(t("lblMonths"))}</label><input type="number" id="inputAntiguedadMeses" class="inp" min="0" max="11" step="1" value="0"></div>
               </div>
-              <div id="taxCapMeta" class="fh"></div>
-              <div class="fbt"><div id="barExempt" class="fbe"></div><div id="barTaxable" class="fbx"></div></div>
-              <div class="fbg"><span>${escHtml(t("taxBarEx"))}</span><span>${escHtml(t("taxBarTx"))}</span></div>
-              <details id="taxDetailDrawer" class="optional-drawer mt6"><summary id="btnTaxDetailToggle">${escHtml(t("btnTaxDetailToggle"))}</summary><div id="taxDetailBox" class="fh mt6"></div><p class="fh mt6" id="lblTaxDisclaimer">${escHtml(t("taxDisclaimer"))}</p></details>
-            </div>
-            <p id="laboralTaxGuidance" class="fh hidden"></p>
+              <div id="tenureRoundBadge" class="fh hidden"></div>
+              <div class="ff r2 mt6">
+                <div id="salarioFieldWrap"><label for="inputSalario" class="fl fl-row"><span>${escHtml(t("lblSalary"))}</span><span id="unitSalaryTag" class="input-unit-tag">${escHtml(perMonthTxt)}</span></label><input type="number" id="inputSalario" class="inp" min="0" step="500" value="0"></div>
+                <div><label for="inputFiniquito" class="fl fl-row"><span>${escHtml(t("lblProposal"))}</span><span id="unitProposalTag" class="input-unit-tag">${escHtml(totalTxt)}</span></label><input type="number" id="inputFiniquito" class="inp" min="0" step="1000" value="0"></div>
+              </div>
+              <div id="umaFieldWrap" class="ff"><label for="inputUma" class="fl fl-row"><span>${escHtml(t("lblUma"))}</span><span class="input-unit-tag">${escHtml(t("unitPerDay"))}</span></label><input type="number" id="inputUma" class="inp" min="1" step="0.01" value="117.31"><div id="taxUmaYearBadge" class="fh hidden"></div></div>
+              <div id="satBreakdownWrap">
+                <div class="fg">
+                  <div class="fb"><span class="fbl">${escHtml(t("lblTaxEx"))}</span><div id="lblFiscalExempt" class="fbv highlight"></div></div>
+                  <div class="fb"><span class="fbl">${escHtml(t("lblTaxBase"))}</span><div id="lblFiscalTaxable" class="fbv"></div></div>
+                  <div class="fb"><span class="fbl">${escHtml(t("lblTaxEst"))}</span><div id="lblFiscalIsr" class="fbv"></div></div>
+                  <div class="fb"><span class="fbl">${escHtml(t("lblTaxNet"))}</span><div id="lblFiscalNet" class="fbv highlight"></div></div>
+                </div>
+                <div id="taxCapMeta" class="fh"></div>
+                <div class="fbt"><div id="barExempt" class="fbe"></div><div id="barTaxable" class="fbx"></div></div>
+                <div class="fbg"><span>${escHtml(t("taxBarEx"))}</span><span>${escHtml(t("taxBarTx"))}</span></div>
+                <details id="taxDetailDrawer" class="optional-drawer mt6"><summary id="btnTaxDetailToggle">${escHtml(t("btnTaxDetailToggle"))}</summary><div id="taxDetailBox" class="fh mt6"></div><p class="fh mt6" id="lblTaxDisclaimer">${escHtml(t("taxDisclaimer"))}</p></details>
+              </div>
+              <p id="laboralTaxGuidance" class="fh hidden"></p>
+            </details>
           </div>
           <div id="escolarBridgeSection" class="hidden mt6">
             <div class="ch"><span>${escHtml(t("sec3SchoolTitle"))}</span><span>${escHtml(t("sec3SchoolBadge"))}</span></div>
@@ -404,9 +419,9 @@ export function syncViewModelDynamicNodes({ $, state, view }) {
     dlBadge.textContent = caps.subGates && days > 0 ? t("subGateDeadlineFmt").replace("{d}", String(days)) : "";
   }
 
-  if ($("sec3DynamicTitle")) {
-    $("sec3DynamicTitle").textContent = caps.tax ? t("sec3LaborTitle") : t("sec3LaborTitleNoTax");
-  }
-  if ($("unitSalaryTag")) $("unitSalaryTag").textContent = `${t("unitPerMonth")} (${ccyLbl})`;
-  if ($("unitProposalTag")) $("unitProposalTag").textContent = `${t("unitTotal")} (${ccyLbl})`;
+  const sec3Title = caps.tax ? t("sec3LaborTitle") : t("sec3LaborTitleNoTax");
+  if ($("sec3DynamicTitle")) $("sec3DynamicTitle").textContent = sec3Title;
+  if ($("step3CalcSummary")) $("step3CalcSummary").textContent = sec3Title;
+  if ($("unitSalaryTag")) $("unitSalaryTag").textContent = formatCurrencyUnit(t("unitPerMonth"), ccyLbl);
+  if ($("unitProposalTag")) $("unitProposalTag").textContent = formatCurrencyUnit(t("unitTotal"), ccyLbl);
 }

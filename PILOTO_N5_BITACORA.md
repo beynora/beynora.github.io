@@ -25,7 +25,7 @@ Guardar copias locales **fuera de Git** si se recopila telemetría exportada des
 ```json
 {
   "schema": "beynora.pilot_n5.v1",
-  "app_version": "3.4.0",
+  "app_version": "3.4.1",
   "runs": [
     {
       "participant_code": "P1",

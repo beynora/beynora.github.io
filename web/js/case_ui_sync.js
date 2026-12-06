@@ -109,6 +109,10 @@ export function syncCaseUi({ $, state, view }) {
 
     const subGates = Array.isArray(prof?.sub_gates) ? prof.sub_gates : [];
     if (caps.subGates && subGates.length && !subGates.some((g) => g.id === state.subGate)) state.subGate = subGates[0].id;
+    const calcDrawer = $("step3CalcDrawer");
+    if (calcDrawer && (state.isDemoCase || (Number(state.finiquitoPropuesto) || 0) > 0 || (Number(state.salarioMensual) || 0) > 0)) {
+      calcDrawer.open = true;
+    }
     syncViewModelDynamicNodes({ $, state, view });
 
     syncDeskScopeVisibility($, caps);

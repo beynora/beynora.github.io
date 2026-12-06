@@ -75,13 +75,16 @@ function getActiveOverlayDescriptor(data, jurisdictionId = null) {
   return overlays.find((o) => String(o.id || "").toUpperCase() === wanted) || overlays[0];
 }
 
-export function getActiveCapabilities(profile, ambito = "laboral", jurisdictionId = "UNIVERSAL") {
+export function getActiveCapabilities(profile, ambito = "laboral", jurisdictionId = "UNIVERSAL", activeSubGate = null) {
   const isSchool = ambito === "escolar" || profile?.id === "k12_school_bullying";
   const isUniversal = String(jurisdictionId || "").toUpperCase() === "UNIVERSAL";
+  const subTaxMode = String(activeSubGate?.tax_mode || "").toUpperCase();
+  const subTaxDisabled = subTaxMode === "NONE" || subTaxMode === "GUIDANCE_ONLY";
+  const subTaxAllowed = !subTaxMode || subTaxMode === "MX_LISR_93";
   const rawCaps = profile?.caps;
   if (rawCaps && typeof rawCaps === "object") {
     return {
-      tax: !isUniversal && !isSchool && Boolean(rawCaps.tax),
+      tax: !isUniversal && !isSchool && !subTaxDisabled && subTaxAllowed && Boolean(rawCaps.tax),
       calc: !isSchool && rawCaps.calc !== false,
       itActa: !isSchool && rawCaps.itActa !== false,
       itChk: Boolean(rawCaps.itChk),
@@ -91,7 +94,7 @@ export function getActiveCapabilities(profile, ambito = "laboral", jurisdictionI
     };
   }
   return {
-    tax: !isUniversal && !isSchool && profile?.tax_regime === "MX_LISR_93",
+    tax: !isUniversal && !isSchool && !subTaxDisabled && subTaxAllowed && profile?.tax_regime === "MX_LISR_93",
     calc: !isSchool,
     itActa: !isSchool,
     itChk: Array.isArray(profile?.kit_ventanilla?.it_backup_checklist) && profile.kit_ventanilla.it_backup_checklist.length > 0,
@@ -248,7 +251,7 @@ export function resolveJurisdictionView({ data, jurisdictionId = null, ambito = 
   const activeSubGate = ambito === "laboral"
     ? (subGates.find((g) => g.id === subGateId) || subGates[0] || null)
     : null;
-  const capabilities = getActiveCapabilities(profile, ambito, effectiveJ);
+  const capabilities = getActiveCapabilities(profile, ambito, effectiveJ, activeSubGate);
   const isMxTax = capabilities.tax;
   const resolvedStatus = overlay?.status || (isUniversal ? "universal_ready" : (meta.status || "draft_legal_review"));
   const resolvedPaper = paperSize || overlay?.page_size || (isUniversal ? "A4" : (meta.page_size || "letter"));

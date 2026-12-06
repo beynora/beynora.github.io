@@ -1,6 +1,6 @@
-# Beynora — SPEC S1 v3.4.0 (Fuente Operativa Canónica Universal + Multi-Quine LTR/RTL)
+# Beynora — SPEC S1 v3.4.1 (Fuente Operativa Canónica Universal + Multi-Quine LTR/RTL)
 
-> **Estado:** Sistema 1 Universal + Overlays Verificado End-to-End (`v3.4.0`: Proyección Declarativa Single-Writer `view_model.js`, Montaje por Superficie Activa en `#appMountRoot`, Dominio Compartido `domain_labels.js`, `#mobileModeDock` Móvil `360×740` sin colisiones AABB, Verificador Simétrico Aislado 15+ campos con traducción humana de enums, Desglose ISR Art. 93/95/96 bajo demanda, `applyJurisdictionChange()` atómico con `tax_mode`, Presupuesto RFC 6928 `54,499 B` gz, DOM Estático `110–111` nodos y `5` Satélites Estáticos) · Hosting Soberano GitHub Pages ([`https://beynora.github.io/`](https://beynora.github.io/), `/es-mx/`, `/en-us/`, `/fr-fr/`, `/he-il/`, `/abogados/`, `/guia/`, `/SHA256SUMS.txt`) + Modo Portable Offline `file://`.
+> **Estado:** Sistema 1 Universal + Overlays Verificado End-to-End (`v3.4.1`: Proyección Declarativa Single-Writer `view_model.js`, Montaje por Superficie Activa en `#appMountRoot`, Dominio Compartido `domain_labels.js`, `#mobileModeDock` Móvil `360×740` sin colisiones AABB, Verificador Simétrico Aislado 15+ campos con traducción humana de enums, Paso 3 `Decision-First` `#step3CalcDrawer` + Desglose ISR Art. 93/95/96 bajo demanda, `applyJurisdictionChange()` atómico con `tax_mode` en capacidades, Presupuesto RFC 6928 `54,669 B` gz, DOM Estático `110–111` nodos y `5` Satélites Estáticos) · Hosting Soberano GitHub Pages ([`https://beynora.github.io/`](https://beynora.github.io/), `/es-mx/`, `/en-us/`, `/fr-fr/`, `/he-il/`, `/abogados/`, `/guia/`, `/SHA256SUMS.txt`) + Modo Portable Offline `file://`.
 > **Propiedad Fiduciaria:** Sin fines de lucro · Costo de reposo `$0.00 USD/mes` · Red `C = 0 bits` (`connect-src 'none'`).
 > **Documento Maestro:** [`SPEC_S1.md`](SPEC_S1.md) resume el contrato operativo vivo dentro del repositorio público y enlaza con la bitácora de campo [`PILOTO_N5_BITACORA.md`](PILOTO_N5_BITACORA.md).
 
@@ -19,7 +19,7 @@
 | Quine Raw (`dist/index.html` = `dist/beynora.html`) | `<= 190,000 B` | `beynora-core --audit-budget` + CI |
 | Quine Gzip (`zlib level 9` RFC 6928) | `<= 55,000 B` | Node CI + `deploy_beynora.ps1` + E2E |
 | Nodos DOM estáticos (`<body>` compilado) | `<= 240` (medido `110–111`) | `beynora-core --audit-budget` + `build_manifest.json` |
-| Nodos DOM vivos por vista (`#appMountRoot`) | `<= 150` Inicio · `<= 380` Preparar · `<= 420` Ventanilla · `<= 350` Verificar | `tests/e2e_quine.test.js` en Edge Headless CDP |
+| Nodos DOM vivos por vista (`#appMountRoot`) | `<= 150` Inicio · `<= 380` Preparar · `<= 260` Ventanilla · `<= 200` Verificar (`<= 60` superficie `#workspaceS1`) | `tests/e2e_quine.test.js` en Edge Headless CDP |
 | Red y Superficie CSP | `C = 0 bits` (`0` `fetch()`, `0` `<select>` de navegación externa, `<= 3` `<select>` locales de utilidad, `0` mojibake) | `--audit-budget` + `audit_multilingual_invariants` + Edge CDP `Log.entryAdded` |
 | Estabilidad / Triage offline | `0` errores consola + `1` página física (`Letter` 215.9×279.4 mm en ES/EN, `A4` 210×297 mm en FR/HE) | `tests/e2e_quine.test.js` (`media: "print"` + `Page.printToPDF`) |
 

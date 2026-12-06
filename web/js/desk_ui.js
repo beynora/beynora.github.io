@@ -4,7 +4,7 @@
 import { t } from "./i18n.js";
 import { getAnonymousTelemetrySummary } from "./telemetry.js";
 import { copyTextToClipboard } from "./print_guard.js";
-import { escHtml, formatFileSizeShort, translateScopeEnum } from "./domain_labels.js";
+import { escHtml, formatFileSizeShort, translateScopeEnum, translateSubGate } from "./domain_labels.js";
 
 export function resolveLawyerSatelliteHref(meta) {
   const p = meta?.navPrefix ?? "";
@@ -108,7 +108,7 @@ export function renderHistoryDesk($) {
     .map((e) => {
       const taxLabel = e.exencionArt93Aplicada ? t("historyYes") : t("historyNo");
       const tenureTxt = Number.isFinite(Number(e.antiguedadAnios)) ? `${e.antiguedadAnios}` : "0";
-      const scopeTxt = e.subGate ? `${translateScopeEnum(e.ambito)} (${e.subGate})` : translateScopeEnum(e.ambito);
+      const scopeTxt = e.subGate ? `${translateScopeEnum(e.ambito)} (${translateSubGate(e.subGate)})` : translateScopeEnum(e.ambito);
       const canalTxt = String(e.canal || "—");
       return `<tr><td>${escHtml(e.fechaRegistro)}</td><td>${escHtml(scopeTxt)}</td><td>${escHtml(canalTxt)}</td><td>${escHtml(translateStatusEnum(e.resultadoRadicacion))}</td><td>${escHtml(translateOutcomeEnum(e.respuestaPuenteOro))} (${Number(e.diasRespuesta) || 0}d)</td><td>${escHtml(tenureTxt)}</td><td>${escHtml(taxLabel)}</td></tr>`;
     })

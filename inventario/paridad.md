@@ -1,6 +1,6 @@
-# Certificado de Paridad y Verificación Integral — Beynora v3.4.0 (Proyección Declarativa + Satélites HIG)
+# Certificado de Paridad y Verificación Integral — Beynora v3.4.1 (Proyección Declarativa + Satélites HIG)
 
-**Estado:** Ruta Crítica **v3.4.0** (`SLICE-199`..`SLICE-216`, Decisiones `D-164`..`D-179`, Arbitraje `ARB-BEYNORA-47`)  
+**Estado:** Ruta Crítica **v3.4.1** (`SLICE-199`..`SLICE-216` + cierre de auditoría en código, Decisiones `D-164`..`D-179`, Arbitraje `ARB-BEYNORA-47`)  
 **Alcance:** Sistema 1 Universal + Country Overlays (`MX`, `US`, `FR`, `IL`) · Proyección Declarativa `Single-Writer` en `#appMountRoot` (`view_model.js`, `domain_labels.js`) + Paridad 100% Backend↔UI (`tax_mode`, `subGate -> DAG`, desglose ISR Art. 93/95/96, columna `Canal`, traducción humana de enums, dock móvil `#mobileModeDock`) · Presupuesto RFC 6928 `<= 55 KB` gz (`<= 190 KB` raw) · `5` Satélites HTML HIG + `SHA256SUMS.txt` + Modo Portable `file://`
 
 ---
@@ -9,11 +9,11 @@
 
 | Artefacto Compilado | Raw (`<= 190,000 B` / `<= 12,000 B`) | Gzip Nivel 9 (`<= 55,000 B` RFC 6928) | Nodos DOM Estáticos | Dirección / Arranque |
 | :--- | :---: | :---: | :---: | :--- |
-| `dist/index.html` = `dist/beynora.html` | `170,725 B` | `54,499 B` | `110` | `ltr` · Entrada `#entryScreen` + `MX` nativo |
-| `dist/es-mx/index.html` | `170,726 B` | `54,499 B` | `110` | `ltr` · Entrada `#entryScreen` + `MX` nativo |
-| `dist/en-us/index.html` | `166,904 B` | `52,936 B` | `111` | `ltr` · `UNIVERSAL` (`US` opt-in) |
-| `dist/fr-fr/index.html` | `167,642 B` | `52,943 B` | `111` | `ltr` · `UNIVERSAL` (`FR` opt-in) |
-| `dist/he-il/index.html` | `169,281 B` | `51,793 B` | `111` | `rtl` · `UNIVERSAL` (`IL` opt-in) |
+| `dist/index.html` = `dist/beynora.html` | `171,658 B` | `54,669 B` | `110` | `ltr` · Entrada `#entryScreen` + `MX` nativo |
+| `dist/es-mx/index.html` | `171,659 B` | `54,669 B` | `110` | `ltr` · Entrada `#entryScreen` + `MX` nativo |
+| `dist/en-us/index.html` | `167,816 B` | `53,118 B` | `111` | `ltr` · `UNIVERSAL` (`US` opt-in) |
+| `dist/fr-fr/index.html` | `168,569 B` | `53,124 B` | `111` | `ltr` · `UNIVERSAL` (`FR` opt-in) |
+| `dist/he-il/index.html` | `170,201 B` | `51,974 B` | `111` | `rtl` · `UNIVERSAL` (`IL` opt-in) |
 | `dist/abogados/index.html` | `2,603 B` | `1,390 B` (`0` JS) | `<= 80` | `ltr` · Satélite Abogados ES (grilla `2 col` HIG + `guia/` + CLI) |
 | `dist/en-us/lawyers.html` | `2,400 B` | `1,271 B` (`0` JS) | `<= 80` | `ltr` · Satélite Attorneys EN (`./index.html` + `guia/` + CLI) |
 | `dist/fr-fr/avocats.html` | `2,414 B` | `1,308 B` (`0` JS) | `<= 80` | `ltr` · Satélite Avocats FR (`./index.html` + `guia/` + CLI) |
@@ -21,7 +21,7 @@
 | `dist/guia/index.html` | `2,495 B` | `1,324 B` (`0` JS) | `<= 80` | `ltr` · Guía Portable & Espejos |
 | `dist/SHA256SUMS.txt` | `996 B` | `541 B` | `—` | Sumas SHA-256 de `dist/` |
 
-* **DOM Vivo Estratificado Verificado (Edge Headless `e2e_quine.test.js`):** Inicio `#entryScreen` `<= 150` (`#workspaceS1` desmontado) · Verificar `<= 350` total (`<= 60` superficie `#workspaceS1`) · Preparar hidratado `<= 380` (`365`) · Ventanilla hidratada `<= 420` (`405`).
+* **DOM Vivo Estratificado Verificado (Edge Headless `e2e_quine.test.js`):** Inicio `#entryScreen` `<= 150` (`#workspaceS1` desmontado) · Verificar `<= 200` total (`<= 60` superficie `#workspaceS1`) · Preparar hidratado `<= 380` (`#step3CalcDrawer` colapsado en `BLANK`, abierto en demos) · Ventanilla hidratada `<= 260` (modal catálogo LIPT libera nodos DOM al cerrar).
 * **Invarianza Cero-Red / CSP y OPSEC:** `zero_network_verified: true` (`0` `fetch()`, `0` `data:text/css`, `0` URLs remotas, CSP `connect-src 'none'`, satélites con `default-src 'none'`, anti-`iframe`, `OPSEC_TRACKED_OK` sobre `git ls-files`, identidad `Betsela Core <core@beynora.invalid>` UTC).
 
 ---

@@ -1,4 +1,4 @@
-name: Beynora v3.4.0 CI & Pages Deploy
+name: Beynora v3.4.1 CI & Pages Deploy
 
 on:
   push:
