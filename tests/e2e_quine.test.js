@@ -405,6 +405,15 @@ test("v3.3.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
         const usbGuideOpen = await cdp.evalJs(`Boolean(document.getElementById('portableGuideModal')?.open)`);
         assert.equal(usbGuideOpen, true, "En file:// Guía portátil debe abrir modal autocontenido #portableGuideModal sin 404");
         await cdp.evalJs(`document.getElementById('btnClosePortableGuide')?.click()`);
+
+        await cdp.evalJs(`(() => {
+          document.getElementById('btnCaseMenu')?.click();
+          document.getElementById('linkSha256Sums')?.click();
+        })()`);
+        await new Promise((r) => setTimeout(r, 60));
+        const usbSumsOpen = await cdp.evalJs(`Boolean(document.getElementById('portableGuideModal')?.open)`);
+        assert.equal(usbSumsOpen, true, "En file:// #linkSha256Sums debe abrir modal autocontenido #portableGuideModal sin 404");
+        await cdp.evalJs(`document.getElementById('btnClosePortableGuide')?.click()`);
       }
     } finally {
       await cleanup();

@@ -63,25 +63,29 @@
       "id": "EM_PHYSICAL_VIOLENCE",
       "scopes": ["all"],
       "pattern_terms": ["frappé", "coup", "fracture", "saignement", "arme", "couteau"],
-      "guidance": "Urgence physique : appelez le 15 (SAMU) ou le 17, faites constater et saisissez la direction."
+      "guidance": "Urgence physique : appelez le 15 (SAMU) ou le 17, faites constater et saisissez la direction.",
+      "universal_guidance": "Urgence physique : appelez immédiatement les secours médicaux et la police locale, et faites établir un constat médical."
     },
     {
       "id": "EM_SEXUAL_ABUSE",
       "scopes": ["laboral"],
       "pattern_terms": ["agression sexuelle", "attouchements", "viol", "harcèlement sexuel"],
-      "guidance": "Alerte grave : appelez le 17 ou le 3919 (Violences) et conservez les preuves médicales."
+      "guidance": "Alerte grave : appelez le 17 ou le 3919 (Violences) et conservez les preuves médicales.",
+      "universal_guidance": "Alerte grave : contactez les autorités locales ou une ligne d'écoute spécialisée et conservez les constats médicaux."
     },
     {
       "id": "EM_CHILD_SEXUAL_ABUSE",
       "scopes": ["escolar"],
       "pattern_terms": ["agression sexuelle", "attouchements", "viol", "harcèlement sexuel"],
-      "guidance": "Protection mineur : appelez le 17 ou le 119 (Enfance en danger) / 3018 et conservez les preuves."
+      "guidance": "Protection mineur : appelez le 17 ou le 119 (Enfance en danger) / 3018 et conservez les preuves.",
+      "universal_guidance": "Protection d'un mineur : contactez immédiatement les secours locaux, la protection de l'enfance et l'établissement."
     },
     {
       "id": "EM_SEVERE_THREAT",
       "scopes": ["all"],
       "pattern_terms": ["menace de mort", "va me tuer", "enlèvement"],
-      "guidance": "Menace grave : appelez le 17 sans délai et informez l'Inspection du travail ou le 3018 (scolaire)."
+      "guidance": "Menace grave : appelez le 17 sans délai et informez l'Inspection du travail ou le 3018 (scolaire).",
+      "universal_guidance": "Menace grave : protégez-vous en contactant la police locale sans délai et informez les autorités compétentes."
     }
   ]
 }

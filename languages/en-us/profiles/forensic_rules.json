@@ -63,25 +63,29 @@
       "id": "EM_PHYSICAL_VIOLENCE",
       "scopes": ["all"],
       "pattern_terms": ["punched", "assaulted", "fracture", "bleeding", "weapon", "knife", "gun"],
-      "guidance": "Physical danger: call 911 now, seek urgent medical care and request a clinical report."
+      "guidance": "Physical danger: call 911 now, seek urgent medical care and request a clinical report.",
+      "universal_guidance": "Physical danger: contact local emergency services right away, seek urgent medical care, and request a written clinical report."
     },
     {
       "id": "EM_SEXUAL_ABUSE",
       "scopes": ["laboral"],
       "pattern_terms": ["sexual assault", "sexual abuse", "groped", "rape"],
-      "guidance": "Potential sexual violence: call 911 or RAINN (1-800-656-4673) and preserve medical/police records."
+      "guidance": "Potential sexual violence: call 911 or RAINN (1-800-656-4673) and preserve medical/police records.",
+      "universal_guidance": "Potential sexual violence: contact local emergency authorities or specialized crisis support and preserve medical and police records."
     },
     {
       "id": "EM_CHILD_SAFETY",
       "scopes": ["escolar"],
       "pattern_terms": ["sexual assault", "sexual abuse", "groped", "rape", "suicide", "self-harm"],
-      "guidance": "Child safety crisis: call 911, 988 Suicide & Crisis Lifeline, or Childhelp (1-800-422-4453) immediately."
+      "guidance": "Child safety crisis: call 911, 988 Suicide & Crisis Lifeline, or Childhelp (1-800-422-4453) immediately.",
+      "universal_guidance": "Child safety crisis: contact local emergency services, child protection authorities, and medical support immediately."
     },
     {
       "id": "EM_SEVERE_THREAT",
       "scopes": ["all"],
       "pattern_terms": ["death threat", "going to kill me", "kill you", "kidnap"],
-      "guidance": "Severe threat: prioritize safety via 911 (or 988 in distress) and notify law enforcement / HR or District immediately."
+      "guidance": "Severe threat: prioritize safety via 911 (or 988 in distress) and notify law enforcement / HR or District immediately.",
+      "universal_guidance": "Severe threat: prioritize immediate physical safety through local emergency services and notify law enforcement or leadership."
     }
   ]
 }

@@ -14,8 +14,10 @@ export function resolveLawyerSatelliteHref(meta) {
 
 export function resolveGuideAndChecksumsHrefs(meta) {
   const p = meta?.navPrefix ?? "";
+  const s = String(meta?.slug || "").toLowerCase();
+  const guideRel = ({ "en-us": "en-us/guide.html", "fr-fr": "fr-fr/guide.html", "he-il": "he-il/guide.html" }[s] || "guia/index.html");
   return {
-    guideHref: `${p}guia/index.html`,
+    guideHref: `${p}${guideRel}`,
     sumsHref: `${p}SHA256SUMS.txt`
   };
 }

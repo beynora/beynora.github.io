@@ -52,16 +52,18 @@ function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPr
     }
   });
 
-  $("linkGuidePortable")?.addEventListener("click", (e) => {
-    if (typeof window !== "undefined" && window.location.protocol === "file:") {
-      const dlg = $("portableGuideModal");
-      if (dlg && typeof dlg.showModal === "function") {
-        e.preventDefault();
-        setMenuOpen(false);
-        dlg.showModal();
-        syncOverlayInertState();
+  ["linkGuidePortable", "linkSha256Sums"].forEach((id) => {
+    $(id)?.addEventListener("click", (e) => {
+      if (typeof window !== "undefined" && window.location.protocol === "file:") {
+        const dlg = $("portableGuideModal");
+        if (dlg && typeof dlg.showModal === "function") {
+          e.preventDefault();
+          setMenuOpen(false);
+          dlg.showModal();
+          syncOverlayInertState();
+        }
       }
-    }
+    });
   });
   $("btnClosePortableGuide")?.addEventListener("click", () => {
     $("portableGuideModal")?.close?.();

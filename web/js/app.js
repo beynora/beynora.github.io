@@ -156,7 +156,7 @@ async function recalculateAll() {
   state.hechosSanitizados = linterRes.sanitized;
   const allMarkers = [...state.liptMarkers];
   if (state.liptOtherEnabled && state.liptOtherText?.trim()) allMarkers.push(`LIPT_OTHER:${state.liptOtherText.trim()}`);
-  const dateAlert = evaluatePrescriptionAlert({ fechaStr: state.fecha, isLabor: caps.calc, warnDays: view.prescriptionWarnDays });
+  const dateAlert = evaluatePrescriptionAlert({ fechaStr: state.fecha, isLabor: !caps.isSchool, warnDays: view.prescriptionWarnDays });
   if ($("dateAlertBox")) { $("dateAlertBox").classList.toggle("hidden", !dateAlert); $("dateAlertBox").classList.toggle("date-future-error", dateAlert?.type === "future_error"); $("dateAlertBox").textContent = dateAlert ? dateAlert.message : ""; }
   renderEmergencyAlerts($("emergencyTriageBox"), detectEmergencyTriage(state.hechosSanitizados, { selectedMarkers: allMarkers, ambito: state.ambito, customRules: view.emergencyRules, isUniversal: view.isUniversal }), escapeHtml);
   renderStep2AlertsHub($, {
@@ -169,7 +169,7 @@ async function recalculateAll() {
     onRestoreAll: (alertsList) => { (alertsList || []).forEach((a) => { if (a?.id && !state.linterSuppressedIds.includes(a.id)) state.linterSuppressedIds.push(a.id); }); recalculateAll(); },
     onReenableRule: (ruleId) => { state.linterSuppressedIds = restoreSuppressedRule(state.linterSuppressedIds, ruleId); recalculateAll(); }
   });
-  const capacity = estimateSheetCapacity({ hechos: state.hechosSanitizados, markersCount: allMarkers.length, isLabor: caps.calc });
+  const capacity = estimateSheetCapacity({ hechos: state.hechosSanitizados, markersCount: allMarkers.length, isLabor: !caps.isSchool });
   const sheetEl = $("cedulaDocument"); let forceCompact = Boolean(capacity.shouldCompact);
   sheetEl?.classList.toggle("sheet-compact", forceCompact);
   if ($("tenureRoundBadge")) { const rUp = caps.tax && state.antiguedadMeses > 6; $("tenureRoundBadge").classList.toggle("hidden", !rUp); $("tenureRoundBadge").textContent = rUp ? t("tenureRoundBadge").replace("{y}", String(state.antiguedadAnios + 1)) : ""; }
@@ -210,7 +210,7 @@ async function recalculateAll() {
   state.esValido = dagEval.canEmitCedula;
   ["btnSignAndPrint", "btnDownloadReceiptJson", "btnCopySha", "btnCopyLawyerSummary"].forEach((id) => { const el = $(id); if (el) { el.disabled = !state.esValido; el.setAttribute("aria-disabled", String(!state.esValido)); el.title = state.esValido ? "" : t("btnCopyDisabledHint"); } });
   wizard?.syncReadiness({ state, dagEval, hasValidDate });
-  renderFiduciaryAndLegalDrawer($, { profile: prof, subGateCfg: view.activeSubGate, isLabor: caps.calc });
+  renderFiduciaryAndLegalDrawer($, { profile: prof, subGateCfg: view.activeSubGate, isLabor: !caps.isSchool });
   renderNotarialSheet({ state, profile: prof, dagEval, tax, jurisdictionView: view });
   const payload = buildReceiptPayload({ schema: "beynora.receipt.v3", jurisdictionId: view.jurisdictionId, scope: state.ambito, subGate: caps.subGates ? state.subGate : "", date: state.fecha, claimantName: state.promovente, entityName: state.entidad, rfc: state.rfc, domicilio: state.domicilio, evidenceChannel: state.canal, factsDigest: state.hechosSanitizados, classification: dagEval.classification, liptMarkers: allMarkers, tenureYears: caps.calc ? state.antiguedad : 0, settlementProposedCents: tax ? tax.totalSettlementCents : 0, exemptCents: tax ? tax.exemptAmountCents : 0, goldenBridgeAccepted: state.goldenBridgeAccepted, gardenLeaveAccepted: state.gardenLeaveAccepted, attachedFiles: state.attachedFiles });
   lastReceiptPayload = payload;

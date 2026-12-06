@@ -222,7 +222,7 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
 
 test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 2 ámbitos x 2 jurisdicciones)", async () => {
   const forbiddenRe = /piso cero|zero floor|zéro réseau|puente de oro|FECHA CIERTA:/i;
-  for (const rel of ["abogados/index.html", "en-us/lawyers.html", "fr-fr/avocats.html", "he-il/lawyers.html", "guia/index.html"]) {
+  for (const rel of ["abogados/index.html", "en-us/lawyers.html", "fr-fr/avocats.html", "he-il/lawyers.html", "guia/index.html", "en-us/guide.html", "fr-fr/guide.html", "he-il/guide.html"]) {
     const p = path.join(ROOT, "dist", rel);
     assert.ok(fs.existsSync(p), `Falta satélite ${rel}`);
     const sHtml = fs.readFileSync(p, "utf-8");
@@ -230,7 +230,7 @@ test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 
     assert.ok(!sHtml.includes("<script"), `Satélite ${rel} no debe incluir JS`);
     assert.ok(sHtml.includes("default-src 'none'"), `Satélite ${rel} requiere CSP estricta`);
     assert.equal(forbiddenRe.test(sHtml), false, `Jerga prohibida en ${rel}`);
-    if (rel === "he-il/lawyers.html") assert.ok(sHtml.includes('dir="rtl"'));
+    if (rel.startsWith("he-il/")) assert.ok(sHtml.includes('dir="rtl"'));
   }
 
   const sumsPath = path.join(ROOT, "dist", "SHA256SUMS.txt");
