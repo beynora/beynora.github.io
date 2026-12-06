@@ -1,4 +1,4 @@
-// web/js/events_binder.js — Enlace limpio de eventos DOM sin mutación cruzada de Modo 1/3 (v3.3.0)
+// web/js/events_binder.js — Enlace cohesivo por superficie con delegación O(1) para montaje por modo activo (v3.4.0)
 
 import { t } from "./i18n.js";
 import { computeFileSha256, downloadCanonicalReceiptJson } from "./crypto_ots.js";
@@ -12,67 +12,17 @@ export function resolveSubGate(prof, current) {
   return s.some((g) => g.id === current) ? current : (s[0]?.id || "");
 }
 
-export function bindEvents({
-  $,
-  state,
-  wizard,
-  verifySession,
-  activeProfile,
-  loadPreset,
-  syncInputsFromState,
-  updateScopeUi,
-  recalculateAll,
-  clearVolatileStateSync,
-  getLastReceiptPayload,
-  txtFieldMap,
-  numFieldMap,
-  deskHandlers = {}
-}) {
-  document.querySelectorAll(".mode-tab").forEach((tab) =>
-    tab.addEventListener("click", () => {
-      wizard?.setMode(tab.dataset.mode);
-      syncEntryViewDom($, state);
-    })
+function hasActiveCaseData(state) {
+  return Boolean(
+    !state?.isDemoCase &&
+    (String(state?.promovente || "").trim() ||
+      String(state?.entidad || "").trim() ||
+      String(state?.hechos || "").trim() ||
+      (state?.attachedFiles || []).length > 0)
   );
+}
 
-  $("btnBackToEntry")?.addEventListener("click", () => {
-    wizard?.transitionUiState({ entryView: "entry", mode: "prepare", step: 1 });
-    syncEntryViewDom($, state);
-  });
-
-  const openBlankScope = (scope) => {
-    clearVolatileStateSync("workspace");
-    state.ambito = scope;
-    state.subGate = scope === "laboral" ? resolveSubGate(activeProfile(), "") : "";
-    wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
-    syncInputsFromState();
-    updateScopeUi();
-    recalculateAll();
-  };
-  $("btnEntryPrepareLabor")?.addEventListener("click", () => openBlankScope("laboral"));
-  $("btnEntryPrepareSchool")?.addEventListener("click", () => openBlankScope("escolar"));
-  $("btnEntryDemoLabor")?.addEventListener("click", () => {
-    loadPreset("G-01");
-    wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
-    syncEntryViewDom($, state);
-  });
-  $("btnEntryDemoSchool")?.addEventListener("click", () => {
-    loadPreset("G-11");
-    wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
-    syncEntryViewDom($, state);
-  });
-  $("btnEntryVerify")?.addEventListener("click", () => {
-    wizard?.transitionUiState({ entryView: "workspace", mode: "verify" });
-    syncEntryViewDom($, state);
-    renderVerifyForensicPanel($, verifySession);
-  });
-
-  [1, 2, 3, 4].forEach((step) =>
-    $(`btnStep${step}`)?.addEventListener("click", () => wizard?.setStep(step))
-  );
-  $("btnStepPrev")?.addEventListener("click", () => wizard?.setStep((wizard.getStep() || 1) - 1));
-  $("btnStepNext")?.addEventListener("click", () => wizard?.setStep((wizard.getStep() || 1) + 1));
-
+function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPreset, applyJurisdictionChange, syncInputsFromState, updateScopeUi, recalculateAll, clearVolatileStateSync }) {
   const menuBtn = $("btnCaseMenu");
   const menuPop = $("caseMenuPopover");
   const setMenuOpen = (open) => {
@@ -80,18 +30,32 @@ export function bindEvents({
     menuPop.classList.toggle("hidden", !open);
     menuBtn?.setAttribute("aria-expanded", String(Boolean(open)));
   };
+
+  const goBackToEntry = () => {
+    setMenuOpen(false);
+    wizard?.transitionUiState({ entryView: "entry", mode: "prepare", step: 1 });
+    syncEntryViewDom($, state);
+  };
+
+  document.querySelectorAll(".mode-tab").forEach((tab) =>
+    tab.addEventListener("click", () => {
+      setMenuOpen(false);
+      wizard?.setMode(tab.dataset.mode);
+      syncEntryViewDom($, state);
+    })
+  );
+
+  $("btnBackToEntry")?.addEventListener("click", goBackToEntry);
+  $("brandWordmark")?.addEventListener("click", () => {
+    if (state.entryView !== "entry") goBackToEntry();
+  });
+
   menuBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
-    const isHidden = menuPop?.classList.contains("hidden");
-    setMenuOpen(Boolean(isHidden));
+    setMenuOpen(Boolean(menuPop?.classList.contains("hidden")));
   });
   document.addEventListener("click", (e) => {
     if (menuPop && !menuPop.classList.contains("hidden") && !menuPop.contains(e.target) && e.target !== menuBtn) {
-      setMenuOpen(false);
-    }
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && menuPop && !menuPop.classList.contains("hidden")) {
       setMenuOpen(false);
     }
   });
@@ -100,24 +64,38 @@ export function bindEvents({
   $("selectLang")?.addEventListener("change", (e) => {
     const slug = e.target.value;
     if (!slug || typeof window === "undefined") return;
+    const curSlug = globalThis.__BEYNORA_DATA__?.lang?.slug;
     if (window.location.protocol === "file:") {
       const notice = $("fileProtocolLangNotice");
       if (notice) {
         notice.textContent = t("fileProtocolLangWarn");
         notice.classList.remove("hidden");
       }
-      const curSlug = globalThis.__BEYNORA_DATA__?.lang?.slug;
       if (curSlug) e.target.value = curSlug;
       return;
+    }
+    if (hasActiveCaseData(state)) {
+      const msg = t("langSwitchConfirm");
+      const ok = typeof window.confirm === "function"
+        ? window.confirm(msg !== "langSwitchConfirm" ? msg : "Al cambiar de idioma se reiniciará la sesión actual en RAM sin guardar datos en disco. ¿Continuar?")
+        : true;
+      if (!ok) {
+        if (curSlug) e.target.value = curSlug;
+        return;
+      }
     }
     window.location.href = `${langPrefix}${slug}/index.html`;
   });
 
   $("selectJurisdiction")?.addEventListener("change", (e) => {
+    setMenuOpen(false);
+    if (typeof applyJurisdictionChange === "function") {
+      applyJurisdictionChange(e.target.value);
+      return;
+    }
     state.isDemoCase = false;
     state.jurisdictionId = e.target.value === "UNIVERSAL" ? "UNIVERSAL" : (globalThis.__BEYNORA_DATA__?.lang?.jurisdiction_id || "MX");
     state.subGate = state.ambito === "laboral" ? resolveSubGate(activeProfile(), state.subGate) : "";
-    setMenuOpen(false);
     updateScopeUi();
     recalculateAll();
   });
@@ -130,20 +108,37 @@ export function bindEvents({
     recalculateAll();
   });
 
-  $("btnLoadDemo")?.addEventListener("click", () => {
-    const demoId = state.ambito === "escolar" ? "G-11" : "G-01";
-    setMenuOpen(false);
-    loadPreset(demoId);
-    syncEntryViewDom($, state);
-  });
-  $("btnNewCase")?.addEventListener("click", () => {
+  return { setMenuOpen, openBlankScope: (scope) => {
     clearVolatileStateSync("workspace");
+    state.ambito = scope;
+    state.subGate = scope === "laboral" ? resolveSubGate(activeProfile(), "") : "";
+    wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
+    syncInputsFromState();
     updateScopeUi();
     recalculateAll();
-  });
+  }, loadPreset };
+}
 
-  [["btnScopeLaboral", "laboral"], ["btnScopeEscolar", "escolar"]].forEach(([id, scope]) =>
-    $(id)?.addEventListener("click", () => {
+function bindMountRootDelegation(ctx, nav) {
+  const { $, state, wizard, verifySession, activeProfile, loadPreset, syncInputsFromState, updateScopeUi, recalculateAll, clearVolatileStateSync, getLastReceiptPayload, txtFieldMap, numFieldMap, deskHandlers = {} } = ctx;
+  const root = $("appMountRoot") || document;
+  const txtMap = new Map(txtFieldMap.map(([id, key]) => [`input${id}`, key]));
+  const numMap = new Map(numFieldMap.map(([id, key, min, max = Number.MAX_SAFE_INTEGER]) => [`input${id}`, { key, min, max }]));
+  const chkMap = new Map([
+    ["chkLeymannWeekly", "leymannWeekly"],
+    ["chkLeymannSixMonths", "leymannSixMonths"],
+    ["chkGoldenBridge", "goldenBridgeAccepted"],
+    ["chkGardenLeave", "gardenLeaveAccepted"]
+  ]);
+  const actaSet = new Set(["actaFolios", "actaAnexos", "actaObservaciones"]);
+
+  root.addEventListener("click", async (e) => {
+    const stepBtn = e.target?.closest?.(".step-pill[data-step]");
+    if (stepBtn) { wizard?.setStep(Number(stepBtn.dataset.step)); return; }
+
+    const scopeBtn = e.target?.closest?.("button[data-scope-val]");
+    if (scopeBtn) {
+      const scope = scopeBtn.dataset.scopeVal || "laboral";
       state.isDemoCase = false;
       state.ambito = scope;
       state.subGate = scope === "laboral" ? resolveSubGate(activeProfile(), state.subGate) : "";
@@ -153,168 +148,204 @@ export function bindEvents({
       syncInputsFromState();
       updateScopeUi();
       recalculateAll();
-    })
-  );
+      return;
+    }
 
-  document.querySelectorAll(".subgate-btn").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      state.subGate = btn.dataset.subgate || resolveSubGate(activeProfile(), "");
-      document.querySelectorAll(".subgate-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    const subBtn = e.target?.closest?.(".subgate-btn[data-subgate]");
+    if (subBtn) {
+      state.subGate = subBtn.dataset.subgate || resolveSubGate(activeProfile(), "");
+      document.querySelectorAll(".subgate-btn").forEach((b) => b.classList.toggle("active", b === subBtn));
       updateScopeUi();
       recalculateAll();
-    })
-  );
+      return;
+    }
 
-  txtFieldMap.forEach(([id, key]) =>
-    $("input" + id)?.addEventListener("input", (e) => {
-      state[key] = e.target.value;
-      recalculateAll();
-    })
-  );
-
-  numFieldMap.forEach(([id, key, min, max = Number.MAX_SAFE_INTEGER]) =>
-    $("input" + id)?.addEventListener("input", (e) => {
-      const parsed = parseFloat(e.target.value);
-      const val = Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : min;
-      state[key] = key === "umaDiariaPesos" ? val : Math.round(val * 100) / 100;
-      recalculateAll();
-    })
-  );
-
-  [
-    ["chkLeymannWeekly", "leymannWeekly"],
-    ["chkLeymannSixMonths", "leymannSixMonths"],
-    ["chkGoldenBridge", "goldenBridgeAccepted"],
-    ["chkGardenLeave", "gardenLeaveAccepted"]
-  ].forEach(([id, key]) =>
-    $(id)?.addEventListener("change", (e) => {
-      state[key] = e.target.checked;
-      e.target.closest(".touch-check-card")?.classList.toggle("checked", e.target.checked);
-      recalculateAll();
-    })
-  );
-
-  $("chkLiptOther")?.addEventListener("change", (e) => {
-    state.liptOtherEnabled = e.target.checked;
-    e.target.closest(".touch-check-card")?.classList.toggle("checked", e.target.checked);
-    $("inputLiptOther")?.classList.toggle("hidden", !state.liptOtherEnabled);
-    recalculateAll();
-  });
-
-  $("inputEvidenceFile")?.addEventListener("change", async (e) => {
-    const files = Array.from(e.target.files || []);
-    const status = $("evidenceFileHashStatus");
-    if (!files.length) return;
-    try {
-      for (const file of files) {
-        const hex = await computeFileSha256(file);
-        state.attachedFiles.push({ name: file.name, size: file.size, sha256: hex });
+    const btn = e.target?.closest?.("button");
+    if (!btn) return;
+    switch (btn.id) {
+      case "btnEntryPrepareLabor": nav.openBlankScope("laboral"); break;
+      case "btnEntryPrepareSchool": nav.openBlankScope("escolar"); break;
+      case "btnEntryDemoLabor":
+        loadPreset("G-01");
+        wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
+        syncEntryViewDom($, state);
+        break;
+      case "btnEntryDemoSchool":
+        loadPreset("G-11");
+        wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
+        syncEntryViewDom($, state);
+        break;
+      case "btnEntryVerify":
+        wizard?.transitionUiState({ entryView: "workspace", mode: "verify" });
+        syncEntryViewDom($, state);
+        renderVerifyForensicPanel($, verifySession);
+        break;
+      case "btnNewCase":
+        clearVolatileStateSync("workspace");
+        updateScopeUi();
+        recalculateAll();
+        break;
+      case "btnStepPrev": wizard?.setStep((wizard.getStep() || 1) - 1); break;
+      case "btnStepNext": wizard?.setStep((wizard.getStep() || 1) + 1); break;
+      case "btnMobInspector": wizard?.setMobilePane("inspector"); break;
+      case "btnMobSheet": wizard?.setMobilePane("sheet"); break;
+      case "btnCopySha": {
+        if (!state.esValido || !state.digestSha256) break;
+        const ok = await copyTextToClipboard(state.digestSha256);
+        const status = $("evidenceFileHashStatus");
+        if (status && ok) status.textContent = t("shaCopied");
+        break;
       }
-      if (status) status.textContent = t("filesAttachedFmt").replace("{n}", String(state.attachedFiles.length));
-      deskHandlers.renderEvidenceChips?.($, state, recalculateAll);
+      case "btnDownloadReceiptJson":
+        if (state.esValido) downloadCanonicalReceiptJson(getLastReceiptPayload(), state.digestSha256);
+        break;
+      case "btnSignAndPrint": {
+        if (!state.esValido) break;
+        const preDlg = $("prePrintModal");
+        if (preDlg && typeof preDlg.showModal === "function") preDlg.showModal();
+        else window.print();
+        break;
+      }
+      case "btnCopyLawyerSummary": {
+        if (!state.esValido) break;
+        const txt = buildLawyerSummaryText({
+          state,
+          view: deskHandlers.getView?.(),
+          tax: deskHandlers.getLastTax?.(),
+          digestSha256: state.digestSha256
+        });
+        const ok = await copyTextToClipboard(txt);
+        const status = $("lawyerSummaryStatus") || $("evidenceFileHashStatus");
+        if (status) status.textContent = ok ? t("lawyerSummaryCopied") : t("minutaCopyError");
+        break;
+      }
+      case "btnCopyMinuta": {
+        const ok = await copyTextToClipboard(buildMinuta15m({ state, profile: activeProfile() }));
+        const status = $("minutaCopyStatus");
+        if (status) status.textContent = ok ? t("minutaCopied") : t("minutaCopyError");
+        break;
+      }
+      case "btnCopyActaIt": {
+        const ok = await copyTextToClipboard(buildActaIt({ state, profile: activeProfile() }));
+        const status = $("minutaCopyStatus");
+        if (status) status.textContent = ok ? t("actaItCopied") : t("minutaCopyError");
+        break;
+      }
+      default: break;
+    }
+  });
+
+  root.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!el || !el.id) return;
+    if (txtMap.has(el.id)) {
+      state[txtMap.get(el.id)] = el.value;
       recalculateAll();
-    } catch (err) {
-      if (status) status.textContent = `⚠️ ${err.message}`;
-    } finally {
-      e.target.value = "";
+      return;
     }
-  });
-
-  $("btnCopySha")?.addEventListener("click", async () => {
-    if (!state.esValido || !state.digestSha256) return;
-    const ok = await copyTextToClipboard(state.digestSha256);
-    const status = $("evidenceFileHashStatus");
-    if (status && ok) status.textContent = t("shaCopied");
-  });
-
-  $("inputVerifyHash")?.addEventListener("input", (e) => {
-    const out = $("verifySealResult");
-    const res = verifyHashInputInSession(verifySession, e.target.value);
-    renderVerifyResult(out, res);
-    renderVerifyForensicPanel($, verifySession);
-  });
-
-  $("inputReceiptFile")?.addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    const out = $("verifySealResult");
-    if (!file || !out) return;
-    try {
-      const res = await verifyReceiptIntoSession(verifySession, await file.text(), $("inputVerifyHash")?.value || "");
+    if (numMap.has(el.id)) {
+      const cfg = numMap.get(el.id);
+      const parsed = parseFloat(el.value);
+      const val = Number.isFinite(parsed) ? Math.min(cfg.max, Math.max(cfg.min, parsed)) : cfg.min;
+      state[cfg.key] = cfg.key === "umaDiariaPesos" ? val : Math.round(val * 100) / 100;
+      recalculateAll();
+      return;
+    }
+    if (actaSet.has(el.id)) {
+      state[el.id] = el.value;
+      return;
+    }
+    if (el.id === "inputVerifyHash") {
+      const out = $("verifySealResult");
+      const res = verifyHashInputInSession(verifySession, el.value);
       renderVerifyResult(out, res);
       renderVerifyForensicPanel($, verifySession);
-    } catch {
-      verifySession.receipt = null;
-      renderVerifyResult(out, { ok: false, status: "invalid", computedSha256: "", expectedSha256: "" });
-      renderVerifyForensicPanel($, verifySession);
-    } finally {
-      e.target.value = "";
     }
   });
 
-  $("inputVerifyEvidenceFile")?.addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    const out = $("verifySealResult");
-    if (!file || !out) return;
-    try {
-      const res = await verifyEvidenceFileInSession(verifySession, file, $("inputVerifyHash")?.value || "");
-      renderVerifyResult(out, res);
-      renderVerifyForensicPanel($, verifySession);
-    } catch (err) {
-      verifySession.lastFileResult = { ok: false, status: "invalid", detail: `⚠️ ${err.message}` };
-      renderVerifyResult(out, verifySession.lastFileResult);
-      renderVerifyForensicPanel($, verifySession);
-    } finally {
-      e.target.value = "";
+  root.addEventListener("change", async (e) => {
+    const el = e.target;
+    if (!el || !el.id) return;
+    if (chkMap.has(el.id)) {
+      state[chkMap.get(el.id)] = el.checked;
+      el.closest(".touch-check-card")?.classList.toggle("checked", el.checked);
+      recalculateAll();
+      return;
+    }
+    if (el.id === "chkLiptOther") {
+      state.liptOtherEnabled = el.checked;
+      el.closest(".touch-check-card")?.classList.toggle("checked", el.checked);
+      $("inputLiptOther")?.classList.toggle("hidden", !state.liptOtherEnabled);
+      recalculateAll();
+      return;
+    }
+    if (el.id === "inputEvidenceFile") {
+      const files = Array.from(el.files || []);
+      const status = $("evidenceFileHashStatus");
+      if (!files.length) return;
+      try {
+        for (const file of files) {
+          const hex = await computeFileSha256(file);
+          state.attachedFiles.push({ name: file.name, size: file.size, sha256: hex });
+        }
+        if (status) status.textContent = t("filesAttachedFmt").replace("{n}", String(state.attachedFiles.length));
+        deskHandlers.renderEvidenceChips?.($, state, recalculateAll);
+        recalculateAll();
+      } catch (err) {
+        if (status) status.textContent = `⚠️ ${err.message}`;
+      } finally {
+        el.value = "";
+      }
+      return;
+    }
+    if (el.id === "inputReceiptFile") {
+      const file = el.files?.[0];
+      const out = $("verifySealResult");
+      if (!file || !out) return;
+      try {
+        const res = await verifyReceiptIntoSession(verifySession, await file.text(), $("inputVerifyHash")?.value || "");
+        renderVerifyResult(out, res);
+        renderVerifyForensicPanel($, verifySession);
+      } catch {
+        verifySession.receipt = null;
+        renderVerifyResult(out, { ok: false, status: "invalid", computedSha256: "", expectedSha256: "" });
+        renderVerifyForensicPanel($, verifySession);
+      } finally {
+        el.value = "";
+      }
+      return;
+    }
+    if (el.id === "inputVerifyEvidenceFile") {
+      const file = el.files?.[0];
+      const out = $("verifySealResult");
+      if (!file || !out) return;
+      try {
+        const res = await verifyEvidenceFileInSession(verifySession, file, $("inputVerifyHash")?.value || "");
+        renderVerifyResult(out, res);
+        renderVerifyForensicPanel($, verifySession);
+      } catch (err) {
+        verifySession.lastFileResult = { ok: false, status: "invalid", detail: `⚠️ ${err.message}` };
+        renderVerifyResult(out, verifySession.lastFileResult);
+        renderVerifyForensicPanel($, verifySession);
+      } finally {
+        el.value = "";
+      }
     }
   });
+}
 
-  $("btnDownloadReceiptJson")?.addEventListener("click", () => {
-    if (state.esValido) downloadCanonicalReceiptJson(getLastReceiptPayload(), state.digestSha256);
-  });
-
-  $("btnSignAndPrint")?.addEventListener("click", () => {
-    if (!state.esValido) return;
-    const preDlg = $("prePrintModal");
-    if (preDlg && typeof preDlg.showModal === "function") preDlg.showModal();
-    else window.print();
-  });
+export function bindEvents(ctx) {
+  const nav = bindNavigationAndLocaleEvents(ctx);
+  bindMountRootDelegation(ctx, nav);
 
   bindPrePrintModal({
-    dialogEl: $("prePrintModal"),
-    btnConfirmEl: $("btnConfirmPrint"),
-    btnCancelEl: $("btnCancelPrint"),
+    dialogEl: ctx.$("prePrintModal"),
+    btnConfirmEl: ctx.$("btnConfirmPrint"),
+    btnCancelEl: ctx.$("btnCancelPrint"),
     onConfirmPrint: () => window.print()
   });
 
-  ["actaFolios", "actaAnexos", "actaObservaciones"].forEach((id) =>
-    $(id)?.addEventListener("input", (e) => { state[id] = e.target.value; })
-  );
-
-  [["btnCopyMinuta", buildMinuta15m, "minutaCopied"], ["btnCopyActaIt", buildActaIt, "actaItCopied"]].forEach(([btnId, builder, okKey]) =>
-    $(btnId)?.addEventListener("click", async () => {
-      const ok = await copyTextToClipboard(builder({ state, profile: activeProfile() }));
-      const status = $("minutaCopyStatus");
-      if (status) status.textContent = ok ? t(okKey) : t("minutaCopyError");
-    })
-  );
-
-  $("btnCopyLawyerSummary")?.addEventListener("click", async () => {
-    if (!state.esValido) return;
-    const txt = buildLawyerSummaryText({
-      state,
-      view: deskHandlers.getView?.(),
-      tax: deskHandlers.getLastTax?.(),
-      digestSha256: state.digestSha256
-    });
-    const ok = await copyTextToClipboard(txt);
-    const status = $("lawyerSummaryStatus") || $("evidenceFileHashStatus");
-    if (status) status.textContent = ok ? t("lawyerSummaryCopied") : t("minutaCopyError");
-  });
-
-  $("btnMobInspector")?.addEventListener("click", () => wizard?.setMobilePane("inspector"));
-  $("btnMobSheet")?.addEventListener("click", () => wizard?.setMobilePane("sheet"));
-
   window.addEventListener("pagehide", (e) => {
-    if (!e.persisted) clearVolatileStateSync();
+    if (!e.persisted) ctx.clearVolatileStateSync();
   });
 }

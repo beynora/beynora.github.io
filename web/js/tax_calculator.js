@@ -30,19 +30,34 @@ function assertNonNegativeFinite(val, name) {
   }
 }
 
-export function calculateMonthlyIsrArt96Cents(monthlySalaryCents) {
+function calculateMonthlyIsrBracket(monthlySalaryCents) {
   assertNonNegativeFinite(monthlySalaryCents, "monthlySalaryCents");
   const cents = Math.round(monthlySalaryCents);
-  if (cents <= 0) return 0;
+  if (cents <= 0) {
+    return { limitInfCents: 0, limitSupCents: 0, fixedFeeCents: 0, rateBps: 0, marginalRatePct: 0, excessCents: 0, marginalCents: 0, monthlyIsrCents: 0 };
+  }
   for (const [inf, sup, fixedFee, rateBps] of ART96_2026_MONTHLY_BRACKETS) {
     if (cents >= inf && cents <= sup) {
       const prevUpper = inf - 1;
-      const excess = BigInt(cents - prevUpper);
-      const marginal = Number((excess * BigInt(rateBps) + 5000n) / 10000n);
-      return fixedFee + marginal;
+      const excessCents = cents - prevUpper;
+      const marginalCents = Number((BigInt(excessCents) * BigInt(rateBps) + 5000n) / 10000n);
+      return {
+        limitInfCents: inf,
+        limitSupCents: sup,
+        fixedFeeCents: fixedFee,
+        rateBps,
+        marginalRatePct: rateBps / 100,
+        excessCents,
+        marginalCents,
+        monthlyIsrCents: fixedFee + marginalCents
+      };
     }
   }
-  return 0;
+  return { limitInfCents: 0, limitSupCents: 0, fixedFeeCents: 0, rateBps: 0, marginalRatePct: 0, excessCents: 0, marginalCents: 0, monthlyIsrCents: 0 };
+}
+
+export function calculateMonthlyIsrArt96Cents(monthlySalaryCents) {
+  return calculateMonthlyIsrBracket(monthlySalaryCents).monthlyIsrCents;
 }
 
 /**
@@ -87,6 +102,7 @@ export function calculateFiduciaryTax(params) {
   const taxableAmountCents = Math.max(0, settlementCents - exemptAmountCents);
 
   const salInt = Math.round(monthlySalaryCents);
+  const bracket = salInt > 0 ? calculateMonthlyIsrBracket(salInt) : null;
   const monthlyIsrCents = salInt > 0 ? calculateMonthlyIsrArt96Cents(salInt) : 0;
   let estimatedTaxCents = 0;
   let missingSalaryBasis = false;
@@ -115,6 +131,9 @@ export function calculateFiduciaryTax(params) {
     taxableAmountCents,
     taxableBaseCents: taxableAmountCents,
     monthlyIsrCents,
+    bracketInfCents: bracket?.limitInfCents || 0,
+    fixedFeeCents: bracket?.fixedFeeCents || 0,
+    marginalRatePct: bracket?.marginalRatePct || 0,
     estimatedTaxCents,
     netSettlementCents,
     projectedNetCents: netSettlementCents,

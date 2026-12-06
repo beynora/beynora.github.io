@@ -4,10 +4,7 @@
 import { t } from "./i18n.js";
 import { getAnonymousTelemetrySummary } from "./telemetry.js";
 import { copyTextToClipboard } from "./print_guard.js";
-
-function escHtml(s = "") {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
+import { escHtml, formatFileSizeShort, translateScopeEnum } from "./domain_labels.js";
 
 export function resolveLawyerSatelliteHref(meta) {
   const p = meta?.navPrefix ?? "";
@@ -29,15 +26,9 @@ export function syncDeskScopeVisibility($, capsOrAmbito) {
   const itChk = isObj ? Boolean(capsOrAmbito.itChk) : true;
   $("deskItObsWrap")?.classList.toggle("hidden", !itActa);
   $("deskFoliosWrap")?.classList.toggle("hidden", !itActa);
+  $("deskActaItBtnWrap")?.classList.toggle("hidden", !itActa);
   $("btnCopyActaIt")?.classList.toggle("hidden", !itActa);
   $("deskBackupSection")?.classList.toggle("hidden", !itChk);
-}
-
-function formatFileSizeShort(bytes = 0) {
-  const n = Number(bytes) || 0;
-  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  if (n >= 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
-  return `${n} B`;
 }
 
 export function renderEvidenceChips($, state, onChange) {
@@ -74,10 +65,6 @@ export function renderEvidenceChips($, state, onChange) {
       onChange?.();
     });
   });
-}
-
-function translateScopeEnum(scope) {
-  return String(scope || "").toLowerCase() === "escolar" ? t("scopeEscolar") : t("scopeLaboral");
 }
 
 function translateStatusEnum(code) {
@@ -122,8 +109,9 @@ export function renderHistoryDesk($) {
       const taxLabel = e.exencionArt93Aplicada ? t("historyYes") : t("historyNo");
       const tenureTxt = Number.isFinite(Number(e.antiguedadAnios)) ? `${e.antiguedadAnios}` : "0";
       const scopeTxt = e.subGate ? `${translateScopeEnum(e.ambito)} (${e.subGate})` : translateScopeEnum(e.ambito);
-      return `<tr><td>${escHtml(e.fechaRegistro)}</td><td>${escHtml(scopeTxt)}</td><td>${escHtml(translateStatusEnum(e.resultadoRadicacion))}</td><td>${escHtml(translateOutcomeEnum(e.respuestaPuenteOro))} (${Number(e.diasRespuesta) || 0}d)</td><td>${escHtml(tenureTxt)}</td><td>${escHtml(taxLabel)}</td></tr>`;
+      const canalTxt = String(e.canal || "—");
+      return `<tr><td>${escHtml(e.fechaRegistro)}</td><td>${escHtml(scopeTxt)}</td><td>${escHtml(canalTxt)}</td><td>${escHtml(translateStatusEnum(e.resultadoRadicacion))}</td><td>${escHtml(translateOutcomeEnum(e.respuestaPuenteOro))} (${Number(e.diasRespuesta) || 0}d)</td><td>${escHtml(tenureTxt)}</td><td>${escHtml(taxLabel)}</td></tr>`;
     })
     .join("");
-  wrap.innerHTML = `<table class="history-table"><thead><tr><th>${escHtml(t("historyColDate"))}</th><th>${escHtml(t("historyColScope"))} / ${escHtml(t("histSubGate"))}</th><th>${escHtml(t("historyColStatus"))}</th><th>${escHtml(t("historyColOutcome"))}</th><th>${escHtml(t("historyColTenure"))}</th><th>${escHtml(t("historyColTax"))}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+  wrap.innerHTML = `<table class="history-table"><thead><tr><th>${escHtml(t("historyColDate"))}</th><th>${escHtml(t("historyColScope"))} / ${escHtml(t("histSubGate"))}</th><th>${escHtml(t("lblProof"))}</th><th>${escHtml(t("historyColStatus"))}</th><th>${escHtml(t("historyColOutcome"))}</th><th>${escHtml(t("historyColTenure"))}</th><th>${escHtml(t("historyColTax"))}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
 }

@@ -25,6 +25,9 @@ import { resolveJurisdictionView, buildSpecialistGuide, getActiveCapabilities } 
 import { createVerifySession, verifyReceiptIntoSession, verifyHashInputInSession, verifyEvidenceFileInSession } from "../web/js/verify_controller.js";
 import { createInitialState } from "../web/js/state_store.js";
 import { evaluateStepReadiness } from "../web/js/wizard_controller.js";
+import { translateClassification, translateSchemaName, translateSubGate, translateRuleId, translateLiptMarkers } from "../web/js/domain_labels.js";
+import { computeUiTransition, preserveFocusAndSelection, buildCurrencyLabel } from "../web/js/view_model.js";
+import { applyJurisdictionChange } from "../web/js/app.js";
 
 const VECTORS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "receipt_v2_vectors.json");
 
@@ -536,4 +539,55 @@ test("v3.3.0 Ghost State BLANK honesto, Modo 3 sin fallback a Modo 1, Linter res
   assert.equal(bridgeZeroEl.innerHTML.includes("exentos de"), false, "Borrador parcial con 0 no debe imprimir '$0.00 exentos de'");
   assert.equal(bridgeZeroEl.innerHTML.includes("$0.00"), false, "Borrador parcial con 0 no debe imprimir '$0.00'");
   assert.ok(bridgeZeroEl.innerHTML.includes("monto sujeto a liquidación"), "Debe usar redacción sin monto b5NoAmount");
+});
+
+test("v3.4.0 domain_labels, view_model Single-Writer, preservación de foco y sync UNIVERSAL<->NATIVE", () => {
+  assert.equal(translateClassification("SystematicLipt5dAccredited").includes("Systematic"), false);
+  assert.equal(translateSchemaName("beynora.receipt.v3").includes("BEYNORA.RECEIPT"), false);
+  assert.equal(translateRuleId("RULE_INSULT_SUPERVISOR", "ad_hominem").includes("RULE_"), false);
+  assert.equal(translateSubGate("corporate_sox").includes("_"), false);
+  const mkHuman = translateLiptMarkers(["LIPT_12"], "laboral", { corporate_labor: { lipt_questions: ["q1|12|A|Aislamiento sistemático|m"] } });
+  assert.ok(mkHuman.includes("Aislamiento"));
+
+  const t1 = computeUiTransition({ entryView: "entry", mode: "prepare", mobilePane: "inspector", step: 1 }, { mode: "desk", mobilePane: "sheet" });
+  assert.equal(t1.entryView, "workspace");
+  assert.equal(t1.mobilePane, "inspector", "Fuera de prepare mobilePane debe volver a inspector");
+  const t2 = computeUiTransition(t1, { mode: "prepare", step: 3 });
+  assert.equal(t2.step, 3);
+
+  let focused = false;
+  let selArgs = null;
+  const mockInput = {
+    id: "inputPromovente",
+    selectionStart: 3,
+    selectionEnd: 5,
+    selectionDirection: "forward",
+    focus: () => { focused = true; },
+    setSelectionRange: (...a) => { selArgs = a; }
+  };
+  const fakeDoc = {
+    activeElement: mockInput,
+    getElementById: (id) => (id === "inputPromovente" ? mockInput : null)
+  };
+  const fakeRoot = {
+    ownerDocument: fakeDoc,
+    contains: (el) => el === mockInput
+  };
+  preserveFocusAndSelection(fakeRoot, () => {
+    fakeDoc.activeElement = null;
+  });
+  assert.equal(focused, true);
+  assert.deepEqual(selArgs, [3, 5, "forward"]);
+
+  assert.equal(buildCurrencyLabel({ currency: "NONE" }), "Moneda local");
+  assert.equal(buildCurrencyLabel({ currency: "USD" }), "USD");
+
+  const st = { isDemoCase: true, jurisdictionId: "UNIVERSAL", subGate: "", gardenLeaveAccepted: false, paperSize: "A4" };
+  applyJurisdictionChange("NATIVE", st, () => ({
+    capabilities: { calc: true, subGates: true, rehire: true },
+    profile: { sub_gates: [{ id: "private_eeoc" }], golden_bridge: { garden_leave_enabled: true } },
+    paperSize: "letter"
+  }));
+  assert.equal(st.gardenLeaveAccepted, true, "Cambiar a NATIVE US debe resincronizar gardenLeaveAccepted");
+  assert.equal(st.subGate, "private_eeoc");
 });

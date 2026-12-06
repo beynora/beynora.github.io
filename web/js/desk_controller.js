@@ -5,6 +5,7 @@ import { recordAnonymousOutcome, downloadAnonymousTelemetryJson, purgeAllLocalDa
 
 export function bindDeskController({ $, getState, isMxTax, onHistoryChanged }) {
   const modal = $("feedbackModal");
+  const root = $("appMountRoot") || document;
   const syncRadioCards = () => {
     modal?.querySelectorAll('input[type="radio"]').forEach((r) => {
       r.closest(".touch-check-card")?.classList.toggle("checked", r.checked);
@@ -14,40 +15,54 @@ export function bindDeskController({ $, getState, isMxTax, onHistoryChanged }) {
     r.addEventListener("change", syncRadioCards)
   );
 
-  $("btnOpenFeedback")?.addEventListener("click", () => {
-    const state = getState();
-    const demoNote = $("demoTelemetryNote");
-    demoNote?.classList.toggle("hidden", !state?.isDemoCase);
-    syncRadioCards();
-    modal?.showModal?.();
-  });
-  $("btnCloseFeedback")?.addEventListener("click", () => modal?.close?.());
-  $("btnExportTelemetryDesk")?.addEventListener("click", () => downloadAnonymousTelemetryJson());
-
-  const clearBtn = $("btnClearHistory");
-  const confirmWrap = $("clearHistoryConfirmWrap");
-  const hideConfirm = () => {
-    confirmWrap?.classList.add("hidden");
-    clearBtn?.classList.remove("hidden");
-  };
-  clearBtn?.addEventListener("click", () => {
-    if (confirmWrap) {
-      confirmWrap.classList.remove("hidden");
-      clearBtn.classList.add("hidden");
-    } else {
+  root.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("button");
+    if (!btn) return;
+    if (btn.id === "btnOpenFeedback") {
+      const state = getState();
+      const isDemo = Boolean(state?.isDemoCase);
+      const demoNote = $("demoTelemetryNote");
+      demoNote?.classList.toggle("hidden", !isDemo);
+      const submitBtn = $("btnSubmitFeedback");
+      if (submitBtn) submitBtn.disabled = isDemo;
+      syncRadioCards();
+      modal?.showModal?.();
+      return;
+    }
+    if (btn.id === "btnExportTelemetryDesk") {
+      downloadAnonymousTelemetryJson();
+      return;
+    }
+    if (btn.id === "btnClearHistory") {
+      const clearBtn = $("btnClearHistory");
+      const confirmWrap = $("clearHistoryConfirmWrap");
+      if (confirmWrap) {
+        confirmWrap.classList.remove("hidden");
+        clearBtn?.classList.add("hidden");
+      } else {
+        purgeAllLocalData();
+        onHistoryChanged?.();
+      }
+      return;
+    }
+    if (btn.id === "btnClearHistoryCancel") {
+      $("clearHistoryConfirmWrap")?.classList.add("hidden");
+      $("btnClearHistory")?.classList.remove("hidden");
+      return;
+    }
+    if (btn.id === "btnClearHistoryConfirm") {
       purgeAllLocalData();
+      $("clearHistoryConfirmWrap")?.classList.add("hidden");
+      $("btnClearHistory")?.classList.remove("hidden");
       onHistoryChanged?.();
     }
   });
-  $("btnClearHistoryCancel")?.addEventListener("click", hideConfirm);
-  $("btnClearHistoryConfirm")?.addEventListener("click", () => {
-    purgeAllLocalData();
-    hideConfirm();
-    onHistoryChanged?.();
-  });
+
+  $("btnCloseFeedback")?.addEventListener("click", () => modal?.close?.());
 
   $("btnSubmitFeedback")?.addEventListener("click", () => {
     const state = getState();
+    if (state?.isDemoCase) return;
     const mxTaxActive = Boolean(typeof isMxTax === "function" ? isMxTax() : false);
     recordAnonymousOutcome({
       ambito: state.ambito,

@@ -13,7 +13,7 @@
 </head>
 <body data-mobile-pane="inspector" data-mode="prepare" data-entry="entry">
   <header class="apple-toolbar site-header no-print">
-    <div id="brandWordmark" class="toolbar-leading suite-brand">🛡️ Beynora</div>
+    <button type="button" id="brandWordmark" class="toolbar-leading suite-brand">🛡️ Beynora</button>
     <div id="modeSwitchTabs" class="toolbar-center mode-switch" role="tablist" aria-label="Modes">
       <button type="button" id="tabModePrepare" class="mode-tab active" data-mode="prepare" role="tab" aria-selected="true" aria-controls="modePrepare" data-i18n="modePrepare"></button>
       <button type="button" id="tabModeDesk" class="mode-tab" data-mode="desk" role="tab" aria-selected="false" aria-controls="modeDesk" data-i18n="modeDesk"></button>
@@ -26,22 +26,20 @@
     </div>
     <div id="caseMenuPopover" class="case-menu-popover hidden" role="dialog" aria-label="Case options">
       <div class="ch"><span data-i18n="lblCaseMenuTitle"></span><span id="localeSettingsSummary">ES · MX</span></div>
-      <div class="ff">
-        <label for="selectLang" class="fl" data-i18n="lblLangSelect"></label>
-        <select id="selectLang" class="toolbar-select wf"><option value="es-mx">ES</option><option value="en-us">EN</option><option value="fr-fr">FR</option><option value="he-il">HE</option></select>
+      <div class="case-menu-section">
+        <div class="ff">
+          <label for="selectLang" class="fl" data-i18n="lblLangSelect"></label>
+          <select id="selectLang" class="toolbar-select wf"><option value="es-mx">ES</option><option value="en-us">EN</option><option value="fr-fr">FR</option><option value="he-il">HE</option></select>
+        </div>
+        <div id="fileProtocolLangNotice" class="red-flag-box hidden" role="status"></div>
+        <div class="ff">
+          <label for="selectJurisdiction" class="fl" data-i18n="lblJurisdictionSelect"></label>
+          <select id="selectJurisdiction" class="toolbar-select wf"><option value="UNIVERSAL" data-i18n="jurisdictionUniversal"></option><option value="NATIVE" data-i18n="jurisdictionNative"></option></select>
+        </div>
       </div>
-      <div id="fileProtocolLangNotice" class="red-flag-box hidden" role="status"></div>
-      <div class="ff">
-        <label for="selectJurisdiction" class="fl" data-i18n="lblJurisdictionSelect"></label>
-        <select id="selectJurisdiction" class="toolbar-select wf"><option value="UNIVERSAL" data-i18n="jurisdictionUniversal"></option><option value="NATIVE" data-i18n="jurisdictionNative"></option></select>
-      </div>
-      <div class="ff">
-        <label for="selectPaperSize" class="fl" data-i18n="selectPaperLbl"></label>
-        <select id="selectPaperSize" class="toolbar-select wf"><option value="A4">A4</option><option value="letter">Letter</option></select>
-      </div>
-      <div class="case-menu-links">
-        <a id="linkGuidePortable" class="btn-link" href="guia/index.html" data-i18n="linkGuidePortable"></a>
-        <a id="linkSha256Sums" class="btn-link" href="SHA256SUMS.txt" data-i18n="linkSha256Sums"></a>
+      <div class="case-menu-section case-menu-links">
+        <a id="linkGuidePortable" class="btn-link" href="guia/index.html" target="_blank" rel="noopener" data-i18n="linkGuidePortable"></a>
+        <a id="linkSha256Sums" class="btn-link" href="SHA256SUMS.txt" target="_blank" rel="noopener" data-i18n="linkSha256Sums"></a>
       </div>
       <div id="panicZone" class="panic-zone">
         <span class="fh" data-i18n="panicSectionLabel"></span>
@@ -54,255 +52,13 @@
   <div id="webviewBanner" class="webview-banner hidden no-print" role="alert"></div>
   <div id="draftLegalBannerSlot"></div>
 
-  <section id="entryScreen" class="entry-screen no-print" aria-labelledby="entryTitleHeading">
-    <h1 id="entryTitleHeading" class="entry-title entry-hero" data-i18n="entryTitle"></h1>
-    <p class="entry-subtitle entry-hero" data-i18n="entrySubtitle"></p>
-    <div class="entry-cards-grid">
-      <article class="card entry-card">
-        <h2 class="entry-card-title" data-i18n="entryPrepareTitle"></h2>
-        <p class="fh" data-i18n="entryPrepareDesc"></p>
-        <button type="button" id="btnEntryPrepareLabor" class="btn-apple btn-apple-primary wf mt6" data-i18n="entryPrepareLabor"></button>
-        <button type="button" id="btnEntryPrepareSchool" class="btn-apple btn-apple-secondary wf mt6" data-i18n="entryPrepareSchool"></button>
-      </article>
-      <article class="card entry-card">
-        <h2 class="entry-card-title" data-i18n="entryDemoTitle"></h2>
-        <p class="fh" data-i18n="entryDemoDesc"></p>
-        <button type="button" id="btnEntryDemoLabor" class="btn-apple btn-apple-secondary wf mt6" data-i18n="entryDemoLabor"></button>
-        <button type="button" id="btnEntryDemoSchool" class="btn-apple btn-apple-secondary wf mt6" data-i18n="entryDemoSchool"></button>
-      </article>
-      <article class="card entry-card">
-        <h2 class="entry-card-title" data-i18n="entryVerifyTitle"></h2>
-        <p class="fh" data-i18n="entryVerifyDesc"></p>
-        <button type="button" id="btnEntryVerify" class="btn-apple btn-apple-secondary wf mt6" data-i18n="entryVerifyCta"></button>
-      </article>
-    </div>
-  </section>
+  <div id="appMountRoot" class="app-mount-root"></div>
 
-  <div class="mobile-view-bar no-print" role="tablist">
-    <button type="button" id="btnMobInspector" class="btn-apple btn-apple-primary" data-i18n="mobInspector"></button>
-    <button type="button" id="btnMobSheet" class="btn-apple btn-apple-secondary" data-i18n="mobSheet"></button>
-  </div>
-
-  <main id="workspaceS1" class="workspace-grid hidden">
-    <aside class="apple-inspector">
-      <div class="case-utility-bar single-progress-wrap">
-        <div class="fl-row wf"><span id="wizardAnchorStrip" class="anchor-strip" aria-live="polite"></span><span id="singleProgressText" class="fh fw6"></span></div>
-        <div class="capacity-track wf"><div id="singleProgressFill" class="capacity-fill" style="width:0%"></div></div>
-      </div>
-
-      <div id="modePrepare" role="tabpanel" aria-labelledby="tabModePrepare">
-        <div id="demoCaseBanner" class="demo-banner hidden" role="status"><span data-i18n="demoActiveBanner"></span><button type="button" id="btnNewCase" class="btn-apple btn-apple-secondary btn-compact" data-i18n="btnNewCase"></button></div>
-
-        <nav id="wizardStepper" class="wizard-stepper" role="tablist" aria-label="Steps">
-          <button type="button" id="btnStep1" class="step-pill active" data-step="1" role="tab" aria-selected="true" aria-current="step" aria-controls="stepPanel1" data-i18n="step1Title"></button>
-          <button type="button" id="btnStep2" class="step-pill" data-step="2" role="tab" aria-selected="false" aria-controls="stepPanel2" data-i18n="step2Title"></button>
-          <button type="button" id="btnStep3" class="step-pill" data-step="3" role="tab" aria-selected="false" aria-controls="stepPanel3" data-i18n="step3Title"></button>
-          <button type="button" id="btnStep4" class="step-pill" data-step="4" role="tab" aria-selected="false" aria-controls="stepPanel4" data-i18n="step4Title"></button>
-        </nav>
-
-        <section id="stepPanel1" class="card step-panel" role="tabpanel" aria-labelledby="btnStep1">
-          <div class="seg" role="group">
-            <button type="button" id="btnScopeLaboral" class="active" data-i18n="scopeLaboral"></button>
-            <button type="button" id="btnScopeEscolar" data-i18n="scopeEscolar"></button>
-          </div>
-          <div class="ff mt6"><label for="inputPromovente" class="fl" id="lblPromovente" data-i18n="lp"></label><input type="text" id="inputPromovente" class="inp" dir="auto"></div>
-          <div class="ff"><label for="inputEntidad" class="fl" id="lblEntidad" data-i18n="le"></label><input type="text" id="inputEntidad" class="inp" dir="auto"></div>
-          <div class="ff"><label for="inputFecha" class="fl" data-i18n="lblDate"></label><input type="date" id="inputFecha" class="inp" required></div>
-          <div id="laboralSubGate" class="seg subgate-control mt6" role="group">
-            <button type="button" class="subgate-btn active"></button>
-            <button type="button" class="subgate-btn"></button>
-            <button type="button" class="subgate-btn"></button>
-          </div>
-          <details class="optional-drawer mt6">
-            <summary data-i18n="lblDom"></summary>
-            <div class="ff mt6"><label for="inputRfc" class="fl" id="lblRfc" data-i18n="lblRfc"></label><input type="text" id="inputRfc" class="inp ltr-iso" dir="ltr"></div>
-            <div class="ff"><label for="inputDomicilio" class="fl" data-i18n="lblDomicilio"></label><input type="text" id="inputDomicilio" class="inp" dir="auto" data-i18n-placeholder="phDom"></div>
-          </details>
-          <div id="dateAlertBox" class="red-flag-box hidden" role="status"></div>
-        </section>
-
-        <section id="stepPanel2" class="card step-panel hidden" role="tabpanel" aria-labelledby="btnStep2">
-          <div class="ff">
-            <label for="inputHechos" class="fl" data-i18n="lblFacts"></label>
-            <textarea id="inputHechos" class="ta" dir="auto" maxlength="1600" data-i18n-placeholder="factsPlaceholder"></textarea>
-            <div id="emergencyTriageBox" class="emergency-triage-box hidden" role="alert"></div>
-            <div id="linterPill" class="linter-pill"></div>
-            <details id="step2AlertsDrawer" class="legal-drawer mt6 hidden">
-              <summary id="step2AlertsSummary"></summary>
-              <div id="linterUndoChipWrap" class="chip-list mt6 hidden"></div>
-              <div id="linterAlertsList" class="linter-alerts-list hidden mt6"></div>
-              <div id="redFlagBox" class="red-flag-box hidden"></div>
-            </details>
-            <div id="sheetCapacityWrap" class="capacity-wrap">
-              <div class="capacity-track"><div id="sheetCapacityBar" class="capacity-fill" style="width:20%"></div></div>
-              <span id="sheetCapacityLabel" class="fh"></span>
-            </div>
-          </div>
-          <div class="ff">
-            <div class="fl-row"><span class="fl" data-i18n="lblMarkers"></span><button type="button" id="btnOpenLiptCatalog" class="btn-link" data-i18n="btnOpenLiptCatalog"></button></div>
-            <div id="liptContainer" class="tl"></div>
-            <div id="liptExtraChips" class="chip-list mt6"></div>
-            <label class="touch-check-card mt6"><input type="checkbox" id="chkLiptOther"><span data-i18n="chkOtherMarker"></span></label>
-            <input type="text" id="inputLiptOther" class="inp hidden mt6" dir="auto" maxlength="120" data-i18n-placeholder="phOtherMarker">
-          </div>
-          <div class="ff">
-            <span class="fl" data-i18n="lblFreq"></span>
-            <div class="tl">
-              <label class="touch-check-card"><input type="checkbox" id="chkLeymannWeekly"><span data-i18n="chkFreqWeek"></span></label>
-              <label class="touch-check-card"><input type="checkbox" id="chkLeymannSixMonths"><span data-i18n="chkFreq6m"></span></label>
-            </div>
-          </div>
-          <div class="ff"><span class="fl" data-i18n="lblPopper"></span><div id="popperianContainer" class="tl"></div></div>
-          <div class="ff"><label for="inputCanal" class="fl" data-i18n="lblProof"></label><input type="text" id="inputCanal" class="inp" dir="auto" data-i18n-placeholder="phProof"></div>
-        </section>
-
-        <section id="stepPanel3" class="card step-panel hidden" role="tabpanel" aria-labelledby="btnStep3">
-          <div id="laboralBridgeSection">
-            <div class="ch"><span data-i18n="sec3LaborTitle"></span><span id="sec3LaborBadge" data-i18n="sec3LaborBadge"></span></div>
-            <div class="ff r2">
-              <div><label for="inputAntiguedadAnios" class="fl" data-i18n="lblYears"></label><input type="number" id="inputAntiguedadAnios" class="inp" min="0" max="60" step="1" value="0"></div>
-              <div><label for="inputAntiguedadMeses" class="fl" data-i18n="lblMonths"></label><input type="number" id="inputAntiguedadMeses" class="inp" min="0" max="11" step="1" value="0"></div>
-            </div>
-            <div id="tenureRoundBadge" class="fh hidden"></div>
-            <div class="ff r2 mt6">
-              <div id="salarioFieldWrap"><label for="inputSalario" class="fl fl-row"><span data-i18n="lblSalary"></span><span class="input-unit-tag" data-i18n="unitPerMonth"></span></label><input type="number" id="inputSalario" class="inp" min="0" step="500" value="0"></div>
-              <div><label for="inputFiniquito" class="fl fl-row"><span data-i18n="lblProposal"></span><span class="input-unit-tag" data-i18n="unitTotal"></span></label><input type="number" id="inputFiniquito" class="inp" min="0" step="1000" value="0"></div>
-            </div>
-            <div id="umaFieldWrap" class="ff"><label for="inputUma" class="fl fl-row"><span data-i18n="lblUma"></span><span class="input-unit-tag" data-i18n="unitPerDay"></span></label><input type="number" id="inputUma" class="inp" min="1" step="0.01" value="117.31"><div id="taxUmaYearBadge" class="fh hidden"></div></div>
-            <div id="satBreakdownWrap">
-              <div class="fg">
-                <div class="fb"><span class="fbl" data-i18n="lblTaxEx"></span><div id="lblFiscalExempt" class="fbv highlight"></div></div>
-                <div class="fb"><span class="fbl" data-i18n="lblTaxBase"></span><div id="lblFiscalTaxable" class="fbv"></div></div>
-                <div class="fb"><span class="fbl" data-i18n="lblTaxEst"></span><div id="lblFiscalIsr" class="fbv"></div></div>
-                <div class="fb"><span class="fbl" data-i18n="lblTaxNet"></span><div id="lblFiscalNet" class="fbv highlight"></div></div>
-              </div>
-              <div id="taxCapMeta" class="fh"></div>
-              <div class="fbt"><div id="barExempt" class="fbe"></div><div id="barTaxable" class="fbx"></div></div>
-              <div class="fbg"><span data-i18n="taxBarEx"></span><span data-i18n="taxBarTx"></span></div>
-              <details class="optional-drawer mt6"><summary id="btnTaxDetailToggle" data-i18n="btnTaxDetailToggle"></summary><div id="taxDetailBox" class="fh mt6"></div><p class="fh mt6" id="lblTaxDisclaimer" data-i18n="taxDisclaimer"></p></details>
-            </div>
-            <p id="laboralTaxGuidance" class="fh hidden"></p>
-          </div>
-          <div id="escolarBridgeSection" class="hidden">
-            <div class="ch"><span data-i18n="sec3SchoolTitle"></span><span data-i18n="sec3SchoolBadge"></span></div>
-            <p class="fh" data-i18n="schoolBridgeHint"></p>
-          </div>
-          <div class="ff mt6"><label class="touch-check-card checked"><input type="checkbox" id="chkGoldenBridge" checked><span data-i18n="chkBridge"></span></label></div>
-          <div id="chkGardenLeaveWrap" class="ff"><label class="touch-check-card checked"><input type="checkbox" id="chkGardenLeave" checked><span data-i18n="chkGardenLeave"></span></label></div>
-          <details class="legal-drawer mt6"><summary id="legalDrawerSummary" data-i18n="sumLegal"></summary><div id="fiduciaryGateBox" class="fh mt6"></div><ul id="legalDrawerContent" class="drawer-list"></ul></details>
-        </section>
-
-        <section id="stepPanel4" class="card step-panel hidden" role="tabpanel" aria-labelledby="btnStep4">
-          <label for="inputEvidenceFile" class="file-btn mt6">
-            <span data-i18n="lblSealFile"></span>
-            <input type="file" id="inputEvidenceFile" class="file-input-hidden" multiple accept="image/*,.pdf,.eml,.txt">
-          </label>
-          <div id="evidenceFileHashStatus" class="fh mt6"></div>
-          <div id="evidenceFileList" class="chip-list mt6"></div>
-          <div id="integrityBadge" class="integrity-status-badge mt6" data-i18n="integrityBadgeIncomplete" role="status"></div>
-          <button type="button" id="btnSignAndPrint" class="btn-apple btn-apple-primary wf mt6" data-i18n="btnSignAndPrint" disabled></button>
-          <div class="r2 mt6">
-            <button type="button" id="btnDownloadReceiptJson" class="btn-apple btn-apple-secondary" data-i18n="btnReceiptJson" disabled></button>
-            <button type="button" id="btnCopySha" class="btn-apple btn-apple-secondary" data-i18n="btnCopySha" disabled></button>
-          </div>
-          <button type="button" id="btnCopyLawyerSummary" class="btn-apple btn-apple-secondary wf mt6" data-i18n="btnCopyLawyerSummary" disabled></button>
-          <div id="lawyerSummaryStatus" class="fh" role="status"></div>
-          <p id="timestampLadderNote" class="fh mt6" data-i18n="timestampLadderNote"></p>
-        </section>
-
-        <div id="stepNavFooter" class="step-nav-footer">
-          <button type="button" id="btnStepPrev" class="btn-apple btn-apple-secondary hidden" data-i18n="btnStepPrev" disabled></button>
-          <button type="button" id="btnStepNext" class="btn-apple btn-apple-primary" data-i18n="btnStepNext"></button>
-        </div>
-      </div>
-
-      <div id="modeDesk" class="hidden" role="tabpanel" aria-labelledby="tabModeDesk">
-        <section class="card">
-          <div class="ch"><span data-i18n="sumKit"></span><span data-i18n="badgeDesk45s"></span></div>
-          <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-primary" data-i18n="btnMinuta"></button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary" data-i18n="btnActaIt"></button><span id="minutaCopyStatus" class="fh"></span></div>
-          <div id="deskFoliosWrap" class="ff r2 mt6">
-            <div><label for="actaFolios" class="fl" data-i18n="lblActaFolios"></label><input type="text" id="actaFolios" class="inp" dir="auto"></div>
-            <div><label for="actaAnexos" class="fl" data-i18n="lblActaAnexos"></label><input type="text" id="actaAnexos" class="inp" dir="auto"></div>
-          </div>
-          <div id="deskItObsWrap" class="ff"><label for="actaObservaciones" class="fl" data-i18n="lblActaObs"></label><input type="text" id="actaObservaciones" class="inp" dir="auto"></div>
-          <details id="deskProtocolDrawer" class="legal-drawer mt6"><summary data-i18n="k0"></summary><ul id="kitVentanillaList" class="drawer-list mt6"></ul></details>
-          <details id="deskPrebunkDrawer" class="legal-drawer mt6"><summary data-i18n="kitPrebunks"></summary><ul id="prebunkList" class="drawer-list"></ul></details>
-          <details id="deskBackupSection" class="legal-drawer mt6"><summary data-i18n="kitBackup"></summary><ul id="itChecklist" class="drawer-list"></ul></details>
-        </section>
-      </div>
-
-      <div id="modeVerify" class="hidden" role="tabpanel" aria-labelledby="tabModeVerify">
-        <section class="card">
-          <div class="ch"><span data-i18n="sumVerify"></span><span>SHA-256</span></div>
-          <p id="verifyPlainGuide" class="fh" data-i18n="verifyPlainGuide"></p>
-          <a id="linkLawyerSatellite" class="btn-link wf mt6" href="abogados/index.html" data-i18n="linkLawyerSatelliteLbl"></a>
-          <label for="inputVerifyHash" class="fl mt6" data-i18n="verifyInputLbl"></label>
-          <input type="text" id="inputVerifyHash" class="inp ltr-iso" dir="ltr" autocomplete="off" data-i18n-placeholder="phVerifyHash">
-          <label for="inputReceiptFile" class="file-btn mt6"><span data-i18n="btnLoadReceipt"></span><input type="file" id="inputReceiptFile" class="file-input-hidden" accept=".json,application/json"></label>
-          <label for="inputVerifyEvidenceFile" class="file-btn mt6"><span data-i18n="btnCompareEvidence"></span><input type="file" id="inputVerifyEvidenceFile" class="file-input-hidden"></label>
-          <div id="verifySealResult" class="verify-card hidden mt6" role="status"></div>
-        </section>
-      </div>
-    </aside>
-
-    <section class="parchment-desk">
-      <div id="sheetPane" class="sheet-scale-frame">
-        <article class="notarial-sheet" id="cedulaDocument">
-          <header class="sheet-header">
-            <div class="sheet-badge-top" data-i18n="sheetHeaderBadge"></div>
-            <h1 id="sheetTitle" class="sheet-title"></h1>
-            <div class="sheet-subtitle" data-i18n="sheetSubtitle"></div>
-            <div class="sheet-metadata-row"><span id="sheetDate" class="ltr-iso" dir="ltr"></span><span id="sheetRegime"></span></div>
-          </header>
-          <div class="sheet-section"><div class="section-caption" data-i18n="capDest"></div><div id="sheetDestinatario" class="sheet-meta-val"></div></div>
-          <div class="sheet-section"><div class="section-caption" data-i18n="capProm"></div><div id="sheetPromovente" class="sheet-meta-val fw6"></div><div class="sheet-canal-line"><span data-i18n="capProof"></span> <span id="sheetCanal"></span></div></div>
-          <div class="sheet-section" style="flex:1"><div class="section-caption" data-i18n="capFacts"></div><div id="sheetFacts" class="section-body ghost"></div><div id="sheetMarkersList" class="sheet-markers-line"></div></div>
-          <div id="sheetGoldenBridge" class="sheet-golden-bridge-box"></div>
-          <footer class="sheet-footer">
-            <div id="sheetQrContainer" class="sheet-qr-box ltr-iso" dir="ltr"></div>
-            <div class="footer-signing-side">
-              <div class="signing-clause" data-i18n="signingClause"></div>
-              <div class="signing-label" data-i18n="capSign"></div>
-              <div class="signing-hash-wrap"><span class="hash-label ltr-iso" dir="ltr">SHA-256:</span><div id="sheetSha256" class="hash-value ltr-iso" dir="ltr">0</div></div>
-            </div>
-            <div class="physical-stamp-box"><span class="stamp-box-label" data-i18n="stampBoxTitle"></span><span class="stamp-box-sub" data-i18n="stampBoxSub"></span><span class="stamp-box-seal" data-i18n="stampBoxSeal"></span></div>
-          </footer>
-        </article>
-      </div>
-
-      <div id="deskRightPane" class="right-pane-panel hidden">
-        <section class="card">
-          <div class="ch"><span data-i18n="secHist"></span><span id="historyCountBadge">0</span></div>
-          <div id="historySummary" class="fh"></div>
-          <div id="historyTableWrap" class="history-table-wrap mt6"></div>
-          <div class="r2 mt6">
-            <button type="button" id="btnOpenFeedback" class="btn-apple btn-apple-primary" data-i18n="btnOpenFeedback"></button>
-            <button type="button" id="btnExportTelemetryDesk" class="btn-apple btn-apple-secondary" data-i18n="btnExportHist" disabled></button>
-          </div>
-          <div class="mt6">
-            <button type="button" id="btnClearHistory" class="btn-apple btn-apple-secondary wf" data-i18n="btnClearHist"></button>
-            <div id="clearHistoryConfirmWrap" class="r2 mt6 hidden">
-              <button type="button" id="btnClearHistoryConfirm" class="btn-apple btn-apple-danger" data-i18n="btnClearHistoryConfirm"></button>
-              <button type="button" id="btnClearHistoryCancel" class="btn-apple btn-apple-secondary" data-i18n="btnClearHistoryCancel"></button>
-            </div>
-          </div>
-        </section>
-        <section class="card">
-          <div class="ch"><span data-i18n="btnSpecialistGuide"></span><span></span></div>
-          <div id="deskSpecialistGuideBody"></div>
-        </section>
-      </div>
-
-      <div id="verifyRightPane" class="right-pane-panel hidden">
-        <section id="verifyRightEmpty" class="card">
-          <div class="ch"><span data-i18n="verifyRightEmptyTitle"></span><span>SHA-256</span></div>
-          <p class="fh" data-i18n="verifyRightEmptyBody"></p>
-          <p class="fh mt6" data-i18n="verifyDropReceiptHint"></p>
-        </section>
-        <section id="verifyForensicCard" class="card hidden"></section>
-      </div>
-    </section>
-  </main>
+  <nav id="mobileModeDock" class="mobile-mode-dock no-print hidden" role="tablist" aria-label="Modes">
+    <button type="button" class="mode-tab active" data-mode="prepare" role="tab" aria-selected="true" data-i18n="modePrepare"></button>
+    <button type="button" class="mode-tab" data-mode="desk" role="tab" aria-selected="false" data-i18n="modeDesk"></button>
+    <button type="button" class="mode-tab" data-mode="verify" role="tab" aria-selected="false" data-i18n="modeVerify"></button>
+  </nav>
 
   <dialog id="feedbackModal" class="apple-dialog no-print">
     <h3 class="dlg-title" data-i18n="fbTitle"></h3>
@@ -338,6 +94,10 @@
       <li data-i18n="ppB2"></li>
       <li data-i18n="ppB3"></li>
     </ul>
+    <div class="ff">
+      <label for="selectPaperSize" class="fl" data-i18n="selectPaperLbl"></label>
+      <select id="selectPaperSize" class="toolbar-select wf"><option value="A4">A4</option><option value="letter">Letter</option></select>
+    </div>
     <p id="prePrintMobileGuide" class="fh" data-i18n="mobilePrintGuide"></p>
     <div id="prePrintOverflowWarn" class="red-flag-box hidden"></div>
     <div class="dlg-btns mt6 dlg-end"><button type="button" id="btnCancelPrint" class="btn-apple btn-apple-secondary" data-i18n="btnBack"></button><button type="button" id="btnConfirmPrint" class="btn-apple btn-apple-primary" data-i18n="btnPrintNow"></button></div>

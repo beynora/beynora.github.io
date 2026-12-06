@@ -3,21 +3,15 @@
 
 import { t } from "./i18n.js";
 import { formatMxnFromCents } from "./sheet_renderer.js";
-
-function escHtml(s = "") {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-function formatFileSizeShort(bytes = 0) {
-  const n = Number(bytes) || 0;
-  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  if (n >= 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
-  return `${n} B`;
-}
-
-function translateScopeEnum(scope) {
-  return String(scope || "").toLowerCase() === "escolar" ? t("scopeEscolar") : t("scopeLaboral");
-}
+import {
+  escHtml,
+  formatFileSizeShort,
+  translateScopeEnum,
+  translateClassification,
+  translateSchemaName,
+  translateSubGate,
+  translateLiptMarkers
+} from "./domain_labels.js";
 
 function kvRow(label, val, ltr = false) {
   const safeVal = val === undefined || val === null || String(val).trim() === "" ? "—" : String(val);
@@ -43,7 +37,7 @@ export function renderVerifyResult(containerEl, res) {
   };
   const headline = res.detail || msgMap[status] || msgMap.invalid;
   const metaLine = res.meta?.date || res.meta?.fileName || res.meta?.schema
-    ? `<div class="fh mt6">${escHtml([res.meta.schema, res.meta.date, translateScopeEnum(res.meta.scope || "laboral"), res.meta.fileName].filter(Boolean).join(" · "))}</div>`
+    ? `<div class="fh mt6">${escHtml([translateSchemaName(res.meta.schema), res.meta.date, translateScopeEnum(res.meta.scope || "laboral"), res.meta.fileName].filter((x) => x && x !== "—").join(" · "))}</div>`
     : "";
   const compLine = res.computedSha256
     ? `<div class="fh ltr-iso" dir="ltr"><b>SHA-256:</b> ${escHtml(res.computedSha256)}</div>`
@@ -80,13 +74,18 @@ export function renderVerifyForensicPanel($, session) {
   const lastMismatchName = session.lastFileResult && session.lastFileResult.status === "mismatch"
     ? String(session.lastFileResult.meta?.fileName || "")
     : "";
-  const markersTxt = Array.isArray(r.lipt_markers) && r.lipt_markers.length ? r.lipt_markers.join(", ") : "—";
+  const markersTxt = translateLiptMarkers(r.lipt_markers, r.scope);
   const tenureYears = Number.isFinite(Number(r.tenure_tenths)) ? `${(Number(r.tenure_tenths) / 10).toFixed(1)} a` : "0.0 a";
   const jCurMap = { MX: { currency: "MXN", locale: "es-MX" }, US: { currency: "USD", locale: "en-US" }, FR: { currency: "EUR", locale: "fr-FR" }, IL: { currency: "ILS", locale: "he-IL" } };
   const ccyOpts = jCurMap[String(r.jurisdiction_id || "MX").toUpperCase()] || null;
   const proposedTxt = formatMxnFromCents(Number(r.settlement_proposed_cents) || 0, null, ccyOpts);
   const exemptTxt = formatMxnFromCents(Number(r.exempt_cents) || 0, null, ccyOpts);
   const yesNo = (b) => (b ? t("historyYes") : t("historyNo"));
+  const rawDigest = String(r.facts_digest || "").trim();
+  const isHexDigest = /^[0-9a-f]{64}$/i.test(rawDigest);
+  const factsLabel = t("vfFactsSealed") !== "vfFactsSealed"
+    ? t("vfFactsSealed")
+    : (isHexDigest ? t("vfFactsDigest") : "Relato sellado");
 
   const fieldsHtml = [
     kvRow(t("vfClaimant"), r.claimant_name),
@@ -94,11 +93,11 @@ export function renderVerifyForensicPanel($, session) {
     kvRow(t("vfRfc"), r.rfc, true),
     kvRow(t("vfDomicilio"), r.domicilio),
     kvRow(t("vfChannel"), r.evidence_channel),
-    kvRow(t("vfFactsDigest"), r.facts_digest, true),
-    kvRow(t("vfClassification"), r.classification),
+    kvRow(factsLabel, rawDigest, isHexDigest),
+    kvRow(t("vfClassification"), translateClassification(r.classification)),
     kvRow(t("vfMarkers"), markersTxt),
     kvRow(t("vfJurisdiction"), r.jurisdiction_id || "MX"),
-    kvRow(t("vfSubGate"), r.sub_gate || "—"),
+    kvRow(t("vfSubGate"), translateSubGate(r.sub_gate)),
     kvRow(t("vfTenure"), tenureYears),
     kvRow(t("vfProposed"), proposedTxt),
     kvRow(t("vfExempt"), exemptTxt),
@@ -113,13 +112,14 @@ export function renderVerifyForensicPanel($, session) {
           const isExplicitMiss = !isMatched && lastMismatchName && lastMismatchName === f.name;
           const statusLbl = isMatched
             ? `✓ ${t("vfAttachMatched")}`
-            : (isExplicitMiss ? `✗ ${t("vfAttachMismatch")}` : `• ${t("vfAttachPending")}`);
+            : (isExplicitMiss ? `✗ ${t("vfAttachMismatch")}` : t("vfAttachPending"));
           return `<li class="${isMatched ? "fw6" : ""}"><span>${escHtml(statusLbl)}</span> · ${escHtml(f.name)} (${escapeSize(f.size)}) — <span class="ltr-iso" dir="ltr">${escHtml(f.sha256.slice(0, 16))}…</span></li>`;
         })
         .join("")}</ul>`
     : `<p class="fh mt6">${escapeHtmlInline(t("verifyDropFileHint"))}</p>`;
 
-  card.innerHTML = `<div class="ch"><span>${escHtml(t("verifySummaryTitle"))}</span><span>${escHtml(t("verifySchemaBadge").replace("{schema}", session.schema || "v2"))}</span></div><p class="fh mt6">${escHtml(t("verifyJsonLoaded").replace("{schema}", session.schema || "v2").replace("{n}", String(session.attachedFiles.length)))}</p><div class="fh mt6"><b>${escHtml(t("historyColDate"))}:</b> ${escHtml(r.date || "-")} · <b>${escHtml(t("historyColScope"))}:</b> ${escHtml(translateScopeEnum(r.scope))}</div><div class="fh ltr-iso mt6" dir="ltr"><b class="hash-label" dir="ltr">SHA-256:</b> ${escHtml(session.computedSha256)}</div><div class="vf-grid mt6">${fieldsHtml}</div><div class="kit-sub mt6">${escHtml(t("vfAttachments"))} (${session.attachedFiles.length})</div>${filesHtml}`;
+  const schemaLabel = translateSchemaName(session.schema || "v2");
+  card.innerHTML = `<div class="ch"><span>${escHtml(t("verifySummaryTitle"))}</span><span>${escHtml(schemaLabel)}</span></div><p class="fh mt6">${escHtml(t("verifyJsonLoaded").replace("{schema}", session.schema || "v2").replace("{n}", String(session.attachedFiles.length)))}</p><div class="fh mt6"><b>${escHtml(t("historyColDate"))}:</b> ${escHtml(r.date || "-")} · <b>${escHtml(t("historyColScope"))}:</b> ${escHtml(translateScopeEnum(r.scope))}</div><div class="fh ltr-iso mt6" dir="ltr"><b class="hash-label" dir="ltr">SHA-256:</b> ${escHtml(session.computedSha256)}</div><div class="vf-grid mt6">${fieldsHtml}</div><div class="kit-sub mt6">${escHtml(t("vfAttachments"))} (${session.attachedFiles.length})</div>${filesHtml}`;
 }
 
 function escapeSize(bytes) {

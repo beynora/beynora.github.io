@@ -1,4 +1,4 @@
-// web/js/app.js — Orquestador delgado Beynora v3.3.0 (Document-Centered Workspace, < 160 LOC, C=0 bits)
+// web/js/app.js — Coordinador puro de estado Beynora v3.4.0 (C=0 bits)
 
 import { calculateFiduciaryTax } from "./tax_calculator.js";
 import { sanitizeForensicText, undoLinterRule, restoreSuppressedRule, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "./linter_forense.js";
@@ -16,6 +16,7 @@ import { bindEvents, resolveSubGate } from "./events_binder.js";
 import { createWizardController } from "./wizard_controller.js";
 import { renderEvidenceChips, renderHistoryDesk } from "./desk_ui.js";
 import { createVerifySession, resetVerifySession } from "./verify_controller.js";
+import { renderVerifyForensicPanel } from "./verify_panel_ui.js";
 import { bindDeskController } from "./desk_controller.js";
 import { resolveJurisdictionView } from "./jurisdiction_resolver.js";
 import { initStaticNavigation, syncLocaleSummary, syncCaseUi, syncEntryViewDom } from "./case_ui_sync.js";
@@ -28,40 +29,102 @@ const verifySession = createVerifySession();
 const activeJurisdictionView = () => resolveJurisdictionView({ data: globalThis.__BEYNORA_DATA__, jurisdictionId: state.jurisdictionId, ambito: state.ambito, subGateId: state.subGate, paperSize: state.paperSize });
 const activeProfile = () => activeJurisdictionView().profile;
 
-document.addEventListener("DOMContentLoaded", () => {
-  const meta = initLanguageMeta();
-  state = createInitialState(meta);
-  applyDomTranslations(state.lang);
-  if ($("selectLang") && meta.slug) $("selectLang").value = meta.slug;
-  const jurSel = $("selectJurisdiction");
-  if (jurSel) {
-    const natOpt = jurSel.querySelector('option[value="NATIVE"]');
-    if (natOpt) natOpt.textContent = t("jurisdictionNative", state.lang);
-    jurSel.value = state.jurisdictionId === "UNIVERSAL" ? "UNIVERSAL" : "NATIVE";
-  }
+export function applyJurisdictionChange(nextJurisdiction, currentState = state, resolver = activeJurisdictionView) {
+  currentState.isDemoCase = false;
+  currentState.jurisdictionId = nextJurisdiction === "UNIVERSAL"
+    ? "UNIVERSAL"
+    : (globalThis.__BEYNORA_DATA__?.lang?.jurisdiction_id || "MX");
+  const nextView = resolver();
+  currentState.subGate = nextView.capabilities.subGates
+    ? resolveSubGate(nextView.profile, currentState.subGate)
+    : "";
+  currentState.gardenLeaveAccepted = Boolean(
+    nextView.capabilities.calc &&
+    nextView.capabilities.rehire &&
+    nextView.profile?.golden_bridge?.garden_leave_enabled !== false
+  );
+  if (!currentState.paperSize) currentState.paperSize = nextView.paperSize;
+  return nextView;
+}
+
+function hydrateMountedSurface(surface) {
+  const meta = globalThis.__BEYNORA_DATA__?.lang || {};
   initStaticNavigation($, meta);
-  syncLocaleSummary($, state);
-  if (window.self !== window.top) {
-    const ib = $("iframeBlockBanner");
-    if (ib) { ib.textContent = `⛔ ${t("iframeBlockedWarning")}`; ib.classList.remove("hidden"); }
-    $("workspaceS1")?.classList.add("hidden");
-    return;
+  if (surface === "prepare") {
+    syncInputsFromState();
+    updateScopeUi();
+    renderEvidenceChips($, state, recalculateAll);
+    recalculateAll();
+  } else if (surface === "desk") {
+    syncInputsFromState();
+    updateScopeUi();
+    renderHistoryDesk($);
+  } else if (surface === "verify") {
+    renderVerifyForensicPanel($, verifySession);
   }
-  if (isInAppBrowser() && $("webviewBanner")) {
-    $("webviewBanner").textContent = `⚠️ ${t("webviewWarning")}`;
-    $("webviewBanner").classList.remove("hidden");
-  }
-  wizard = createWizardController({ $, getState: () => state, getActiveProfile: activeProfile });
-  bindDeskController({ $, getState: () => state, isMxTax: () => activeJurisdictionView().capabilities.tax, onHistoryChanged: () => renderHistoryDesk($) });
-  bindEvents({ $, state, wizard, verifySession, activeProfile, loadPreset, syncInputsFromState, updateScopeUi, recalculateAll, clearVolatileStateSync, getLastReceiptPayload: () => lastReceiptPayload, txtFieldMap: DEFAULT_TXT_FIELD_MAP, numFieldMap: DEFAULT_NUM_FIELD_MAP, deskHandlers: { renderEvidenceChips, renderHistoryDesk, getView: activeJurisdictionView, getLastTax: () => lastTax } });
-  bindStealthAndPanic({ onPanicPurge: executePanicPurge });
-  bindLiptCatalogModal({ $, getState: () => state, getActiveProfile: activeProfile, getCapabilities: () => activeJurisdictionView().capabilities, onChange: () => { syncInputsFromState(); updateScopeUi(); recalculateAll(); } });
-  renderHistoryDesk($);
-  loadPreset("BLANK");
-  wizard.transitionUiState({ entryView: "entry", mode: "prepare", step: 1 });
-  state.entryView = "entry";
-  syncEntryViewDom($, state);
-});
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => {
+    const meta = initLanguageMeta();
+    state = createInitialState(meta);
+    applyDomTranslations(state.lang);
+    if ($("selectLang") && meta.slug) $("selectLang").value = meta.slug;
+    const jurSel = $("selectJurisdiction");
+    if (jurSel) {
+      const natOpt = jurSel.querySelector('option[value="NATIVE"]');
+      if (natOpt) natOpt.textContent = t("jurisdictionNative", state.lang);
+      jurSel.value = state.jurisdictionId === "UNIVERSAL" ? "UNIVERSAL" : "NATIVE";
+    }
+    initStaticNavigation($, meta);
+    syncLocaleSummary($, state);
+    if (window.self !== window.top) {
+      const ib = $("iframeBlockBanner");
+      if (ib) { ib.textContent = `⛔ ${t("iframeBlockedWarning")}`; ib.classList.remove("hidden"); }
+      return;
+    }
+    if (isInAppBrowser() && $("webviewBanner")) {
+      $("webviewBanner").textContent = `⚠️ ${t("webviewWarning")}`;
+      $("webviewBanner").classList.remove("hidden");
+    }
+    wizard = createWizardController({
+      $,
+      getState: () => state,
+      getActiveProfile: activeProfile,
+      getView: activeJurisdictionView,
+      onSurfaceMounted: hydrateMountedSurface
+    });
+    bindDeskController({ $, getState: () => state, isMxTax: () => activeJurisdictionView().capabilities.tax, onHistoryChanged: () => renderHistoryDesk($) });
+    bindEvents({
+      $,
+      state,
+      wizard,
+      verifySession,
+      activeProfile,
+      loadPreset,
+      applyJurisdictionChange: (nextJur) => {
+        applyJurisdictionChange(nextJur);
+        syncInputsFromState();
+        updateScopeUi();
+        recalculateAll();
+      },
+      syncInputsFromState,
+      updateScopeUi,
+      recalculateAll,
+      clearVolatileStateSync,
+      getLastReceiptPayload: () => lastReceiptPayload,
+      txtFieldMap: DEFAULT_TXT_FIELD_MAP,
+      numFieldMap: DEFAULT_NUM_FIELD_MAP,
+      deskHandlers: { renderEvidenceChips, renderHistoryDesk, getView: activeJurisdictionView, getLastTax: () => lastTax }
+    });
+    bindStealthAndPanic({ onPanicPurge: executePanicPurge });
+    bindLiptCatalogModal({ $, getState: () => state, getActiveProfile: activeProfile, getCapabilities: () => activeJurisdictionView().capabilities, onChange: () => { syncInputsFromState(); updateScopeUi(); recalculateAll(); } });
+    loadPreset("BLANK");
+    wizard.transitionUiState({ entryView: "entry", mode: "prepare", step: 1 });
+    state.entryView = "entry";
+    syncEntryViewDom($, state);
+  });
+}
 
 function loadPreset(id) {
   const p = getPresetById(id);
@@ -93,8 +156,6 @@ async function recalculateAll() {
   state.antiguedad = (Number(state.antiguedadAnios) || 0) + (Math.min(11, Number(state.antiguedadMeses) || 0) / 12);
   const linterRes = sanitizeForensicText(state.hechosOriginales, null, state.linterSuppressedIds);
   state.hechosSanitizados = linterRes.sanitized;
-  const pill = $("linterPill");
-  if (pill) { pill.classList.toggle("active", linterRes.replacementsCount > 0); pill.textContent = linterRes.replacementsCount > 0 ? t("la", state.lang).replace("{n}", String(linterRes.replacementsCount)) : ""; }
   const allMarkers = [...state.liptMarkers];
   if (state.liptOtherEnabled && state.liptOtherText?.trim()) allMarkers.push(`LIPT_OTHER:${state.liptOtherText.trim()}`);
   const dateAlert = evaluatePrescriptionAlert({ fechaStr: state.fecha, isLabor: caps.calc, warnDays: view.prescriptionWarnDays });
@@ -118,13 +179,25 @@ async function recalculateAll() {
     setTxt("lblFiscalIsr", tax.missingSalaryBasis ? t("missingSalaryIsr", state.lang) : `${formatMxnFromCents(tax.estimatedTaxCents, state.lang)} (${tax.effectiveTaxRatePercent}%)`);
     setTxt("lblFiscalNet", tax.missingSalaryBasis ? t("missingSalaryNet", state.lang) : formatMxnFromCents(tax.projectedNetCents, state.lang));
     setTxt("taxCapMeta", t("taxCapUmaFmt").replace("{y}", String(tax.effectiveYears ?? state.antiguedadAnios)).replace("{cap}", formatMxnFromCents(tax.exemptLimitCents ?? 0, state.lang)));
-    if ($("taxDetailBox")) $("taxDetailBox").textContent = tax.missingSalaryBasis ? "" : `${t("lblTaxEst")}: ${formatMxnFromCents(tax.monthlyIsrCents || 0, state.lang)}/m`;
+    const detailEl = $("taxDetailBox");
+    if (detailEl) {
+      if (tax.missingSalaryBasis) {
+        detailEl.textContent = `${tax.effectiveYears} × ${tax.exemptUmasPerYear} UMAs = ${formatMxnFromCents(tax.exemptLimitCents, state.lang)} · ${t("missingSalaryIsr", state.lang)}`;
+      } else {
+        detailEl.innerHTML = [
+          `<div><b>Art. 93-XIII:</b> ${tax.effectiveYears} × ${tax.exemptUmasPerYear} UMAs = ${escapeHtml(formatMxnFromCents(tax.exemptLimitCents, state.lang))} (${escapeHtml(t("lblTaxEx"))}: ${escapeHtml(formatMxnFromCents(tax.exemptAmountCents, state.lang))})</div>`,
+          `<div><b>Art. 96:</b> ${escapeHtml(formatMxnFromCents(tax.bracketInfCents || 0, state.lang))}+ · ${tax.marginalRatePct || 0}% · ${escapeHtml(formatMxnFromCents(tax.fixedFeeCents || 0, state.lang))} → ${escapeHtml(formatMxnFromCents(tax.monthlyIsrCents || 0, state.lang))}/m</div>`,
+          `<div><b>Art. 95:</b> ${tax.effectiveTaxRatePercent}% → ${escapeHtml(formatMxnFromCents(tax.estimatedTaxCents, state.lang))}</div>`
+        ].join("");
+      }
+    }
     const pct = Math.round((tax.exemptAmountCents / (tax.totalSettlementCents || 1)) * 100);
     if ($("barExempt")) $("barExempt").style.width = `${pct}%`; if ($("barTaxable")) $("barTaxable").style.width = `${100 - pct}%`;
   } else if (caps.calc) tax = { missingSalaryBasis: true, totalSettlementCents: Math.round(state.finiquitoPropuesto * 100), exemptAmountCents: 0 };
   lastTax = tax;
   const hasValidDate = isValidNonFutureIsoDate(state.fecha), availGates = (prof?.sub_gates || []).map((g) => g.id);
-  const dagEval = evaluateDag({ profileId: prof.id, claimantName: state.promovente, entityName: state.entidad, evidenceChannel: state.canal, hasCertainDate: hasValidDate, factDescription: state.hechosSanitizados, selectedMarkers: allMarkers, leymannWeeklyFreq: state.leymannWeekly, leymannSixMonths: state.leymannSixMonths, popperianPassed: state.popperianChecks.every(Boolean), fiduciaryGateActive: true, goldenBridgeAccepted: state.goldenBridgeAccepted, subGate: caps.subGates ? state.subGate : "", subGateLabel: view.activeSubGate?.label || "", availableSubGates: caps.subGates ? availGates : [] });
+  const fiduciaryActive = !caps.subGates || Boolean(view.activeSubGate);
+  const dagEval = evaluateDag({ profileId: prof.id, claimantName: state.promovente, entityName: state.entidad, evidenceChannel: state.canal, hasCertainDate: hasValidDate, factDescription: state.hechosSanitizados, selectedMarkers: allMarkers, leymannWeeklyFreq: state.leymannWeekly, leymannSixMonths: state.leymannSixMonths, popperianPassed: state.popperianChecks.every(Boolean), fiduciaryGateActive: fiduciaryActive, goldenBridgeAccepted: state.goldenBridgeAccepted, subGate: caps.subGates ? state.subGate : "", subGateLabel: view.activeSubGate?.label || "", availableSubGates: caps.subGates ? availGates : [] });
   state.esValido = dagEval.canEmitCedula;
   ["btnSignAndPrint", "btnDownloadReceiptJson", "btnCopySha", "btnCopyLawyerSummary"].forEach((id) => { const el = $(id); if (el) { el.disabled = !state.esValido; el.setAttribute("aria-disabled", String(!state.esValido)); el.title = state.esValido ? "" : t("btnCopyDisabledHint"); } });
   wizard?.syncReadiness({ state, dagEval, hasValidDate });
@@ -149,21 +222,16 @@ function clearVolatileStateSync(nextEntryView = "workspace") {
   ["evidenceFileHashStatus", "inputVerifyHash", "verifySealResult", "minutaCopyStatus", "lawyerSummaryStatus"].forEach((id) => { const el = $(id); if (el) { if ("value" in el) el.value = ""; el.textContent = ""; } });
   if ($("evidenceFileList")) $("evidenceFileList").innerHTML = ""; if ($("liptExtraChips")) $("liptExtraChips").innerHTML = "";
   ["btnSignAndPrint", "btnDownloadReceiptJson", "btnCopySha", "btnCopyLawyerSummary"].forEach((id) => { if ($(id)) $(id).disabled = true; });
-  "sheetPromovente,sheetDestinatario,sheetCanal,sheetFacts,sheetMarkersList,sheetGoldenBridge,sheetQrContainer".split(",").forEach((id) => { const el = $(id); if (el) el.innerHTML = ""; });
   if ($("sheetSha256")) $("sheetSha256").textContent = "—";
-  "dateAlertBox,emergencyTriageBox,redFlagBox,demoCaseBanner,linterAlertsList,step2AlertsDrawer,linterUndoChipWrap,verifySealResult,verifyForensicCard".split(",").forEach((id) => $(id)?.classList.add("hidden"));
-  $("verifyRightEmpty")?.classList.remove("hidden"); $("linterPill")?.classList.remove("active");
   setPaperGeometry(state.paperSize);
   syncEntryViewDom($, state);
-  wizard?.setMode(nextEntryView === "entry" ? "prepare" : wizard.getMode());
-  wizard?.setStep(1);
+  wizard?.transitionUiState({ entryView: nextEntryView, mode: nextEntryView === "entry" ? "prepare" : wizard.getMode(), step: 1 });
   syncInputsFromState();
 }
 
 function executePanicPurge() {
   purgeAllLocalData();
   clearVolatileStateSync("entry");
-  renderHistoryDesk($);
   updateScopeUi();
   recalculateAll();
 }

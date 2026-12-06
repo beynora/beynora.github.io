@@ -33,14 +33,60 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     await cdp.evalJs(`document.getElementById('btnEntryPrepareLabor').click()`);
     await new Promise((r) => setTimeout(r, 80));
 
-    // A1: Móvil 360x740 estándar -> firstInputTop <= 320px, toolbar <= 56px, 0 targets < 48px, drawer cerrado
+    // A1: Móvil 360x740 estándar -> header <= 3 targets, dock inferior, sweep-line AABB 0 traslapes, 0 barra fugada en Inicio
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
     await new Promise((r) => setTimeout(r, 100));
+    await cdp.evalJs(`document.getElementById('brandWordmark')?.click?.(); document.getElementById('btnBackToEntry')?.click?.();`);
+    await new Promise((r) => setTimeout(r, 60));
+    const entryMob = await cdp.evalJs(`(() => {
+      const mvb = document.querySelector('.mobile-view-bar')?.getBoundingClientRect();
+      const dock = document.getElementById('mobileModeDock')?.getBoundingClientRect();
+      return {
+        entryAttr: document.body?.getAttribute('data-entry'),
+        viewBarVisible: Boolean(mvb && mvb.width > 0 && mvb.height > 0),
+        dockVisible: Boolean(dock && dock.width > 0 && dock.height > 0)
+      };
+    })()`);
+    assert.equal(entryMob.entryAttr, "entry");
+    assert.equal(entryMob.viewBarVisible, false, ".mobile-view-bar NO debe mostrarse en #entryScreen");
+    assert.equal(entryMob.dockVisible, false, "#mobileModeDock NO debe mostrarse en #entryScreen");
+
+    await cdp.evalJs(`document.getElementById('btnEntryPrepareLabor').click()`);
+    await new Promise((r) => setTimeout(r, 80));
     const mobileStd = await cdp.evalJs(`(() => {
+      function sweepLineAabb(rects) {
+        const sorted = rects.slice().sort((a, b) => a.left - b.left || a.top - b.top);
+        const active = [];
+        const collisions = [];
+        for (const r of sorted) {
+          for (let i = active.length - 1; i >= 0; i--) {
+            if (active[i].right <= r.left + 1) active.splice(i, 1);
+          }
+          for (const o of active) {
+            if (o.top < r.bottom - 1 && r.top < o.bottom - 1) collisions.push(o.id + "<->" + r.id);
+          }
+          active.push(r);
+        }
+        return collisions;
+      }
+      function inspectGroup(containerSel, itemSel, maxX) {
+        const c = document.querySelector(containerSel);
+        const cr = c ? c.getBoundingClientRect() : { left: 0, right: maxX };
+        const rects = [];
+        const outOfBounds = [];
+        for (const el of document.querySelectorAll(itemSel)) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          const id = el.id || el.dataset?.mode || el.className;
+          rects.push({ id, left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+          if (r.left < cr.left - 1 || r.right > Math.min(cr.right, maxX) + 1) outOfBounds.push(id);
+        }
+        return { count: rects.length, collisions: sweepLineAabb(rects), outOfBounds };
+      }
       const inp = document.getElementById('inputPromovente');
       const hdr = document.querySelector('header.apple-toolbar');
       const popover = document.getElementById('caseMenuPopover');
-      const selector = 'header.apple-toolbar button, .mobile-view-bar button, #wizardStepper button, #stepPanel1 button, #stepPanel1 input';
+      const selector = 'header.apple-toolbar button, #brandWordmark, #mobileModeDock button, .mobile-view-bar button, #wizardStepper button, #stepPanel1 button, #stepPanel1 input';
       const small = [];
       for (const el of document.querySelectorAll(selector)) {
         const r = el.getBoundingClientRect();
@@ -52,7 +98,10 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
         headerHeight: Math.round(hdr.getBoundingClientRect().height),
         scrollWidth: document.documentElement.scrollWidth,
         menuClosed: Boolean(popover?.classList.contains('hidden')),
-        smallTargets: small
+        smallTargets: small,
+        hdrAabb: inspectGroup('header.apple-toolbar', 'header.apple-toolbar button, header.apple-toolbar .suite-brand', 360),
+        dockAabb: inspectGroup('#mobileModeDock', '#mobileModeDock button', 360),
+        viewBarAabb: inspectGroup('.mobile-view-bar', '.mobile-view-bar button', 360)
       };
     })()`);
     assert.ok(mobileStd.firstInputTop <= 320, `A1 estándar #inputPromovente y=${mobileStd.firstInputTop} > 320px`);
@@ -60,6 +109,12 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     assert.ok(mobileStd.scrollWidth <= 360, `A1 overflow horizontal=${mobileStd.scrollWidth}`);
     assert.equal(mobileStd.menuClosed, true, "#caseMenuPopover debe iniciar cerrado");
     assert.deepEqual(mobileStd.smallTargets, [], `A1 Fitts < 48px: ${JSON.stringify(mobileStd.smallTargets)}`);
+    assert.ok(mobileStd.hdrAabb.count <= 3, `Cabecera móvil <= 3 targets (hallados ${mobileStd.hdrAabb.count})`);
+    assert.deepEqual(mobileStd.hdrAabb.collisions, [], `Colisión AABB cabecera móvil: ${JSON.stringify(mobileStd.hdrAabb.collisions)}`);
+    assert.deepEqual(mobileStd.hdrAabb.outOfBounds, [], `Fuera de bordes en cabecera móvil: ${JSON.stringify(mobileStd.hdrAabb.outOfBounds)}`);
+    assert.equal(mobileStd.dockAabb.count, 3, `Dock inferior móvil debe mostrar 3 modos`);
+    assert.deepEqual(mobileStd.dockAabb.collisions, [], `Colisión AABB dock móvil: ${JSON.stringify(mobileStd.dockAabb.collisions)}`);
+    assert.deepEqual(mobileStd.viewBarAabb.collisions, [], `Colisión AABB .mobile-view-bar: ${JSON.stringify(mobileStd.viewBarAabb.collisions)}`);
 
     // A1 WebView WhatsApp UA -> #webviewBanner visible y firstInputTop <= 370px
     await cdp.send("Emulation.setUserAgentOverride", {

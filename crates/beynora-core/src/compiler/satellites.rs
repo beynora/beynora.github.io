@@ -28,7 +28,7 @@ struct SatelliteSpec {
     sections: &'static [(&'static str, &'static str)],
 }
 
-const SAT_STYLE: &str = "body{font-family:system-ui,-apple-system,sans-serif;max-width:740px;margin:24px auto;padding:0 16px;line-height:1.55;color:#111820;background:#F8FAFC}h1{font-size:1.35rem;margin-bottom:6px}h2{font-size:1.05rem;margin:18px 0 6px}section{background:#fff;border:1px solid #CBD5E1;border-radius:10px;padding:12px 14px;margin-top:12px;border-inline-start:4px solid #004494}.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;font-size:.92rem;text-align:center;background:#004494;color:#fff}.btn2{background:#E2E8F0;color:#0F172A}";
+const SAT_STYLE: &str = "body{font-family:system-ui,-apple-system,sans-serif;max-width:740px;margin:24px auto;padding:0 16px;line-height:1.55;color:#111820;background:#F8FAFC}h1{font-size:1.35rem;margin-bottom:6px}h2{font-size:1.05rem;margin:18px 0 6px}section{background:#fff;border:1px solid #CBD5E1;border-radius:10px;padding:12px 14px;margin-top:12px;border-inline-start:4px solid #004494}.acts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}@media(max-width:560px){.acts{grid-template-columns:1fr}}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;font-size:.92rem;text-align:center;background:#004494;color:#fff}.btn2{background:#E2E8F0;color:#0F172A}";
 
 const SATELLITES: &[SatelliteSpec] = &[
     SatelliteSpec {
@@ -50,7 +50,7 @@ const SATELLITES: &[SatelliteSpec] = &[
         sections: &[
             ("1. Qué prueba y qué NO prueba el sello SHA-256", "El recibo JSON canónico RFC 8785 acredita integridad: demuestra que el relato, la fecha declarada y los hashes de archivos anexos no fueron alterados desde su generación."),
             ("2. Escalera de fecha en 3 niveles", "Un SHA-256 local no constituye fecha cierta ante terceros por sí solo. El cliente puede fijar fecha mediante: (a) acuse físico sellado y fechado al entregar 2 tantos, (b) reenvío por correo en la fecha del evento, o (c) fe pública / sello de tiempo autorizado."),
-            ("3. Verificación sin conexión", "Abra el archivo HTML portable o el modo Verificar en Beynora, cargue el recibo JSON o los archivos originales y confirme la coincidencia exacta en 0 ms y sin conexión a internet."),
+            ("3. Verificación sin conexión", "Abra el archivo HTML portable o el modo Verificar en Beynora, cargue el recibo JSON o los archivos originales y confirme la coincidencia exacta en 0 ms sin conexión (o use --verify-receipt en consola local)."),
         ],
     },
     SatelliteSpec {
@@ -72,7 +72,7 @@ const SATELLITES: &[SatelliteSpec] = &[
         sections: &[
             ("1. What the SHA-256 receipt proves", "The RFC 8785 canonical JSON receipt proves data integrity from creation time across facts, declared date, and attached file hashes."),
             ("2. Three-level date ladder", "A local hash alone is not third-party proof of filing time. Date fixing uses: (a) signed/stamped physical duplicate delivery, (b) same-day self-emailed archive, or (c) notary or third-party timestamp."),
-            ("3. Offline verification", "Switch to Verify mode inside the local HTML file and drop the JSON receipt or evidence file to check exact parity with zero network access."),
+            ("3. Offline verification", "Switch to Verify mode inside the local HTML file and drop the JSON receipt or evidence file to check exact parity offline (or pass --verify-receipt in the local verifier CLI)."),
         ],
     },
     SatelliteSpec {
@@ -94,7 +94,7 @@ const SATELLITES: &[SatelliteSpec] = &[
         sections: &[
             ("1. Portée de l'empreinte SHA-256", "Le reçu JSON canonique RFC 8785 garantit l'intégrité du récit, de la date déclarée et des empreintes de pièces jointes."),
             ("2. Échelle de date à 3 niveaux", "Une empreinte locale ne vaut pas date certaine opposable seule : utilisez (a) le récépissé papier daté et tamponné, (b) l'envoi par courriel le jour même, ou (c) un horodatage certifié ou commissaire de justice."),
-            ("3. Contrôle hors ligne", "Ouvrez le mode Vérifier dans l'outil local pour contrôler le reçu JSON ou toute pièce originale sans aucun appel réseau."),
+            ("3. Contrôle hors ligne", "Ouvrez le mode Vérifier dans l'outil local pour contrôler le reçu JSON ou toute pièce originale hors ligne (ou exécutez --verify-receipt en ligne de commande locale)."),
         ],
     },
     SatelliteSpec {
@@ -116,7 +116,7 @@ const SATELLITES: &[SatelliteSpec] = &[
         sections: &[
             ("1. מה מוכיחה חתימת SHA-256", "קובץ ה-JSON הקנוני (RFC 8785) מוכיח שלמות תוכן מרגע היצירה עבור העובדות, התאריך ותמציות הקבצים המצורפים."),
             ("2. מדרג תאריך ב-3 רמות", "חתימה מקומית לבדה אינה הוכחת זמן חיצונית. ניתן לעגן תאריך באמצעות: עותק נייר חתום, משלוח דוא\"ל עצמי באותו יום, או אימות נוטריוני."),
-            ("3. בדיקה לא מקוונת", "עבור ללשונית אימות בקובץ המקומי וטען את קובץ ה-JSON או הראיה לבדיקה מיידית ללא חיבור לרשת."),
+            ("3. בדיקה לא מקוונת", "עבור ללשונית אימות בקובץ המקומי וטען את קובץ ה-JSON או הראיה לבדיקה ללא רשת (או הרץ --verify-receipt בכלי המקומי)."),
         ],
     },
     SatelliteSpec {

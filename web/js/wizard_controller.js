@@ -1,10 +1,9 @@
 // web/js/wizard_controller.js
-// Máquina de estados ortogonal atómica: R_Mode × R_MobilePane × R_RightPanel (INV-BEY-05, LCOM4=1)
+// Máquina de estados ortogonal atómica con montaje declarativo por modo activo (R_Entry x R_Mode x R_MobilePane x R_Step, LCOM4=1)
 
 import { t } from "./i18n.js";
+import { computeUiTransition, mountActiveSurface } from "./view_model.js";
 
-const MODES = ["prepare", "desk", "verify"];
-const MOBILE_PANES = ["inspector", "sheet"];
 const TOTAL_STEPS = 4;
 
 export function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
@@ -40,41 +39,44 @@ export function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
 
   const stepsDone = [step1Done, step2Done, step3Done, step4Done];
   const completedCount = stepsDone.filter(Boolean).length;
+  const stepBlockers = [
+    step1Done ? "" : t("f0"),
+    step2Done ? "" : (factsLen < 15 ? t("f0") : markersCount < 1 ? t("f1") : !popperDone ? t("f2") : t("f0")),
+    step3Done ? "" : t("f4"),
+    step4Done ? "" : (blockers[0] || "")
+  ];
 
   return {
     stepsDone,
+    stepBlockers,
     completedCount,
     totalSteps: TOTAL_STEPS,
     blockers
   };
 }
 
-export function createWizardController({ $, getState, getActiveProfile }) {
-  const uiState = {
+export function createWizardController({ $, getState, getActiveProfile, getView = null, onSurfaceMounted = null }) {
+  let uiState = {
+    entryView: "entry",
     mode: "prepare",
     step: 1,
     mobilePane: "inspector"
   };
 
   function applyDomState() {
-    const leftMap = { prepare: "modePrepare", desk: "modeDesk", verify: "modeVerify" };
-    const rightMap = { prepare: "sheetPane", desk: "deskRightPane", verify: "verifyRightPane" };
-
-    Object.entries(leftMap).forEach(([m, id]) => {
-      const el = $(id);
-      if (!el) return;
-      const active = m === uiState.mode;
-      el.classList.toggle("hidden", !active);
-      el.setAttribute("aria-hidden", String(!active));
-    });
-
-    Object.entries(rightMap).forEach(([m, id]) => {
-      const el = $(id);
-      if (!el) return;
-      const active = m === uiState.mode;
-      el.classList.toggle("hidden", !active);
-      el.setAttribute("aria-hidden", String(!active));
-    });
+    const st = getState?.();
+    const surface = uiState.entryView === "entry" ? "entry" : uiState.mode;
+    const mountRoot = $("appMountRoot");
+    let didRemount = false;
+    if (mountRoot) {
+      didRemount = mountActiveSurface({
+        rootEl: mountRoot,
+        surface,
+        state: st,
+        view: typeof getView === "function" ? getView() : null,
+        onMounted: () => {}
+      });
+    }
 
     document.querySelectorAll(".mode-tab").forEach((btn) => {
       const match = btn.dataset.mode === uiState.mode;
@@ -82,11 +84,9 @@ export function createWizardController({ $, getState, getActiveProfile }) {
       btn.setAttribute("aria-selected", String(match));
     });
 
-    const isPrepare = uiState.mode === "prepare";
-    document.querySelector(".mobile-view-bar")?.classList.toggle("hidden", !isPrepare);
-    document.querySelector(".case-utility-bar")?.classList.toggle("hidden", !isPrepare);
-
+    const isPrepare = surface === "prepare";
     if (typeof document !== "undefined") {
+      document.body.setAttribute("data-entry", uiState.entryView);
       const effectiveMobilePane = isPrepare ? uiState.mobilePane : "inspector";
       document.body.setAttribute("data-mobile-pane", effectiveMobilePane);
       document.body.setAttribute("data-mode", uiState.mode);
@@ -96,92 +96,80 @@ export function createWizardController({ $, getState, getActiveProfile }) {
       $("btnMobSheet")?.classList.toggle("btn-apple-secondary", effectiveMobilePane !== "sheet");
     }
 
-    for (let i = 1; i <= TOTAL_STEPS; i++) {
-      const panel = $(`stepPanel${i}`);
-      const isCurrent = i === uiState.step;
-      if (panel) {
-        panel.classList.toggle("hidden", !isCurrent);
-        panel.setAttribute("aria-hidden", String(!isCurrent));
+    if (isPrepare) {
+      for (let i = 1; i <= TOTAL_STEPS; i++) {
+        const panel = $(`stepPanel${i}`);
+        const isCurrent = i === uiState.step;
+        if (panel) {
+          panel.classList.toggle("hidden", !isCurrent);
+          panel.setAttribute("aria-hidden", String(!isCurrent));
+        }
+        const pill = $(`btnStep${i}`);
+        if (pill) {
+          pill.classList.toggle("active", isCurrent);
+          pill.setAttribute("aria-selected", String(isCurrent));
+          if (isCurrent) pill.setAttribute("aria-current", "step");
+          else pill.removeAttribute("aria-current");
+        }
       }
-      const pill = $(`btnStep${i}`);
-      if (pill) {
-        pill.classList.toggle("active", isCurrent);
-        pill.setAttribute("aria-selected", String(isCurrent));
-        if (isCurrent) pill.setAttribute("aria-current", "step");
-        else pill.removeAttribute("aria-current");
+
+      const prev = $("btnStepPrev");
+      const next = $("btnStepNext");
+      if (prev) {
+        prev.disabled = uiState.step <= 1;
+        prev.classList.toggle("hidden", uiState.step <= 1);
+      }
+      if (next) {
+        next.disabled = uiState.step >= TOTAL_STEPS;
+        next.classList.toggle("hidden", uiState.step >= TOTAL_STEPS);
       }
     }
 
-    const prev = $("btnStepPrev");
-    const next = $("btnStepNext");
-    if (prev) {
-      prev.disabled = uiState.step <= 1;
-      prev.classList.toggle("hidden", uiState.step <= 1);
-    }
-    if (next) {
-      next.disabled = uiState.step >= TOTAL_STEPS;
-      next.classList.toggle("hidden", uiState.step >= TOTAL_STEPS);
+    if (didRemount && typeof onSurfaceMounted === "function") {
+      onSurfaceMounted(surface);
     }
     updateAnchorStrip();
   }
 
   function transitionUiState(patch = {}) {
     const st = getState?.();
-    if (patch.entryView && (patch.entryView === "entry" || patch.entryView === "workspace") && st) {
-      st.entryView = patch.entryView;
-    }
-    if (patch.mode && MODES.includes(patch.mode)) {
-      uiState.mode = patch.mode;
-      if (st) st.entryView = "workspace";
-      // Regla anti-trampa móvil: al cambiar de modo siempre vuelve al panel principal del modo destino.
-      if (patch.mobilePane === undefined) {
-        uiState.mobilePane = "inspector";
-      }
-    }
-    if (patch.mobilePane && MOBILE_PANES.includes(patch.mobilePane) && uiState.mode === "prepare") {
-      uiState.mobilePane = patch.mobilePane;
-    }
-    if (patch.step !== undefined) {
-      uiState.step = Math.max(1, Math.min(TOTAL_STEPS, Number(patch.step) || 1));
-      if (uiState.step === 3 && st) {
+    const prev = { ...uiState, entryView: st?.entryView || uiState.entryView };
+    uiState = computeUiTransition(prev, patch);
+    if (st) {
+      st.entryView = uiState.entryView;
+      if (uiState.step === 3 && uiState.entryView === "workspace" && uiState.mode === "prepare") {
         st.step3Visited = true;
       }
     }
     applyDomState();
-    return { ...uiState, entryView: st?.entryView || "workspace" };
+    return { ...uiState };
   }
 
   function updateAnchorStrip(readiness = null) {
     const el = $("wizardAnchorStrip");
-    const progTxt = $("singleProgressText");
-    const progFill = $("singleProgressFill");
-    if (!el && !progTxt) return;
-    const state = getState();
-    const prof = getActiveProfile();
+    const state = getState?.() || {};
+    const prof = getActiveProfile?.() || {};
     const scopeLbl = state.ambito === "laboral" ? t("scopeLaboral") : t("scopeEscolar");
     const activeSub = state.ambito === "laboral"
       ? (prof?.sub_gates || []).find((g) => g.id === state.subGate)?.label
       : "";
     const statusTxt = state.esValido ? t("anchorReady") : t("anchorBlocked");
     if (el) {
-      el.textContent = t("anchorStepFmt")
+      const doneN = Number(readiness?.completedCount ?? 0);
+      const totN = Number(readiness?.totalSteps ?? TOTAL_STEPS);
+      const baseTxt = t("anchorStepFmt")
         .replace("{scope}", activeSub ? `${scopeLbl} · ${activeSub}` : scopeLbl)
         .replace("{step}", String(uiState.step))
         .replace("{status}", statusTxt);
+      const stepHint = readiness?.stepBlockers?.[uiState.step - 1] || readiness?.blockers?.[0] || "";
+      const blockerHint = !state.esValido && stepHint ? ` · ${stepHint}` : "";
+      el.textContent = `${baseTxt} (${doneN}/${totN})${blockerHint}`;
       el.classList.toggle("ready", Boolean(state.esValido));
     }
     if (readiness?.stepsDone) {
       readiness.stepsDone.forEach((done, idx) => {
         $(`btnStep${idx + 1}`)?.classList.toggle("completed", Boolean(done));
       });
-      const doneN = Number(readiness.completedCount ?? readiness.stepsDone.filter(Boolean).length);
-      const totN = Number(readiness.totalSteps ?? TOTAL_STEPS);
-      if (progTxt) {
-        progTxt.textContent = t("progressFmt").replace("{done}", String(doneN)).replace("{total}", String(totN));
-      }
-      if (progFill) {
-        progFill.style.width = `${Math.round((doneN / Math.max(1, totN)) * 100)}%`;
-      }
     }
   }
 

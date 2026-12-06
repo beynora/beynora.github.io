@@ -59,7 +59,13 @@ function renderLiptCatalogModal({ bodyEl, query = "", profile, state, capabiliti
   const titleEl = document.querySelector("#liptCatalogModal .dlg-title");
   if (titleEl) {
     const tpl = t("liptModalTitle");
-    titleEl.textContent = tpl && tpl !== "liptModalTitle" ? tpl : t("btnViewCatalogFmt").replace("{n}", String(catalog.length));
+    if (tpl && tpl !== "liptModalTitle") {
+      titleEl.textContent = tpl.includes("{n}")
+        ? tpl.replace("{n}", String(catalog.length))
+        : tpl.replace(/\(\d+\)/, `(${catalog.length})`);
+    } else {
+      titleEl.textContent = t("btnViewCatalogFmt").replace("{n}", String(catalog.length));
+    }
   }
   const needle = String(query || "").trim().toLowerCase();
   const filtered = needle
@@ -116,11 +122,15 @@ export function bindLiptCatalogModal({ $, getState, getActiveProfile, getCapabil
       onChange
     });
 
-  $("btnOpenLiptCatalog")?.addEventListener("click", () => {
+  const openModal = () => {
     if (searchEl) searchEl.value = "";
     rerender();
     if (typeof dlg.showModal === "function") dlg.showModal();
     else dlg.setAttribute("open", "true");
+  };
+
+  document.addEventListener("click", (e) => {
+    if (e.target?.closest?.("#btnOpenLiptCatalog")) openModal();
   });
   searchEl?.addEventListener("input", rerender);
   $("btnCloseLiptModal")?.addEventListener("click", () => {

@@ -162,7 +162,8 @@ function hydrateProfile(raw) {
       ...(g[7] ? { oversight_basis: g[7] } : {}),
       ...(g[8] !== null && g[8] !== undefined ? { insurance_policy_type: g[8] } : {}),
       ...(g[9] ? { bridge_sheet_text: g[9] } : {}),
-      isolate_citations: g[10] !== 0
+      isolate_citations: g[10] !== 0,
+      ...(g[11] ? { tax_mode: g[11] } : {})
     }));
     delete p.sg;
   }

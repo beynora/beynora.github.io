@@ -69,7 +69,11 @@ export function verifyHashInputInSession(session, rawExpectedInput) {
   // Aislamiento estricto Modo 3 (GOLD-466/698): jamás hacer fallback silencioso a state.digestSha256 del Modo 1.
   const referenceSha = session.computedSha256;
   if (!referenceSha) {
-    const missing = { ok: false, status: "missing_receipt", computedSha256: "", expectedSha256: cand, detail: t("verifyFileNoReceipt"), meta: null };
+    const isHexRef = cand.length >= 12;
+    const msg = isHexRef && t("verifySealReadyForFile") !== "verifySealReadyForFile"
+      ? t("verifySealReadyForFile")
+      : t("verifyFileNoReceipt");
+    const missing = { ok: false, status: "missing_receipt", computedSha256: "", expectedSha256: cand, detail: msg, meta: null };
     session.lastResult = missing;
     return missing;
   }

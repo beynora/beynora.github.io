@@ -2,14 +2,9 @@
 // Renderizado puro del Inspector (Paso 1-4, Linter + Undo, Cajas fiduciarias/legales, Kit, LCOM4=1)
 
 import { t } from "./i18n.js";
+import { escHtml, translateRuleId } from "./domain_labels.js";
 
-export function escapeHtml(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
+export const escapeHtml = escHtml;
 
 export function renderEmergencyAlerts(container, hits, escape = escapeHtml) {
   if (!container) return;
@@ -81,7 +76,7 @@ export function renderStep2AlertsHub($, { alerts = [], redFlags = [], suppressed
   if (undoWrap) {
     undoWrap.classList.toggle("hidden", suppressedIds.length === 0);
     undoWrap.innerHTML = suppressedIds
-      .map((id) => `<button type="button" class="btn-link" data-reenable-rule="${escapeHtml(id)}">↺ ${escapeHtml(t("linterUndoChip"))}: ${escapeHtml(id)}</button>`)
+      .map((id) => `<button type="button" class="btn-link" data-reenable-rule="${escapeHtml(id)}">↺ ${escapeHtml(t("linterUndoChip"))}: ${escapeHtml(translateRuleId(id))}</button>`)
       .join("");
     if (typeof onReenableRule === "function") {
       undoWrap.querySelectorAll("button[data-reenable-rule]").forEach((btn) => {
@@ -158,6 +153,12 @@ export function renderProfileControls({ profile, state, onChange }) {
         onChange();
       });
     });
+  }
+
+  const liptCountBadge = $("liptSelectedCountBadge");
+  if (liptCountBadge) {
+    const count = (state.liptMarkers || []).length + (state.liptOtherEnabled && state.liptOtherText?.trim() ? 1 : 0);
+    liptCountBadge.textContent = count > 0 ? `(${count})` : "";
   }
 
   const popWrap = $("popperianContainer");

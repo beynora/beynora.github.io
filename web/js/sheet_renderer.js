@@ -60,62 +60,83 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
     $("sheetRegime").textContent = t("rg", lang).replace("{c}", cls);
   }
 
+  const isGhost = isBlankGhostState(state);
   const sheetDest = $("sheetDestinatario");
   if (sheetDest) {
-    const entidad = state.entidad?.trim() || t("de", lang);
-    const rfcLabel = t(isLabor ? "tx" : "lblSchoolGrade", lang);
-    const rfcStr = state.rfc?.trim()
-      ? ` · ${escapeHtml(rfcLabel)}: <span dir="ltr" class="ltr-iso">${escapeHtml(state.rfc.trim().toUpperCase())}</span>`
-      : "";
-    const domStr = state.domicilio?.trim() ? ` · ${escapeHtml(t("ad", lang))}: ${escapeHtml(state.domicilio.trim())}` : "";
-    const authBase = subGateCfg?.label || profile?.recipient_authority || t("rs", lang);
-    const auth = isLabor ? `${t("rl", lang)} (${authBase})` : authBase;
-    const cc = subGateCfg?.cc_authority || profile?.cc_authority || "";
-    sheetDest.innerHTML = `<b>${escapeHtml(entidad)}</b>${rfcStr}${domStr} — ${escapeHtml(t("at", lang))}: ${escapeHtml(auth)}${cc ? `<div style="font-size:9px;color:#475569">${escapeHtml(t("cc", lang))}: ${escapeHtml(cc)}</div>` : ""}`;
+    if (isGhost) {
+      sheetDest.textContent = "";
+    } else {
+      const entidad = state.entidad?.trim() || t("de", lang);
+      const rfcLabel = t(isLabor ? "tx" : "lblSchoolGrade", lang);
+      const rfcStr = state.rfc?.trim()
+        ? ` · ${escapeHtml(rfcLabel)}: <span dir="ltr" class="ltr-iso">${escapeHtml(state.rfc.trim().toUpperCase())}</span>`
+        : "";
+      const domStr = state.domicilio?.trim() ? ` · ${escapeHtml(t("ad", lang))}: ${escapeHtml(state.domicilio.trim())}` : "";
+      const authBase = subGateCfg?.label || profile?.recipient_authority || t("rs", lang);
+      const auth = isLabor ? `${t("rl", lang)} (${authBase})` : authBase;
+      const cc = subGateCfg?.cc_authority || profile?.cc_authority || "";
+      sheetDest.innerHTML = `<b>${escapeHtml(entidad)}</b>${rfcStr}${domStr} — ${escapeHtml(t("at", lang))}: ${escapeHtml(auth)}${cc ? `<div style="font-size:9px;color:#475569">${escapeHtml(t("cc", lang))}: ${escapeHtml(cc)}</div>` : ""}`;
+    }
   }
 
   if ($("sheetPromovente")) {
-    const prom = state.promovente?.trim() || (isLabor ? t("pl", lang) : t("ps", lang));
-    const standing = profile?.standing_label || (isLabor ? t("sl", lang) : t("ss", lang));
-    $("sheetPromovente").textContent = prom.includes("(") ? prom : `${prom} (${standing})`;
+    if (isGhost) {
+      $("sheetPromovente").textContent = "";
+    } else {
+      const prom = state.promovente?.trim() || (isLabor ? t("pl", lang) : t("ps", lang));
+      const standing = profile?.standing_label || (isLabor ? t("sl", lang) : t("ss", lang));
+      $("sheetPromovente").textContent = prom.includes("(") ? prom : `${prom} (${standing})`;
+    }
   }
 
   if ($("sheetCanal")) {
-    const proofText = state.canal?.trim() || t("pf", lang);
-    const files = Array.isArray(state.attachedFiles) ? state.attachedFiles : [];
-    const fileDigests = files.map((f) => `${f.name} [${f.sha256.slice(0, 12)}…]`).join(", ");
-    $("sheetCanal").textContent = fileDigests ? ` ${proofText} · ${fileDigests}` : ` ${proofText}`;
+    if (isGhost) {
+      $("sheetCanal").textContent = "";
+    } else {
+      const proofText = state.canal?.trim() || t("pf", lang);
+      const files = Array.isArray(state.attachedFiles) ? state.attachedFiles : [];
+      const fileDigests = files.map((f) => `${f.name} [${f.sha256.slice(0, 12)}…]`).join(", ");
+      $("sheetCanal").textContent = fileDigests ? ` ${proofText} · ${fileDigests}` : ` ${proofText}`;
+    }
   }
 
   const sheetFacts = $("sheetFacts");
   if (sheetFacts) {
-    sheetFacts.className = state.hechosSanitizados?.trim() ? "section-body" : "section-body ghost";
-    sheetFacts.textContent = state.hechosSanitizados?.trim() ? state.hechosSanitizados : t("factsPlaceholder", lang);
+    if (isGhost) {
+      sheetFacts.className = "section-body ghost";
+      sheetFacts.textContent = "";
+    } else {
+      sheetFacts.className = state.hechosSanitizados?.trim() ? "section-body" : "section-body ghost";
+      sheetFacts.textContent = state.hechosSanitizados?.trim() ? state.hechosSanitizados : t("factsPlaceholder", lang);
+    }
   }
 
   if ($("sheetMarkersList")) {
-    const qs = normalizeLiptQuestions(profile?.lipt_questions);
-    const rawCat = profile?.lipt_catalog?.length ? profile.lipt_catalog : (globalThis.__BEYNORA_DATA__?.profiles?.corporate_labor?.lipt_catalog || []);
-    const catalog = rawCat.map((item) => {
-      if (typeof item !== "string") return item;
-      const [_, rawM, ...rest] = item.split("|");
-      return { marker: rawM.startsWith("LIPT_") ? rawM : `LIPT_${rawM}`, label: rest.join("|") };
-    });
-    const labels = (state.liptMarkers || []).map((m) => {
-      const rawLbl = qs.find((q) => q.marker === m || q.id === m)?.legal_marker ||
-        catalog.find((c) => c.marker === m)?.label ||
-        m;
-      return liptCodesVisible ? rawLbl : String(rawLbl).replace(/^LIPT[-_]?\d+\s*:\s*/i, "").trim();
-    });
-    if (state.liptOtherEnabled && state.liptOtherText?.trim()) {
-      labels.push(`${t("chkOtherMarker", lang)}: ${state.liptOtherText.trim()}`);
+    if (isGhost) {
+      $("sheetMarkersList").textContent = "";
+    } else {
+      const qs = normalizeLiptQuestions(profile?.lipt_questions);
+      const rawCat = profile?.lipt_catalog?.length ? profile.lipt_catalog : (globalThis.__BEYNORA_DATA__?.profiles?.corporate_labor?.lipt_catalog || []);
+      const catalog = rawCat.map((item) => {
+        if (typeof item !== "string") return item;
+        const [_, rawM, ...rest] = item.split("|");
+        return { marker: rawM.startsWith("LIPT_") ? rawM : `LIPT_${rawM}`, label: rest.join("|") };
+      });
+      const labels = (state.liptMarkers || []).map((m) => {
+        const rawLbl = qs.find((q) => q.marker === m || q.id === m)?.legal_marker ||
+          catalog.find((c) => c.marker === m)?.label ||
+          m;
+        return liptCodesVisible ? rawLbl : String(rawLbl).replace(/^LIPT[-_]?\d+\s*:\s*/i, "").trim();
+      });
+      if (state.liptOtherEnabled && state.liptOtherText?.trim()) {
+        labels.push(`${t("chkOtherMarker", lang)}: ${state.liptOtherText.trim()}`);
+      }
+      const prefix = liptCodesVisible ? "LIPT-5D" : t("sheetMarkersSchool", lang);
+      $("sheetMarkersList").textContent = labels.length ? `${prefix}: ${labels.join(" · ")}` : `${prefix}: ${t("nm", lang)}`;
     }
-    const prefix = liptCodesVisible ? "LIPT-5D" : t("sheetMarkersSchool", lang);
-    $("sheetMarkersList").textContent = labels.length ? `${prefix}: ${labels.join(" · ")}` : `${prefix}: ${t("nm", lang)}`;
   }
 
   const sheetBridge = $("sheetGoldenBridge");
-  const isGhost = isBlankGhostState(state);
   if (sheetBridge) {
     if (isGhost) {
       sheetBridge.innerHTML = `<div class="sheet-ghost-box"><div class="sheet-ghost-title">${escapeHtml(t("ghostSheetTitle", lang))}</div><div class="golden-bridge-text">${escapeHtml(t("ghostSheetLead", lang))}</div><div class="fh mt6">${escapeHtml(t("ghostSheetHint", lang))}</div></div>`;
@@ -160,14 +181,16 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
           proposalParts.push(escapeHtml(tenureTxt));
         }
         if (tax && tax.totalSettlementCents > 0) {
-          proposalParts.push(`<b dir="ltr" class="ltr-iso">${fmt(tax.totalSettlementCents)}</b>`);
+          const ccySuffix = jurisdictionView?.currency === "NONE" ? ` (${t("unitLocalCurrency") !== "unitLocalCurrency" ? t("unitLocalCurrency") : "moneda local"})` : "";
+          proposalParts.push(`<b dir="ltr" class="ltr-iso">${fmt(tax.totalSettlementCents)}${escapeHtml(ccySuffix)}</b>`);
         }
         const intlMetric = proposalParts.length ? ` (${proposalParts.join(" · ")})` : "";
         const rehireHtml = gardenActive && rehire ? ` <b>${escapeHtml(rehire)}.</b>` : "";
-        const body = escapeHtml(sheetBase)
+        const rawBody = escapeHtml(sheetBase)
           .replace("{guidance}", intlMetric)
           .replace("{rehire}", rehireHtml)
           .replace("{extra}", gateExtra);
+        const body = rawBody.replace(/([^\s(])\(/g, "$1 (");
         sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${body}${gateExtra && !sheetBase.includes("{extra}") ? gateExtra : ""}</div>`;
       }
     } else {

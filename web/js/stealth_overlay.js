@@ -1,8 +1,9 @@
 // web/js/stealth_overlay.js
-// Treisman-Goffman HUM-011 & Sarter-Woods Anti-Capture-Slip (ARB-BEYNORA-24 / D-95)
-// #btnPanic vive dentro del menú #caseMenuPopover separado de #btnStealthToggle; #brandWordmark siempre visible en móvil.
+// Treisman-Goffman HUM-011 & Sarter-Woods Anti-Capture-Slip (ARB-BEYNORA-24 / D-05.B / ARB-BEYNORA-47)
+// Sin disparo accidental de Sigilo con Esc simple en escritorio; atajo intencional Alt+H / Ctrl+Shift+H + botón Ocultar d=1 + Shift+Esc purga.
 
 import { t } from "./i18n.js";
+import { syncOverlayInertState } from "./case_ui_sync.js";
 
 let isOverlayActive = false;
 
@@ -22,10 +23,15 @@ function setStealthOverlay(active) {
   if (overlay) {
     overlay.classList.toggle("active", isOverlayActive);
     overlay.setAttribute("aria-hidden", String(!isOverlayActive));
+    const topLbl = overlay.querySelector(".stealth-top-bar span");
+    const preLog = overlay.querySelector(".stealth-log");
+    if (topLbl) topLbl.textContent = t("stealthOverlayTitle");
+    if (preLog) preLog.textContent = t("stealthOverlayHint");
   }
   if (btn) {
     btn.textContent = isOverlayActive ? t("btnStealthNormal") : t("btnStealth");
   }
+  syncOverlayInertState();
 }
 
 function toggleStealthOverlay() {
@@ -41,7 +47,6 @@ export function bindStealthAndPanic({ onPanicPurge }) {
   const confirmModal = document.getElementById("confirmPurgeModal");
   const btnConfirmPurge = document.getElementById("btnConfirmPurge");
   const btnCancelPurge = document.getElementById("btnCancelPurge");
-  const stealthBrand = document.getElementById("brandWordmark") || document.querySelector(".suite-brand");
 
   const runImmediatePurge = () => {
     closeAnyOpenDialogs();
@@ -63,12 +68,14 @@ export function bindStealthAndPanic({ onPanicPurge }) {
       } else {
         runImmediatePurge();
       }
+      syncOverlayInertState();
     });
   }
 
   btnCancelPurge?.addEventListener("click", () => {
     if (typeof confirmModal?.close === "function") confirmModal.close();
     else confirmModal?.removeAttribute("open");
+    syncOverlayInertState();
   });
   btnConfirmPurge?.addEventListener("click", runImmediatePurge);
 
@@ -76,6 +83,11 @@ export function bindStealthAndPanic({ onPanicPurge }) {
     if (e.key === "Escape" && e.shiftKey) {
       e.preventDefault();
       runImmediatePurge();
+      return;
+    }
+    if ((e.altKey || (e.ctrlKey && e.shiftKey)) && String(e.key || "").toLowerCase() === "h") {
+      e.preventDefault();
+      toggleStealthOverlay();
       return;
     }
     if (e.key === "Escape") {
@@ -88,25 +100,13 @@ export function bindStealthAndPanic({ onPanicPurge }) {
       if (openDialog) {
         if (!e.isTrusted && typeof openDialog.close === "function") {
           openDialog.close();
+          syncOverlayInertState();
         }
         return;
       }
-      toggleStealthOverlay();
+      if (isOverlayActive) {
+        setStealthOverlay(false);
+      }
     }
   });
-
-  // Doble toque en #brandWordmark (siempre visible en 360px y escritorio) sin colisionar con acciones primarias
-  let lastTap = 0;
-  if (stealthBrand) {
-    stealthBrand.addEventListener("touchend", (e) => {
-      const now = Date.now();
-      if (now - lastTap < 350) {
-        e.preventDefault();
-        toggleStealthOverlay();
-        lastTap = 0;
-      } else {
-        lastTap = now;
-      }
-    });
-  }
 }
