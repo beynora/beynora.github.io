@@ -144,18 +144,18 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryDemoLabor').click();`);
     await new Promise((r) => setTimeout(r, 120));
 
-    // A2: Paso 4 handoff abogado + escalera fecha 3 niveles (Guía Especialista única en Modo 2, sin duplicar en Paso 4)
+    // A2: Paso 4 handoff abogado + escalera fecha 3 niveles + Guía Especialista única en Paso 4
     await cdp.evalJs(`document.getElementById('btnStep4').click()`);
     const step4 = await cdp.evalJs(`(() => ({
       hasCopyBtn: Boolean(document.getElementById('btnCopyLawyerSummary')),
       ladderText: document.getElementById('timestampLadderNote')?.textContent || '',
-      hasSpecStep4: Boolean(document.getElementById('specialistGuideStep4')),
-      hasLegacyDrawer: Boolean(document.getElementById('specialistGuideDrawer'))
+      step4GuideLen: (document.getElementById('step4SpecialistGuideBody')?.textContent || '').trim().length,
+      hasLegacyDrawer: Boolean(document.getElementById('specialistGuideDrawer') || document.getElementById('specialistGuideStep4'))
     }))()`);
     assert.equal(step4.hasCopyBtn, true, "Debe existir #btnCopyLawyerSummary");
     assert.ok(step4.ladderText.length > 40, "Debe mostrar nota de escalera 3 niveles");
-    assert.equal(step4.hasSpecStep4, false, "No debe duplicar Guía Especialista en Paso 4 (SSOT en Modo 2)");
-    assert.equal(step4.hasLegacyDrawer, false, "No debe duplicar #specialistGuideDrawer en Modo 2");
+    assert.ok(step4.step4GuideLen > 40, "Paso 4 debe exponer Guía Especialista contextual única");
+    assert.equal(step4.hasLegacyDrawer, false, "No debe haber cajones heredados duplicados");
 
     // Verificar builder de resumen para WhatsApp/abogado
     const summaryTxt = buildLawyerSummaryText({
@@ -165,17 +165,17 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     });
     assert.ok(summaryTxt.includes("ACME") && summaryTxt.includes("SHA-256:") && !/\b(LFT|LISR)\b/.test(summaryTxt));
 
-    // A3: Paso 5 (Entregar / Ventanilla) contextual guide + Historial above-the-fold + Superficie Verificar autónoma
+    // A3: Paso 5 (Entregar / Ventanilla) sin guía duplicada + Historial above-the-fold + Superficie Verificar autónoma
     await cdp.evalJs(`document.getElementById('btnStep5').click()`);
     await new Promise((r) => setTimeout(r, 100));
     const deskCheck = await cdp.evalJs(`(() => {
-      const guideLen = (document.getElementById('deskSpecialistGuideBody')?.textContent || '').trim().length;
+      const hasDupDeskGuide = Boolean(document.getElementById('deskSpecialistGuideBody'));
       const hist = document.getElementById('historyTableWrap');
       const histTop = hist ? Math.round(hist.getBoundingClientRect().top) : 9999;
-      return { guideLen, histTop, inStep5: !document.getElementById('stepPanel5').classList.contains('hidden') && !document.getElementById('deskRightPane').classList.contains('hidden') };
+      return { hasDupDeskGuide, histTop, inStep5: !document.getElementById('stepPanel5').classList.contains('hidden') && !document.getElementById('deskRightPane').classList.contains('hidden') };
     })()`);
     assert.equal(deskCheck.inStep5, true);
-    assert.ok(deskCheck.guideLen > 40, "Paso 5 debe renderizar guía especialista contextual");
+    assert.equal(deskCheck.hasDupDeskGuide, false, "Paso 5 no debe duplicar la Guía Especialista de Paso 4");
     assert.ok(deskCheck.histTop < 700, `Historial en Paso 5 debe ser visible above-the-fold (y=${deskCheck.histTop})`);
 
     await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryVerify').click();`);

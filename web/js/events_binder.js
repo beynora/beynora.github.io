@@ -298,7 +298,7 @@ function bindMountRootDelegation(ctx, nav) {
       renderVerifyResult(out, res.lastResult || res);
       renderVerifyForensicPanel($, verifySession);
     } catch (err) {
-      verifySession.lastFileResult = { ok: false, status: "invalid", detail: `⚠️ ${err.message}` };
+      verifySession.lastFileResult = { ok: false, status: "invalid", detail: err.message };
       renderVerifyResult(out, verifySession.lastFileResult);
       renderVerifyForensicPanel($, verifySession);
     }
@@ -351,7 +351,7 @@ function bindMountRootDelegation(ctx, nav) {
         deskHandlers.renderEvidenceChips?.($, state, recalculateAll);
         recalculateAll();
       } catch (err) {
-        if (status) status.textContent = `⚠️ ${err.message}`;
+        if (status) status.textContent = err.message;
       } finally {
         el.value = "";
       }

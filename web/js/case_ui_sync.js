@@ -131,7 +131,6 @@ export function syncCaseUi({ $, state, view }) {
     }
     $("demoFeedbackHint")?.classList.toggle("hidden", !state.isDemoCase);
     renderSpecialistGuide($("step4SpecialistGuideBody"), view.specialistGuide);
-    renderSpecialistGuide($("deskSpecialistGuideBody"), view.specialistGuide);
     if ($("deskGuion45sText")) $("deskGuion45sText").textContent = prof?.kit_ventanilla?.guion_45s || "";
     if ($("deskAntiAmbushText")) $("deskAntiAmbushText").textContent = prof?.kit_ventanilla?.anti_emboscada_regla || "";
     if ($("deskRutaBText")) $("deskRutaBText").textContent = prof?.kit_ventanilla?.ruta_b_sepomex || "";

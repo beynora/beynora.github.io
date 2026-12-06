@@ -190,6 +190,4 @@ export function syncViewModelDynamicNodes({ $, state, view }) {
   if (unitPropEl) unitPropEl.textContent = formatCurrencyUnit(t("unitTotal"), ccyLbl);
   const sec3El = $("sec3DynamicTitle");
   if (sec3El) sec3El.textContent = caps.tax ? t("sec3LaborTitle") : t("sec3LaborTitleNoTax");
-  const sec3Sum = $("step3CalcSummary");
-  if (sec3Sum) sec3Sum.textContent = caps.tax ? t("sec3LaborTitle") : t("sec3LaborTitleNoTax");
 }

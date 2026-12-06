@@ -252,10 +252,6 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
             </div>
           </div>
         </section>
-        <section class="card">
-          <div class="ch"><span>${escHtml(t("btnSpecialistGuide"))}</span><span></span></div>
-          <div id="deskSpecialistGuideBody"></div>
-        </section>
       </div>
     </section>
   </main>`;
