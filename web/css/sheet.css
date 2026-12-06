@@ -23,6 +23,7 @@
 .golden-bridge-text{font-size:10.5px;color:#1E293B;line-height:1.35}
 .sheet-footer{margin-top:auto;padding-top:8px;border-top:1px solid #CBD5E0;display:grid;grid-template-columns:68px 1fr 50mm;gap:10px;align-items:flex-end}
 .sheet-qr-box{width:64px;height:64px;border:1px solid #94A3B8;padding:2px;background:#fff}
+.sheet-qr-box:empty{display:none}
 .sheet-qr-box svg{width:100%;height:100%;display:block}
 .footer-signing-side{font-size:9.5px}
 .signing-clause{font-style:italic;color:#334155;margin-bottom:4px}

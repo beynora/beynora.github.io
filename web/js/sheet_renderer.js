@@ -208,12 +208,16 @@ export function renderSheetSeal({ digestSha256, scope, fecha, isGhost = false })
   const qrBox = document.getElementById("sheetQrContainer");
   if (isGhost) {
     if (hashSpan) hashSpan.textContent = "—";
-    if (qrBox) qrBox.innerHTML = "";
+    if (qrBox) {
+      qrBox.innerHTML = "";
+      qrBox.classList?.add("hidden");
+    }
     return;
   }
   if (hashSpan) hashSpan.textContent = digestSha256;
 
   if (qrBox) {
+    qrBox.classList?.remove("hidden");
     const qrPayload = `BEYNORA v3 | ${fecha || "0000-00-00"} | ${scope} | SHA256:${String(digestSha256 || "").slice(0, 32)}`;
     qrBox.innerHTML = renderQrSvg(qrPayload, 2);
   }
