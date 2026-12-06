@@ -8,6 +8,7 @@ export function createVerifySession() {
   return {
     status: "idle",
     schema: "",
+    receiptFileName: "",
     computedSha256: "",
     declaredSha256: "",
     receipt: null,
@@ -23,6 +24,7 @@ export function createVerifySession() {
 export function resetVerifySession(session) {
   session.status = "idle";
   session.schema = "";
+  session.receiptFileName = "";
   session.computedSha256 = "";
   session.declaredSha256 = "";
   session.receipt = null;
@@ -35,7 +37,7 @@ export function resetVerifySession(session) {
   return session;
 }
 
-export async function verifyReceiptIntoSession(session, rawJsonText, expectedHashOrQr = "") {
+export async function verifyReceiptIntoSession(session, rawJsonText, expectedHashOrQr = "", receiptFileName = "") {
   const res = await verifyReceiptJsonBundle(rawJsonText, expectedHashOrQr);
   session.lastResult = res;
   session.lastFileResult = null;
@@ -45,6 +47,7 @@ export async function verifyReceiptIntoSession(session, rawJsonText, expectedHas
   if (res.ok && res.receipt) {
     session.status = "valid";
     session.schema = res.meta?.schema || res.receipt.schema || "";
+    session.receiptFileName = String(receiptFileName || "").trim();
     session.computedSha256 = res.computedSha256;
     session.declaredSha256 = res.declaredSha256;
     session.receipt = res.receipt;
@@ -52,6 +55,7 @@ export async function verifyReceiptIntoSession(session, rawJsonText, expectedHas
   } else {
     session.status = res.status || "invalid";
     session.schema = res.meta?.schema || "";
+    session.receiptFileName = "";
     session.computedSha256 = res.computedSha256 || "";
     session.declaredSha256 = res.declaredSha256 || "";
     session.receipt = null;
@@ -144,4 +148,46 @@ export async function verifyEvidenceFileInSession(session, file, expectedHashOrQ
   session.lastFileResult = res;
   session.lastResult = res;
   return res;
+}
+
+export async function verifyEvidenceFilesBatchInSession(session, files, expectedHashOrQr = "") {
+  const list = Array.from(files || []);
+  const results = [];
+  let matchedCount = 0;
+  let mismatchedCount = 0;
+  for (const file of list) {
+    const r = await verifyEvidenceFileInSession(session, file, expectedHashOrQr);
+    results.push(r);
+    if (r.ok) matchedCount++;
+    else mismatchedCount++;
+  }
+  const lastResult = results.length ? results[results.length - 1] : null;
+  return {
+    total: results.length,
+    matchedCount,
+    mismatchedCount,
+    ok: results.length > 0 && mismatchedCount === 0,
+    status: !results.length ? "idle" : (mismatchedCount === 0 ? "valid" : (lastResult?.status || "mismatch")),
+    results,
+    lastResult
+  };
+}
+
+export function compareFactsTextInSession(session, rawFactsText = "") {
+  if (!session?.receipt) return null;
+  const typed = String(rawFactsText || "").replace(/\r\n/g, "\n").trim();
+  if (!typed) return null;
+  const sealed = String(session.receipt.facts_digest || "").replace(/\r\n/g, "\n").trim();
+  if (!sealed) return { ok: false, status: "mismatch", detail: t("vfFactsMatchErr") };
+  const ok = typed === sealed;
+  return {
+    ok,
+    status: ok ? "exact_match" : "mismatch",
+    detail: t(ok ? "vfFactsMatchOk" : "vfFactsMatchErr")
+  };
+}
+
+export function buildVerifyCliCommand(fileName = "") {
+  const clean = String(fileName || "recibo-beynora.json").replace(/["\r\n]/g, "").trim() || "recibo-beynora.json";
+  return `beynora-core --verify-receipt "${clean}"`;
 }

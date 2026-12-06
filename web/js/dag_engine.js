@@ -1,5 +1,5 @@
 // web/js/dag_engine.js
-// Sovereign Directed Acyclic Graph (DAG) Mirror in JavaScript (arb-17, blockingReasons + subGate)
+// Sovereign Directed Acyclic Graph (DAG) Mirror in JavaScript (nodeCompleted[0..4] + Popperian tri-state)
 
 import { t } from "./i18n.js";
 
@@ -36,6 +36,7 @@ export function evaluateDag(state) {
   const selectedMarkers = Array.isArray(rawMarkers) ? rawMarkers : [];
   const leymannWeekly = Boolean(g("leymannWeeklyFreq", "leymann_weekly_freq", false));
   const leymannSixMonths = Boolean(g("leymannSixMonths", "leymann_six_months", false));
+  const popperianUnanswered = Boolean(g("popperianUnanswered", "popperian_unanswered", false));
   const popperianPassed = Boolean(g("popperianPassed", "popperian_passed", true));
   const fiduciaryGateActive = Boolean(g("fiduciaryGateActive", "fiduciary_gate_active", true));
   const goldenBridgeAccepted = Boolean(g("goldenBridgeAccepted", "golden_bridge_accepted", true));
@@ -50,20 +51,28 @@ export function evaluateDag(state) {
       ? DagClassification.SystematicLipt5dAccredited
       : DagClassification.PreventiveEarlyWarning;
 
+  const node0Ok = Boolean(claimantName && entityName && evidenceChannel && hasCertainDate && Array.from(factDescription).length >= 15);
+  const node1Ok = selectedMarkers.length > 0;
+  const node2Ok = popperianPassed && !popperianUnanswered;
+  const node3Ok = fiduciaryGateActive && subGateValid;
+  const node4Ok = goldenBridgeAccepted;
+  const nodeCompleted = [node0Ok, node1Ok, node2Ok, node3Ok, node4Ok];
+
   const blockers = [];
-  if (!claimantName || !entityName || !evidenceChannel || !hasCertainDate || Array.from(factDescription).length < 15) {
+  if (!node0Ok) {
     blockers.push({ node: DagNode.Node0ObservableFact, reason: t("f0") });
   }
-  if (selectedMarkers.length === 0) {
+  if (!node1Ok) {
     blockers.push({ node: DagNode.Node1Lipt5dMarkers, reason: t("f1") });
   }
-  if (!popperianPassed) {
-    blockers.push({ node: DagNode.Node2PopperianFilter, reason: t("f2") });
+  if (!node2Ok) {
+    const popReason = popperianUnanswered ? t("f2Unanswered") : t("f2");
+    blockers.push({ node: DagNode.Node2PopperianFilter, reason: popReason });
   }
-  if (!fiduciaryGateActive || !subGateValid) {
+  if (!node3Ok) {
     blockers.push({ node: DagNode.Node3FiduciaryGate, reason: resolveNode3BlockerReason(subGateId, subGateLabel) });
   }
-  if (!goldenBridgeAccepted) {
+  if (!node4Ok) {
     blockers.push({ node: DagNode.Node4GoldenBridge, reason: t("f4") });
   }
 
@@ -74,7 +83,9 @@ export function evaluateDag(state) {
       canEmitCedula: false,
       classification,
       failFastReason: blockingReasons[0],
-      blockingReasons
+      blockingReasons,
+      nodeCompleted,
+      popperianUnanswered
     };
   }
 
@@ -83,6 +94,8 @@ export function evaluateDag(state) {
     canEmitCedula: true,
     classification,
     failFastReason: null,
-    blockingReasons: []
+    blockingReasons: [],
+    nodeCompleted,
+    popperianUnanswered: false
   };
 }

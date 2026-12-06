@@ -2,7 +2,6 @@
 // Puro resolvedor ortogonal Idioma x Jurisdiccion (Overlays SSOT, ProfileCapabilities y Guia Especialista, C=0 bits)
 
 import { t, getActiveLangMeta } from "./i18n.js";
-import { DEV_GUIDE_TEXT, DEV_UNIV_GATES, DEV_UNIV_TITLES } from "./dev_fallbacks.js";
 
 function baseLangKey(langCode) {
   const s = String(langCode || "es").toLowerCase();
@@ -76,7 +75,7 @@ function getActiveOverlayDescriptor(data, jurisdictionId = null) {
 }
 
 export function getActiveCapabilities(profile, ambito = "laboral", jurisdictionId = "UNIVERSAL", activeSubGate = null) {
-  const isSchool = ambito === "escolar" || profile?.id === "k12_school_bullying";
+  const isSchool = Boolean(profile?.caps?.isSchool ?? (ambito === "escolar" || profile?.id === "k12_school_bullying"));
   const isUniversal = String(jurisdictionId || "").toUpperCase() === "UNIVERSAL";
   const subTaxMode = String(activeSubGate?.tax_mode || "").toUpperCase();
   const subTaxDisabled = subTaxMode === "NONE" || subTaxMode === "GUIDANCE_ONLY";
@@ -90,7 +89,8 @@ export function getActiveCapabilities(profile, ambito = "laboral", jurisdictionI
       itChk: Boolean(rawCaps.itChk),
       liptCodes: !isSchool && rawCaps.liptCodes !== false,
       subGates: !isSchool && Boolean(rawCaps.subGates),
-      rehire: !isUniversal && !isSchool && Boolean(rawCaps.rehire)
+      rehire: !isUniversal && !isSchool && Boolean(rawCaps.rehire),
+      isSchool
     };
   }
   return {
@@ -100,7 +100,8 @@ export function getActiveCapabilities(profile, ambito = "laboral", jurisdictionI
     itChk: Array.isArray(profile?.kit_ventanilla?.it_backup_checklist) && profile.kit_ventanilla.it_backup_checklist.length > 0,
     liptCodes: !isSchool,
     subGates: !isSchool && Array.isArray(profile?.sub_gates) && profile.sub_gates.length > 0,
-    rehire: !isUniversal && !isSchool && Boolean(profile?.golden_bridge?.rehire_clause_text)
+    rehire: !isUniversal && !isSchool && Boolean(profile?.golden_bridge?.rehire_clause_text),
+    isSchool
   };
 }
 
@@ -120,76 +121,15 @@ export function buildSpecialistGuide({ langCode = "es", jurisdictionId = "UNIVER
       questions: decoded.questions
     };
   }
-  const b = baseLangKey(langCode);
-  const cfg = DEV_GUIDE_TEXT?.[b] || DEV_GUIDE_TEXT?.es;
-  if (!cfg) {
-    return { lblSearch: "", lblAvoid: "", lblVerify: "", lblFree: "", lblQuestions: "", lblPack: "", search: "", avoid: "", verify: "", freeRoute: "", questions: [], pack: "" };
-  }
-  const jKey = cfg.routes[jurisdictionId] ? jurisdictionId : "UNIVERSAL";
-  const row = cfg.routes[jKey][track] || cfg.routes.UNIVERSAL[track];
-  return {
-    lblSearch: cfg.lblSearch,
-    lblAvoid: cfg.lblAvoid,
-    lblVerify: cfg.lblVerify,
-    lblFree: cfg.lblFree,
-    lblQuestions: cfg.lblQuestions,
-    lblPack: cfg.lblPack,
-    search: row.s,
-    avoid: row.a,
-    verify: row.v,
-    freeRoute: row.f,
-    questions: cfg.qBase,
-    pack: cfg.pack
-  };
+  return { lblSearch: "", lblAvoid: "", lblVerify: "", lblFree: "", lblQuestions: "", lblPack: "", search: "", avoid: "", verify: "", freeRoute: "", questions: [], pack: "" };
 }
 
-function hydrateProfile(raw) {
-  if (!raw || (!raw.fg && !raw.ld && !raw.kv && !raw.sg)) return raw;
-  const p = { ...raw };
-  if (Array.isArray(p.fg)) { p.fiduciary_gate = { primary_statute: p.fg[0] || "", insurance_policy_type: p.fg[1] || "" }; delete p.fg; }
-  if (Array.isArray(p.ld)) { p.legal_drawer = { summary_label: p.ld[0] || "", citations: p.ld[1] || [] }; delete p.ld; }
-  if (Array.isArray(p.kv)) {
-    p.kit_ventanilla = {
-      guion_45s: p.kv[0] || "", ruta_b_sepomex: p.kv[1] || "", anti_emboscada_regla: p.kv[2] || "",
-      minuta_15m_plantilla: p.kv[3] || "", aviso_opsec_impresion: p.kv[4] || "",
-      prebunks: p.kv[5] || [], it_backup_checklist: p.kv[6] || [],
-      ...(p.kv[7] ? { acta_it_plantilla: p.kv[7] } : {})
-    };
-    delete p.kv;
-  }
-  if (Array.isArray(p.sg)) {
-    p.sub_gates = p.sg.map((g) => ({
-      id: g[0], label: g[1], primary_statute: g[2] || "", cc_authority: g[3] || "", clause_text: g[4] || "",
-      legal_citations: g[5] || [],
-      ...(g[6] ? { prescription_warn_days: g[6] } : {}),
-      ...(g[7] ? { oversight_basis: g[7] } : {}),
-      ...(g[8] !== null && g[8] !== undefined ? { insurance_policy_type: g[8] } : {}),
-      ...(g[9] ? { bridge_sheet_text: g[9] } : {}),
-      isolate_citations: g[10] !== 0,
-      ...(g[11] ? { tax_mode: g[11] } : {})
-    }));
-    delete p.sg;
-  }
-  return p;
-}
-
-function stripRegionalAcronymsForUniversal(text) {
-  if (typeof __BEYNORA_MX_TAX__ !== "undefined" && !__BEYNORA_MX_TAX__) return String(text || "").trim();
-  return String(text || "")
-    .replace(/\b(PROFEDET\s*\([^)]+\)|PROFEDET|CFCRL|SIPINNA|STPS|LFT|LISR|LGDNNA)\b/gi, "")
-    .replace(/\b(MP\/SEP|SEP|Fiscal[ií]a de Menores|L[ií]nea de la Vida\s*800-911-2000)\b/gi, "")
-    .replace(/\s{2,}/g, " ")
-    .replace(/\s+([.,;:])/g, "$1")
-    .trim();
-}
-
-function buildUniversalProfiles(baseData, langCode) {
+function buildUniversalProfiles(baseData) {
   const decoded = decodeGuidePack(baseData?.guide);
-  const b = baseLangKey(langCode);
-  const tt = decoded?.titles || DEV_UNIV_TITLES?.[b] || DEV_UNIV_TITLES?.es || { l: "", s: "", bt: "", sl: "", sc: "" };
-  const subGates = decoded?.subGates || DEV_UNIV_GATES?.[b] || DEV_UNIV_GATES?.es || [];
-  const nativeLabor = hydrateProfile(baseData?.profiles?.corporate_labor || {});
-  const nativeSchool = hydrateProfile(baseData?.profiles?.k12_school_bullying || {});
+  const tt = decoded?.titles || { l: t("scopeLaboral"), s: t("scopeEscolar"), bt: t("b7"), sl: t("sl"), sc: t("ss") };
+  const subGates = decoded?.subGates || [];
+  const nativeLabor = baseData?.profiles?.corporate_labor || {};
+  const nativeSchool = baseData?.profiles?.k12_school_bullying || {};
   const univLabor = {
     ...nativeLabor,
     id: "corporate_labor",
@@ -197,7 +137,7 @@ function buildUniversalProfiles(baseData, langCode) {
     tax_regime: "NONE",
     recipient_authority: tt.sl,
     cc_authority: "",
-    caps: { ...(nativeLabor.caps || {}), tax: false, calc: true, itActa: true, liptCodes: true, subGates: subGates.length > 0, rehire: false },
+    caps: { ...(nativeLabor.caps || {}), tax: false, calc: true, itActa: true, liptCodes: true, subGates: subGates.length > 0, rehire: false, isSchool: false },
     fiduciary_gate: { gate_type: "UNIVERSAL", primary_statute: subGates[0]?.primary_statute || tt.l, insurance_policy_type: "" },
     golden_bridge: {
       ...(nativeLabor.golden_bridge || {}),
@@ -221,7 +161,7 @@ function buildUniversalProfiles(baseData, langCode) {
     tax_regime: "NONE",
     recipient_authority: tt.sc,
     cc_authority: "",
-    caps: { tax: false, calc: false, itActa: false, itChk: Boolean(nativeSchool.caps?.itChk || nativeSchool.kit_ventanilla?.it_backup_checklist?.length), liptCodes: false, subGates: false, rehire: false },
+    caps: { tax: false, calc: false, itActa: false, itChk: Boolean(nativeSchool.caps?.itChk || nativeSchool.kit_ventanilla?.it_backup_checklist?.length), liptCodes: false, subGates: false, rehire: false, isSchool: true },
     fiduciary_gate: { gate_type: "UNIVERSAL_SCHOOL", primary_statute: tt.s, insurance_policy_type: "" },
     golden_bridge: {
       ...(nativeSchool.golden_bridge || {}),
@@ -245,8 +185,8 @@ export function resolveJurisdictionView({ data, jurisdictionId = null, ambito = 
   const effectiveJ = String(overlay?.id || jurisdictionId || meta.defaultJurisdiction || "UNIVERSAL").toUpperCase();
   const isUniversal = Boolean(overlay?.is_universal ?? (effectiveJ === "UNIVERSAL"));
   const langCode = meta.code || "es";
-  const profiles = isUniversal ? buildUniversalProfiles(data, langCode) : (data?.profiles || {});
-  const profile = hydrateProfile(ambito === "laboral" ? (profiles.corporate_labor || {}) : (profiles.k12_school_bullying || {}));
+  const profiles = isUniversal ? buildUniversalProfiles(data) : (data?.profiles || {});
+  const profile = ambito === "laboral" ? (profiles.corporate_labor || {}) : (profiles.k12_school_bullying || {});
   const subGates = Array.isArray(profile.sub_gates) ? profile.sub_gates : [];
   const activeSubGate = ambito === "laboral"
     ? (subGates.find((g) => g.id === subGateId) || subGates[0] || null)
@@ -262,9 +202,9 @@ export function resolveJurisdictionView({ data, jurisdictionId = null, ambito = 
   const universalEmergencyRules = isUniversal
     ? (data?.emergencyTriageTerms || []).map((r) => {
         if (Array.isArray(r)) {
-          return [r[0], r[1], stripRegionalAcronymsForUniversal(r[2]) || t("em"), r[3]];
+          return [r[0], r[1], r[4] || t("em"), r[3]];
         }
-        return { ...r, guidance: stripRegionalAcronymsForUniversal(r.guidance) || t("em") };
+        return { ...r, guidance: r.universal_guidance || r.guidance || t("em") };
       })
     : (data?.emergencyTriageTerms || null);
 
@@ -282,6 +222,9 @@ export function resolveJurisdictionView({ data, jurisdictionId = null, ambito = 
     locale: overlay?.locale || meta.locale || "es_MX",
     profile,
     activeSubGate,
+    umaDailyCents: Number(profile?.golden_bridge?.uma_daily_cents) || null,
+    umaYear: Number(profile?.golden_bridge?.uma_year) || null,
+    fiduciaryGateType: profile?.fiduciary_gate?.gate_type || "",
     prescriptionWarnDays: warnDays,
     emergencyRules: universalEmergencyRules,
     specialistGuide: buildSpecialistGuide({ langCode, jurisdictionId: effectiveJ, ambito, subGateId: activeSubGate?.id || subGateId, guidePack: data?.guide })

@@ -87,7 +87,7 @@ function translateOutcomeEnum(code) {
 }
 
 export function renderHistoryDesk($) {
-  const { count, entries } = getAnonymousTelemetrySummary();
+  const { count, acceptedRatePct, medianDays, entries } = getAnonymousTelemetrySummary();
   const badge = $("historyCountBadge");
   const summary = $("historySummary");
   const wrap = $("historyTableWrap");
@@ -95,7 +95,9 @@ export function renderHistoryDesk($) {
   if (badge) badge.textContent = String(count);
   if (exportBtn) exportBtn.disabled = count === 0;
   if (summary) {
-    summary.textContent = count ? t("historyCountFmt").replace("{n}", String(count)) : t("historyEmpty");
+    summary.textContent = count
+      ? t("histStatsFmt").replace("{n}", String(count)).replace("{pct}", String(acceptedRatePct)).replace("{d}", String(medianDays))
+      : t("historyEmpty");
   }
   if (!wrap) return;
   if (!count) {

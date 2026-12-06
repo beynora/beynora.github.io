@@ -75,6 +75,7 @@
     {
       "id": "public_oic",
       "label": "Gobierno / OIC",
+      "tax_mode": "GUIDANCE_ONLY",
       "prescription_warn_days": 45,
       "oversight_basis": "LGRA, LFTSE / LFT Art. 51 y CONAPRED",
       "insurance_policy_type": "",

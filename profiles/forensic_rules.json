@@ -95,17 +95,20 @@
     {
       "id": "RF_ABSOLUTE",
       "pattern_terms": ["siempre", "nunca", "jamás", "jamas", "todo el tiempo"],
-      "guidance": "Evita absolutos: indica cuántas veces y en qué fechas ocurrió."
+      "guidance": "Evita absolutos: indica cuántas veces y en qué fechas ocurrió.",
+      "universal_guidance": "Evita absolutos: indica cuántas veces y en qué fechas ocurrió."
     },
     {
       "id": "RF_DIAGNOSIS",
       "pattern_terms": ["narcisista", "tóxico", "toxico", "bipolar", "loco", "enfermo mental"],
-      "guidance": "Sin etiquetas clínicas ni insultos: describe qué hizo o dijo."
+      "guidance": "Sin etiquetas clínicas ni insultos: describe qué hizo o dijo.",
+      "universal_guidance": "Sin etiquetas clínicas ni insultos: describe qué hizo o dijo."
     },
     {
       "id": "RF_LEGAL_LABEL",
       "pattern_terms": ["delito", "fraude", "robo", "extorsión", "extorsion"],
-      "guidance": "No califiques delitos: narra el hecho exacto."
+      "guidance": "No califiques delitos: narra el hecho exacto.",
+      "universal_guidance": "No califiques delitos: narra el hecho exacto."
     }
   ],
   "emergency_triage_terms": [
@@ -113,25 +116,29 @@
       "id": "EM_PHYSICAL_VIOLENCE",
       "scopes": ["all"],
       "pattern_terms": ["golpeó", "golpeo", "golpiza", "fractura", "lesión física", "lesion fisica", "sangre", "arma", "cuchillo", "navaja"],
-      "guidance": "Riesgo físico detectado: acude de inmediato a emergencias (911) o atención médica y solicita parte de lesiones."
+      "guidance": "Riesgo físico detectado: acude de inmediato a emergencias (911) o atención médica y solicita parte de lesiones.",
+      "universal_guidance": "Riesgo físico detectado: contacta de inmediato a los servicios de emergencia locales o atención médica y solicita constancia de lesiones."
     },
     {
       "id": "EM_SEXUAL_ABUSE",
       "scopes": ["laboral"],
       "pattern_terms": ["abuso sexual", "acoso sexual", "tocamientos", "violación", "violacion", "agresión sexual", "agresion sexual"],
-      "guidance": "Posible violencia sexual: denuncia ante Ministerio Público / Fiscalía (911) y solicita apoyo (Línea de la Vida 800-911-2000)."
+      "guidance": "Posible violencia sexual: denuncia ante Ministerio Público / Fiscalía (911) y solicita apoyo (Línea de la Vida 800-911-2000).",
+      "universal_guidance": "Posible violencia sexual: solicita protección inmediata ante autoridades locales, servicios médicos y líneas especializadas de ayuda."
     },
     {
       "id": "EM_CHILD_ABUSE",
       "scopes": ["escolar"],
       "pattern_terms": ["abuso sexual", "acoso sexual", "tocamientos", "violación", "violacion", "agresión sexual", "agresion sexual"],
-      "guidance": "Posible violencia contra menor: llama al 911 / Fiscalía de Menores, solicita atención médica y avisa a SEP / SIPINNA."
+      "guidance": "Posible violencia contra menor: llama al 911 / Fiscalía de Menores, solicita atención médica y avisa a SEP / SIPINNA.",
+      "universal_guidance": "Posible violencia contra un menor: contacta de inmediato a emergencias locales, protección infantil y dirección educativa."
     },
     {
       "id": "EM_SEVERE_THREAT",
       "scopes": ["all"],
       "pattern_terms": ["amenaza de muerte", "me va a matar", "te voy a matar", "secuestro", "extorsión armada"],
-      "guidance": "Amenaza grave detectada: prioriza tu integridad física al 911 / Fiscalía y asesórate gratis en PROFEDET (800-911-7877)."
+      "guidance": "Amenaza grave detectada: prioriza tu integridad física al 911 / Fiscalía y asesórate gratis en PROFEDET (800-911-7877).",
+      "universal_guidance": "Amenaza grave detectada: prioriza tu seguridad personal con emergencias locales y busca defensa gratuita ante autoridades."
     }
   ]
 }

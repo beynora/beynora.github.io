@@ -122,6 +122,7 @@ fn test_twenty_golden_calibration_cases() {
             leymann_weekly_freq: inputs["leymann_weekly_freq"].as_bool().unwrap_or(false),
             leymann_six_months: inputs["leymann_six_months"].as_bool().unwrap_or(false),
             popperian_passed: inputs["popperian_passed"].as_bool().unwrap_or(true),
+            popperian_unanswered: inputs["popperian_unanswered"].as_bool().unwrap_or(false),
             fiduciary_gate_active: inputs["fiduciary_gate_active"].as_bool().unwrap_or(true),
             golden_bridge_accepted: inputs["golden_bridge_accepted"].as_bool().unwrap_or(true),
             settlement_cents: inputs["settlement_cents"].as_u64().unwrap_or(0),
@@ -387,11 +388,14 @@ fn test_v320_capabilities_school_checklist_oic_and_runtime_t_keys() {
         };
         let school_val: Value = serde_json::from_str(&read_workspace_file(&school_path)).unwrap();
         let proj = project_ui_profile(&school_val);
-        let chk = proj["kv"][6].as_array().expect("school it_backup_checklist projected");
+        let chk = proj["kit_ventanilla"]["it_backup_checklist"]
+            .as_array()
+            .expect("school it_backup_checklist projected");
         assert!(!chk.is_empty(), "school checklist empty in {}", pack.slug);
         assert_eq!(proj["caps"]["itChk"], true);
         assert_eq!(proj["caps"]["itActa"], false);
         assert_eq!(proj["caps"]["liptCodes"], false);
+        assert_eq!(proj["caps"]["isSchool"], true);
     }
 
     let bad_oic = serde_json::json!({
@@ -421,5 +425,6 @@ fn test_v330_lossless_projection_ternary_extract_and_tx_veto() {
     let proj = project_ui_profile(&k12);
     assert_eq!(proj["golden_bridge"]["rehire_clause_text"], "Resguardo Inmediato sin Estigma");
     assert_eq!(proj["golden_bridge"]["statutory_article"], "SEP / LGDNNA y Ley Estatal");
-    assert_eq!(proj["caps"]["rehire"], true);
+    assert_eq!(proj["caps"]["rehire"], false);
+    assert_eq!(proj["caps"]["isSchool"], true);
 }

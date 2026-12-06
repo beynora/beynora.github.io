@@ -34,7 +34,9 @@
 .stamp-box-label{font-size:8.5px;font-weight:700;color:#1E293B;text-transform:uppercase}
 .stamp-box-sub,.stamp-box-seal{font-size:7.5px;color:#334155;margin-top:3px}
 @media (min-width:769px){
-  .sheet-scale-frame{zoom:.72}
+  .sheet-scale-frame{width:calc(var(--page-w) * .72);height:calc(var(--page-h) * .72)}
+  .sheet-scale-frame .notarial-sheet{width:var(--page-w);transform:scale(.72);transform-origin:top left}
+  [dir="rtl"] .sheet-scale-frame .notarial-sheet{transform-origin:top right}
 }
 @media (max-width:768px){
   .parchment-desk{padding:10px;justify-content:flex-start;height:auto;overflow:visible}

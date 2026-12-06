@@ -96,6 +96,13 @@ export function applySheetCapacityUi({ capacity, forceCompact = false, isRealOve
   }
 }
 
+export function syncPrePrintOpsecNote(el, opsecText) {
+  if (!el) return;
+  const txt = String(opsecText || "").trim();
+  el.classList.toggle("hidden", !txt);
+  el.textContent = txt ? `${t("prePrintOpsecLbl")}: ${txt}` : "";
+}
+
 export function bindPrePrintModal({ dialogEl, btnConfirmEl, btnCancelEl, onConfirmPrint }) {
   if (!dialogEl) return;
   if (btnCancelEl) {

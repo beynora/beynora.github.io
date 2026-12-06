@@ -4,33 +4,25 @@
 import { t } from "./i18n.js";
 import { computeUiTransition, mountActiveSurface } from "./view_model.js";
 
-const TOTAL_STEPS = 4;
+const TOTAL_READINESS_GATES = 4;
+const TOTAL_STEPS = 5;
 
-export function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
+export function deriveStepReadinessFromDag({ state, dagEval, hasValidDate }) {
+  const nodes = Array.isArray(dagEval?.nodeCompleted) ? dagEval.nodeCompleted : [];
   const step1Done =
-    Boolean(String(state.promovente || "").trim()) &&
-    Boolean(String(state.entidad || "").trim()) &&
+    Boolean(String(state?.promovente || "").trim()) &&
+    Boolean(String(state?.entidad || "").trim()) &&
     Boolean(hasValidDate);
 
-  const factsLen = String(state.hechosSanitizados || "").trim().length;
-  const markersCount =
-    (state.liptMarkers?.length || 0) +
-    (state.liptOtherEnabled && String(state.liptOtherText || "").trim() ? 1 : 0);
-  const popperDone = Array.isArray(state.popperianChecks) && state.popperianChecks.every(Boolean);
-  const step2Done =
-    factsLen >= 15 &&
-    markersCount >= 1 &&
-    popperDone &&
-    Boolean(String(state.canal || "").trim());
-
+  const step2Done = Boolean(nodes[0] && nodes[1] && nodes[2]);
   const hasMonetaryInputs =
-    (Number(state.antiguedadAnios) || 0) > 0 ||
-    (Number(state.antiguedadMeses) || 0) > 0 ||
-    (Number(state.salarioMensual) || 0) > 0 ||
-    (Number(state.finiquitoPropuesto) || 0) > 0;
+    (Number(state?.antiguedadAnios) || 0) > 0 ||
+    (Number(state?.antiguedadMeses) || 0) > 0 ||
+    (Number(state?.salarioMensual) || 0) > 0 ||
+    (Number(state?.finiquitoPropuesto) || 0) > 0;
   const step3Done =
-    Boolean(state.goldenBridgeAccepted) &&
-    Boolean(state.step3Visited || hasMonetaryInputs || state.esValido);
+    Boolean(nodes[3] && nodes[4]) &&
+    Boolean(state?.step3Visited || hasMonetaryInputs || dagEval?.canEmitCedula);
   const step4Done = Boolean(dagEval?.canEmitCedula);
 
   const blockers = Array.isArray(dagEval?.blockingReasons)
@@ -39,9 +31,13 @@ export function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
 
   const stepsDone = [step1Done, step2Done, step3Done, step4Done];
   const completedCount = stepsDone.filter(Boolean).length;
+  const popUnanswered = Boolean(dagEval?.popperianUnanswered);
+  const step2Blocker = !nodes[0]
+    ? t("f0")
+    : (!nodes[1] ? t("f1") : (!nodes[2] ? (popUnanswered ? t("f2Unanswered") : t("f2")) : ""));
   const stepBlockers = [
     step1Done ? "" : t("f0"),
-    step2Done ? "" : (factsLen < 15 ? t("f0") : markersCount < 1 ? t("f1") : !popperDone ? t("f2") : t("f0")),
+    step2Done ? "" : step2Blocker,
     step3Done ? "" : t("f4"),
     step4Done ? "" : (blockers[0] || "")
   ];
@@ -50,7 +46,7 @@ export function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
     stepsDone,
     stepBlockers,
     completedCount,
-    totalSteps: TOTAL_STEPS,
+    totalSteps: TOTAL_READINESS_GATES,
     blockers
   };
 }
@@ -58,7 +54,7 @@ export function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
 export function createWizardController({ $, getState, getActiveProfile, getView = null, onSurfaceMounted = null }) {
   let uiState = {
     entryView: "entry",
-    mode: "prepare",
+    mode: "cedula",
     step: 1,
     mobilePane: "inspector"
   };
@@ -78,25 +74,20 @@ export function createWizardController({ $, getState, getActiveProfile, getView 
       });
     }
 
-    document.querySelectorAll(".mode-tab").forEach((btn) => {
-      const match = btn.dataset.mode === uiState.mode;
-      btn.classList.toggle("active", match);
-      btn.setAttribute("aria-selected", String(match));
-    });
-
-    const isPrepare = surface === "prepare";
+    const isCedula = surface === "cedula";
     if (typeof document !== "undefined") {
       document.body.setAttribute("data-entry", uiState.entryView);
-      const effectiveMobilePane = isPrepare ? uiState.mobilePane : "inspector";
+      const effectiveMobilePane = isCedula && uiState.step < 5 ? uiState.mobilePane : "inspector";
       document.body.setAttribute("data-mobile-pane", effectiveMobilePane);
       document.body.setAttribute("data-mode", uiState.mode);
+      document.body.setAttribute("data-step", String(uiState.step));
       $("btnMobInspector")?.classList.toggle("btn-apple-primary", effectiveMobilePane === "inspector");
       $("btnMobInspector")?.classList.toggle("btn-apple-secondary", effectiveMobilePane !== "inspector");
       $("btnMobSheet")?.classList.toggle("btn-apple-primary", effectiveMobilePane === "sheet");
       $("btnMobSheet")?.classList.toggle("btn-apple-secondary", effectiveMobilePane !== "sheet");
     }
 
-    if (isPrepare) {
+    if (isCedula) {
       for (let i = 1; i <= TOTAL_STEPS; i++) {
         const panel = $(`stepPanel${i}`);
         const isCurrent = i === uiState.step;
@@ -113,6 +104,10 @@ export function createWizardController({ $, getState, getActiveProfile, getView 
         }
       }
 
+      const isStep5 = uiState.step === 5;
+      $("sheetPane")?.classList.toggle("hidden", isStep5);
+      $("deskRightPane")?.classList.toggle("hidden", !isStep5);
+
       const prev = $("btnStepPrev");
       const next = $("btnStepNext");
       if (prev) {
@@ -128,8 +123,12 @@ export function createWizardController({ $, getState, getActiveProfile, getView 
     if (didRemount && typeof onSurfaceMounted === "function") {
       onSurfaceMounted(surface);
     }
-    updateAnchorStrip();
+    if (!lastReadiness || !didRemount) {
+      updateAnchorStrip(lastReadiness);
+    }
   }
+
+  let lastReadiness = null;
 
   function transitionUiState(patch = {}) {
     const st = getState?.();
@@ -137,7 +136,7 @@ export function createWizardController({ $, getState, getActiveProfile, getView 
     uiState = computeUiTransition(prev, patch);
     if (st) {
       st.entryView = uiState.entryView;
-      if (uiState.step === 3 && uiState.entryView === "workspace" && uiState.mode === "prepare") {
+      if (uiState.step === 3 && uiState.entryView === "workspace" && uiState.mode === "cedula") {
         st.step3Visited = true;
       }
     }
@@ -156,7 +155,7 @@ export function createWizardController({ $, getState, getActiveProfile, getView 
     const statusTxt = state.esValido ? t("anchorReady") : t("anchorBlocked");
     if (el) {
       const doneN = Number(readiness?.completedCount ?? 0);
-      const totN = Number(readiness?.totalSteps ?? TOTAL_STEPS);
+      const totN = Number(readiness?.totalSteps ?? TOTAL_READINESS_GATES);
       const baseTxt = t("anchorStepFmt")
         .replace("{scope}", activeSub ? `${scopeLbl} · ${activeSub}` : scopeLbl)
         .replace("{step}", String(uiState.step))
@@ -174,7 +173,8 @@ export function createWizardController({ $, getState, getActiveProfile, getView 
   }
 
   function syncReadiness({ state, dagEval, hasValidDate }) {
-    const readiness = evaluateStepReadiness({ state, dagEval, hasValidDate });
+    const readiness = deriveStepReadinessFromDag({ state, dagEval, hasValidDate });
+    lastReadiness = readiness;
     updateAnchorStrip(readiness);
     const badge = $("integrityBadge");
     if (badge) {

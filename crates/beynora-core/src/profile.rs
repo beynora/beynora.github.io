@@ -243,40 +243,85 @@ pub struct Profile {
 }
 
 /// Contrato único de capacidades derivadas declarativamente del perfil (INV-BEY-01).
-#[cfg(test)]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-struct ProfileCapabilities {
+pub struct ProfileCapabilities {
+    #[serde(rename = "tax")]
     pub has_tax_engine: bool,
+    #[serde(rename = "calc")]
     pub has_settlement_calc: bool,
+    #[serde(rename = "itActa")]
     pub has_it_acta: bool,
+    #[serde(rename = "itChk")]
     pub has_it_backup_checklist: bool,
+    #[serde(rename = "liptCodes")]
     pub has_lipt_codes: bool,
+    #[serde(rename = "subGates")]
     pub has_sub_gates: bool,
+    #[serde(rename = "rehire")]
     pub has_rehire_clause: bool,
+    #[serde(rename = "isSchool")]
+    pub is_school: bool,
 }
 
-#[cfg(test)]
-impl Profile {
-    /// Deriva capacidades observables para que la UI no bifurque por heurísticas ad-hoc.
-    fn derive_capabilities(&self) -> ProfileCapabilities {
-        let is_school = self.id == "k12_school_bullying";
-        let has_chk = self
-            .kit_ventanilla
-            .as_ref()
-            .is_some_and(|kv| !kv.it_backup_checklist.is_empty());
-        ProfileCapabilities {
-            has_tax_engine: !is_school && self.tax_regime == "MX_LISR_93",
+impl ProfileCapabilities {
+    /// Derivación determinista compartida entre compilación (`Value`) y modelo tipado (`Profile`).
+    pub fn derive_fields(
+        id: &str,
+        tax_regime: &str,
+        has_it_backup_checklist: bool,
+        has_sub_gates: bool,
+        rehire_clause_text: &str,
+    ) -> Self {
+        let is_school = id == "k12_school_bullying";
+        Self {
+            has_tax_engine: !is_school && tax_regime == "MX_LISR_93",
             has_settlement_calc: !is_school,
             has_it_acta: !is_school,
-            has_it_backup_checklist: has_chk,
+            has_it_backup_checklist,
             has_lipt_codes: !is_school,
-            has_sub_gates: !self.sub_gates.is_empty(),
-            has_rehire_clause: !is_school && !self.golden_bridge.rehire_clause_text.trim().is_empty(),
+            has_sub_gates,
+            has_rehire_clause: !is_school && !rehire_clause_text.trim().is_empty(),
+            is_school,
         }
+    }
+
+    pub fn from_json_value(val: &serde_json::Value) -> Self {
+        let id = val.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        let tax_regime = val.get("tax_regime").and_then(|v| v.as_str()).unwrap_or("");
+        let has_chk = val
+            .get("kit_ventanilla")
+            .and_then(|kv| kv.get("it_backup_checklist"))
+            .and_then(|v| v.as_array())
+            .is_some_and(|a| !a.is_empty());
+        let has_sg = val
+            .get("sub_gates")
+            .and_then(|v| v.as_array())
+            .is_some_and(|a| !a.is_empty());
+        let rehire = val
+            .get("golden_bridge")
+            .and_then(|gb| gb.get("rehire_clause_text"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        Self::derive_fields(id, tax_regime, has_chk, has_sg, rehire)
     }
 }
 
 impl Profile {
+    /// Deriva capacidades observables para que la UI no bifurque por heurísticas ad-hoc.
+    #[cfg(test)]
+    pub(crate) fn derive_capabilities(&self) -> ProfileCapabilities {
+        let has_chk = self
+            .kit_ventanilla
+            .as_ref()
+            .is_some_and(|kv| !kv.it_backup_checklist.is_empty());
+        ProfileCapabilities::derive_fields(
+            &self.id,
+            &self.tax_regime,
+            has_chk,
+            !self.sub_gates.is_empty(),
+            &self.golden_bridge.rehire_clause_text,
+        )
+    }
 
     /// Valida que el perfil cumpla los límites de validez de silicio y primeros principios
     pub fn validate(&self) -> Result<(), String> {

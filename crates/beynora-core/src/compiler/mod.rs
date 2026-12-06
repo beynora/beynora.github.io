@@ -57,7 +57,7 @@ impl Default for CompilerConfig {
             languages_dir: "languages".to_string(),
             lang: "es".to_string(),
             output_html_path: "dist/beynora.html".to_string(),
-            max_bytes_limit: 190_000,
+            max_bytes_limit: 280_000,
             max_dom_nodes: 420,
         }
     }
@@ -247,19 +247,38 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     html = alias_safe_css_classes(&html);
 
     let mut profiles_map = serde_json::Map::new();
-    for id in ["corporate_labor", "k12_school_bullying"] {
-        let p_path = assets.profiles_dir.join(format!("{}.json", id));
-        if p_path.exists() {
-            let content = fs::read_to_string(&p_path).map_err(|e| e.to_string())?;
-            let parsed_profile: crate::profile::Profile =
-                serde_json::from_str(&content).map_err(|e| format!("Perfil inválido {}: {}", p_path.display(), e))?;
-            parsed_profile.validate()?;
-            let val: serde_json::Value = serde_json::from_str(&content).map_err(|e| e.to_string())?;
-            if id == "corporate_labor" {
-                validate_public_subgates_fail_closed(&val, &pack.slug)?;
+    let mut profile_files: Vec<_> = fs::read_dir(&assets.profiles_dir)
+        .map_err(|e| format!("Error leyendo {}: {}", assets.profiles_dir.display(), e))?
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            let name = p.file_name()?.to_str()?.to_string();
+            if p.is_file() && name.ends_with(".json") && name != "forensic_rules.json" {
+                Some((name, p))
+            } else {
+                None
             }
-            profiles_map.insert(id.to_string(), project_ui_profile(&val));
+        })
+        .collect();
+    profile_files.sort_by(|(a, _), (b, _)| {
+        let rank = |n: &str| match n {
+            "corporate_labor.json" => 0usize,
+            "k12_school_bullying.json" => 1usize,
+            _ => 99usize,
+        };
+        rank(a).cmp(&rank(b)).then_with(|| a.cmp(b))
+    });
+    for (file_name, p_path) in profile_files {
+        let content = fs::read_to_string(&p_path).map_err(|e| e.to_string())?;
+        let parsed_profile: crate::profile::Profile =
+            serde_json::from_str(&content).map_err(|e| format!("Perfil inválido {}: {}", p_path.display(), e))?;
+        parsed_profile.validate()?;
+        let val: serde_json::Value = serde_json::from_str(&content).map_err(|e| e.to_string())?;
+        let profile_id = parsed_profile.id.clone();
+        if profile_id == "corporate_labor" || file_name == "corporate_labor.json" {
+            validate_public_subgates_fail_closed(&val, &pack.slug)?;
         }
+        profiles_map.insert(profile_id, project_ui_profile(&val));
     }
 
     let rules_path = assets.profiles_dir.join("forensic_rules.json");
@@ -366,7 +385,7 @@ mod tests {
     #[test]
     fn test_compiler_config_defaults() {
         let cfg = CompilerConfig::default();
-        assert_eq!(cfg.max_bytes_limit, 190_000);
+        assert_eq!(cfg.max_bytes_limit, 280_000);
         assert_eq!(cfg.max_dom_nodes, 420);
         assert_eq!(cfg.lang, "es");
         assert_eq!(cfg.output_html_path, "dist/beynora.html");

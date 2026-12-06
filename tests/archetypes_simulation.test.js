@@ -33,23 +33,22 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     await cdp.evalJs(`document.getElementById('btnEntryPrepareLabor').click()`);
     await new Promise((r) => setTimeout(r, 80));
 
-    // A1: Móvil 360x740 estándar -> header <= 3 targets, dock inferior, sweep-line AABB 0 traslapes, 0 barra fugada en Inicio
+    // A1: Móvil 360x740 estándar -> header N=3 targets (>=48px, <- Inicio explícito), sin dock fijo inferior, sweep-line AABB 0 traslapes, 0 barra fugada en Inicio
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
     await new Promise((r) => setTimeout(r, 100));
-    await cdp.evalJs(`document.getElementById('brandWordmark')?.click?.(); document.getElementById('btnBackToEntry')?.click?.();`);
+    await cdp.evalJs(`document.getElementById('btnBackToEntry')?.click?.(); document.getElementById('brandWordmark')?.click?.();`);
     await new Promise((r) => setTimeout(r, 60));
     const entryMob = await cdp.evalJs(`(() => {
       const mvb = document.querySelector('.mobile-view-bar')?.getBoundingClientRect();
-      const dock = document.getElementById('mobileModeDock')?.getBoundingClientRect();
       return {
         entryAttr: document.body?.getAttribute('data-entry'),
         viewBarVisible: Boolean(mvb && mvb.width > 0 && mvb.height > 0),
-        dockVisible: Boolean(dock && dock.width > 0 && dock.height > 0)
+        hasDock: Boolean(document.getElementById('mobileModeDock'))
       };
     })()`);
     assert.equal(entryMob.entryAttr, "entry");
     assert.equal(entryMob.viewBarVisible, false, ".mobile-view-bar NO debe mostrarse en #entryScreen");
-    assert.equal(entryMob.dockVisible, false, "#mobileModeDock NO debe mostrarse en #entryScreen");
+    assert.equal(entryMob.hasDock, false, "#mobileModeDock debe estar eliminado del DOM");
 
     await cdp.evalJs(`document.getElementById('btnEntryPrepareLabor').click()`);
     await new Promise((r) => setTimeout(r, 80));
@@ -77,7 +76,7 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
         for (const el of document.querySelectorAll(itemSel)) {
           const r = el.getBoundingClientRect();
           if (r.width === 0 || r.height === 0) continue;
-          const id = el.id || el.dataset?.mode || el.className;
+          const id = el.id || el.dataset?.step || el.className;
           rects.push({ id, left: r.left, top: r.top, right: r.right, bottom: r.bottom });
           if (r.left < cr.left - 1 || r.right > Math.min(cr.right, maxX) + 1) outOfBounds.push(id);
         }
@@ -86,7 +85,8 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
       const inp = document.getElementById('inputPromovente');
       const hdr = document.querySelector('header.apple-toolbar');
       const popover = document.getElementById('caseMenuPopover');
-      const selector = 'header.apple-toolbar button, #brandWordmark, #mobileModeDock button, .mobile-view-bar button, #wizardStepper button, #stepPanel1 button, #stepPanel1 input';
+      const backRect = document.getElementById('btnBackToEntry')?.getBoundingClientRect();
+      const selector = 'header.apple-toolbar button, .mobile-view-bar button, #wizardStepper button, #stepPanel1 button, #stepPanel1 input';
       const small = [];
       for (const el of document.querySelectorAll(selector)) {
         const r = el.getBoundingClientRect();
@@ -98,9 +98,10 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
         headerHeight: Math.round(hdr.getBoundingClientRect().height),
         scrollWidth: document.documentElement.scrollWidth,
         menuClosed: Boolean(popover?.classList.contains('hidden')),
+        backVisibleInMob: Boolean(backRect && backRect.width >= 47.5 && backRect.height >= 47.5),
         smallTargets: small,
-        hdrAabb: inspectGroup('header.apple-toolbar', 'header.apple-toolbar button, header.apple-toolbar .suite-brand', 360),
-        dockAabb: inspectGroup('#mobileModeDock', '#mobileModeDock button', 360),
+        hdrAabb: inspectGroup('header.apple-toolbar', 'header.apple-toolbar button', 360),
+        stepperAabb: inspectGroup('#wizardStepper', '#wizardStepper button', 360),
         viewBarAabb: inspectGroup('.mobile-view-bar', '.mobile-view-bar button', 360)
       };
     })()`);
@@ -108,12 +109,13 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     assert.ok(mobileStd.headerHeight <= 56, `A1 toolbar height=${mobileStd.headerHeight} > 56px`);
     assert.ok(mobileStd.scrollWidth <= 360, `A1 overflow horizontal=${mobileStd.scrollWidth}`);
     assert.equal(mobileStd.menuClosed, true, "#caseMenuPopover debe iniciar cerrado");
+    assert.equal(mobileStd.backVisibleInMob, true, "Botón explícito Inicio debe estar visible y >=48px en workspace móvil");
     assert.deepEqual(mobileStd.smallTargets, [], `A1 Fitts < 48px: ${JSON.stringify(mobileStd.smallTargets)}`);
-    assert.ok(mobileStd.hdrAabb.count <= 3, `Cabecera móvil <= 3 targets (hallados ${mobileStd.hdrAabb.count})`);
+    assert.equal(mobileStd.hdrAabb.count, 3, `Cabecera móvil estricta debe tener 3 targets (hallados ${mobileStd.hdrAabb.count})`);
     assert.deepEqual(mobileStd.hdrAabb.collisions, [], `Colisión AABB cabecera móvil: ${JSON.stringify(mobileStd.hdrAabb.collisions)}`);
     assert.deepEqual(mobileStd.hdrAabb.outOfBounds, [], `Fuera de bordes en cabecera móvil: ${JSON.stringify(mobileStd.hdrAabb.outOfBounds)}`);
-    assert.equal(mobileStd.dockAabb.count, 3, `Dock inferior móvil debe mostrar 3 modos`);
-    assert.deepEqual(mobileStd.dockAabb.collisions, [], `Colisión AABB dock móvil: ${JSON.stringify(mobileStd.dockAabb.collisions)}`);
+    assert.equal(mobileStd.stepperAabb.count, 5, `Stepper lineal debe mostrar 5 pasos`);
+    assert.deepEqual(mobileStd.stepperAabb.collisions, [], `Colisión AABB stepper móvil: ${JSON.stringify(mobileStd.stepperAabb.collisions)}`);
     assert.deepEqual(mobileStd.viewBarAabb.collisions, [], `Colisión AABB .mobile-view-bar: ${JSON.stringify(mobileStd.viewBarAabb.collisions)}`);
 
     // A1 WebView WhatsApp UA -> #webviewBanner visible y firstInputTop <= 370px
@@ -163,29 +165,33 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     });
     assert.ok(summaryTxt.includes("ACME") && summaryTxt.includes("SHA-256:") && !/\b(LFT|LISR)\b/.test(summaryTxt));
 
-    // A3: Modo 2 contextual guide + Historial above-the-fold + Modo 3 Verificador
-    await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
+    // A3: Paso 5 (Entregar / Ventanilla) contextual guide + Historial above-the-fold + Superficie Verificar autónoma
+    await cdp.evalJs(`document.getElementById('btnStep5').click()`);
     await new Promise((r) => setTimeout(r, 100));
     const deskCheck = await cdp.evalJs(`(() => {
       const guideLen = (document.getElementById('deskSpecialistGuideBody')?.textContent || '').trim().length;
       const hist = document.getElementById('historyTableWrap');
       const histTop = hist ? Math.round(hist.getBoundingClientRect().top) : 9999;
-      return { guideLen, histTop, inDesk: !document.getElementById('modeDesk').classList.contains('hidden') };
+      return { guideLen, histTop, inStep5: !document.getElementById('stepPanel5').classList.contains('hidden') && !document.getElementById('deskRightPane').classList.contains('hidden') };
     })()`);
-    assert.equal(deskCheck.inDesk, true);
-    assert.ok(deskCheck.guideLen > 40, "Modo 2 debe renderizar guía especialista contextual");
-    assert.ok(deskCheck.histTop < 700, `Historial en Modo 2 debe ser visible above-the-fold (y=${deskCheck.histTop})`);
+    assert.equal(deskCheck.inStep5, true);
+    assert.ok(deskCheck.guideLen > 40, "Paso 5 debe renderizar guía especialista contextual");
+    assert.ok(deskCheck.histTop < 700, `Historial en Paso 5 debe ser visible above-the-fold (y=${deskCheck.histTop})`);
 
-    await cdp.evalJs(`document.getElementById('tabModeVerify').click()`);
+    await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryVerify').click();`);
+    await new Promise((r) => setTimeout(r, 80));
     const verifyInfo = await cdp.evalJs(`(() => ({
       guide: document.getElementById('verifyPlainGuide')?.textContent || '',
-      satHref: document.getElementById('linkLawyerSatellite')?.getAttribute('href') || ''
+      satHref: document.getElementById('linkLawyerSatellite')?.getAttribute('href') || '',
+      width: document.getElementById('workspaceS1')?.getBoundingClientRect()?.width || 0
     }))()`);
-    assert.ok(verifyInfo.guide.length > 30, "Modo 3 debe explicar en 3 pasos llanos");
+    assert.ok(verifyInfo.guide.length > 30, "Verificar debe explicar en 3 pasos llanos");
     assert.ok(verifyInfo.satHref.endsWith("abogados/index.html"), `Href satélite inesperado: ${verifyInfo.satHref}`);
+    assert.ok(verifyInfo.width >= 1150, `Verificar debe ocupar ancho completo sin corte 1120px: width=${verifyInfo.width}`);
 
     // A4: Escuela K-12 (etiqueta grado/grupo polimórfica y cero 'LIPT-5D:' en hoja)
-    await cdp.evalJs(`document.getElementById('tabModePrepare').click(); document.getElementById('btnStep1').click(); document.getElementById('btnScopeEscolar').click();`);
+    await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryPrepareSchool').click();`);
+    await new Promise((r) => setTimeout(r, 80));
     await cdp.evalJs(`(() => {
       const r = document.getElementById('inputRfc');
       r.value = '3B / A.M.';
@@ -201,10 +207,10 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     assert.ok(school.dest.includes("Grado") && school.dest.includes("3B / A.M."), `Hoja escolar debe rotular grado: ${school.dest}`);
     assert.equal(school.markers.includes("LIPT-5D:"), false, `Hoja escolar no debe imprimir LIPT-5D: ${school.markers}`);
     assert.ok(school.markers.includes("CONDUCTAS DOCUMENTADAS:"), `Prefijo escolar esperado: ${school.markers}`);
-    await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
+    await cdp.evalJs(`document.getElementById('btnStep5').click()`);
     await new Promise((r) => setTimeout(r, 80));
     const schoolDesk = await cdp.evalJs(`({ itCount: document.querySelectorAll('#itChecklist li').length, foliosHidden: document.getElementById('deskFoliosWrap')?.classList.contains('hidden'), actaHidden: document.getElementById('btnCopyActaIt')?.classList.contains('hidden') })`);
-    assert.ok(schoolDesk.itCount >= 3, `Modo 2 escolar debe conservar checklist de resguardo: ${schoolDesk.itCount}`);
+    assert.ok(schoolDesk.itCount >= 3, `Paso 5 escolar debe conservar checklist de resguardo: ${schoolDesk.itCount}`);
     assert.equal(schoolDesk.foliosHidden, true, "Escolar debe ocultar folios laborales");
     assert.equal(schoolDesk.actaHidden, true, "Escolar debe ocultar btnCopyActaIt");
   } finally {
@@ -288,12 +294,12 @@ test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 
         await cdp.evalJs(`(() => { const s=document.getElementById('selectJurisdiction'); if(s){ s.value='${jur}'; s.dispatchEvent(new Event('change',{bubbles:true})); } })()`);
         for (const scope of ["laboral", "escolar"]) {
           await cdp.evalJs(`document.getElementById('${scope === "escolar" ? "btnScopeEscolar" : "btnScopeLaboral"}')?.click()`);
-          await cdp.evalJs(`document.getElementById('tabModeDesk')?.click()`);
+          await cdp.evalJs(`document.getElementById('btnStep5')?.click()`);
           const stateSnap = await cdp.evalJs(`({ bodyLen: document.body.textContent.length, itCount: document.querySelectorAll('#itChecklist li').length, text: document.getElementById('sheetGoldenBridge')?.textContent || '' })`);
           assert.ok(stateSnap.bodyLen > 100);
           if (scope === "escolar") assert.ok(stateSnap.itCount >= 3, `${slug}/${jur}/escolar debe mostrar checklist IT`);
           if (slug !== "es-mx" || jur === "UNIVERSAL") assert.equal(mxTermsRe.test(stateSnap.text), false, `Fuga MX en ${slug}/${jur}/${scope}`);
-          await cdp.evalJs(`document.getElementById('tabModePrepare')?.click()`);
+          await cdp.evalJs(`document.getElementById('btnStep1')?.click()`);
         }
       }
     } finally {

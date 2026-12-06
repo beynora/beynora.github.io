@@ -3,6 +3,7 @@
 
 import { t } from "./i18n.js";
 import { escHtml, translateRuleId } from "./domain_labels.js";
+import { svgIcon } from "./icons.js";
 
 export const escapeHtml = escHtml;
 
@@ -11,7 +12,7 @@ export function renderEmergencyAlerts(container, hits, escape = escapeHtml) {
   const list = Array.isArray(hits) ? hits : [];
   container.classList.toggle("hidden", !list.length);
   container.innerHTML = list
-    .map((r) => `<div class="emergency-item">🚨 <b>[${escape(r.term)}]</b> ${escape(r.guidance)}</div>`)
+    .map((r) => `<div class="emergency-item">${svgIcon("alert")} <b>[${escape(r.term)}]</b> ${escape(r.guidance)}</div>`)
     .join("");
 }
 
@@ -42,7 +43,7 @@ export function renderFiduciaryAndLegalDrawer($, { profile, subGateCfg, isLabor 
 
   if ($("legalDrawerSummary")) {
     const label = isLabor && subGateCfg ? `${subGateCfg.label} (${subGateCfg.primary_statute})` : profile?.legal_drawer?.summary_label;
-    if (label) $("legalDrawerSummary").textContent = `⚖️ ${label}`;
+    if (label) $("legalDrawerSummary").innerHTML = `${svgIcon("scale")} ${escapeHtml(label)}`;
   }
   if ($("legalDrawerContent")) {
     const gateCitations = isLabor && Array.isArray(subGateCfg?.legal_citations) ? subGateCfg.legal_citations : [];
@@ -60,13 +61,65 @@ export function renderFiduciaryAndLegalDrawer($, { profile, subGateCfg, isLabor 
   }
 }
 
-export function renderStep2AlertsHub($, { alerts = [], redFlags = [], suppressedIds = [], onRestoreRule = null, onReenableRule = null }) {
+export function diffWordsCompact(origText, newText) {
+  const a = String(origText || "").trim().split(/\s+/).filter(Boolean);
+  const b = String(newText || "").trim().split(/\s+/).filter(Boolean);
+  if (!a.length && !b.length) return [];
+  if (a.length * b.length > 25600) {
+    return origText === newText ? [{ op: "eq", text: origText }] : [{ op: "del", text: origText }, { op: "add", text: newText }];
+  }
+  const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const ops = [];
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { ops.push({ op: "eq", text: a[i++] }); j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) ops.push({ op: "del", text: a[i++] });
+    else ops.push({ op: "add", text: b[j++] });
+  }
+  while (i < a.length) ops.push({ op: "del", text: a[i++] });
+  while (j < b.length) ops.push({ op: "add", text: b[j++] });
+  return ops;
+}
+
+function renderWordDiffHtml(origText, newText) {
+  return diffWordsCompact(origText, newText)
+    .map((sp) => {
+      const safe = escapeHtml(sp.text);
+      if (sp.op === "del") return `<del class="linter-diff-del">${safe}</del>`;
+      if (sp.op === "add") return `<ins class="linter-diff-add">${safe}</ins>`;
+      return safe;
+    })
+    .join(" ");
+}
+
+export function renderStep2AlertsHub($, { alerts = [], redFlags = [], suppressedIds = [], originalText = "", sanitizedText = "", onRestoreRule = null, onRestoreAll = null, onReenableRule = null }) {
+  const pillWrap = $("linterInlinePillWrap");
   const drawer = $("step2AlertsDrawer");
   const summary = $("step2AlertsSummary");
   const undoWrap = $("linterUndoChipWrap");
   const alertsList = $("linterAlertsList");
   const rfBox = $("redFlagBox");
   const totalCount = alerts.length + redFlags.length + suppressedIds.length;
+  if (pillWrap) {
+    pillWrap.classList.toggle("hidden", alerts.length === 0);
+    if (alerts.length > 0) {
+      const msg = escapeHtml(t("linterPillFmt").replace("{n}", String(alerts.length)));
+      pillWrap.innerHTML = `<div class="linter-inline-pill"><span class="linter-pill-msg">${msg}</span><span class="linter-actions-inline"><button type="button" class="btn-link" data-action="toggle-linter-diff">${escapeHtml(t("linterViewChanges"))}</button>${typeof onRestoreAll === "function" ? `<button type="button" class="btn-link" data-action="restore-all-linter">${escapeHtml(t("linterRestoreAll"))}</button>` : ""}</span></div>`;
+      pillWrap.querySelector('[data-action="toggle-linter-diff"]')?.addEventListener("click", () => {
+        if (drawer) drawer.open = !drawer.open;
+      });
+      pillWrap.querySelector('[data-action="restore-all-linter"]')?.addEventListener("click", () => {
+        onRestoreAll?.(alerts);
+      });
+    } else {
+      pillWrap.innerHTML = "";
+    }
+  }
   if (drawer) {
     drawer.classList.toggle("hidden", totalCount === 0);
   }
@@ -76,7 +129,7 @@ export function renderStep2AlertsHub($, { alerts = [], redFlags = [], suppressed
   if (undoWrap) {
     undoWrap.classList.toggle("hidden", suppressedIds.length === 0);
     undoWrap.innerHTML = suppressedIds
-      .map((id) => `<button type="button" class="btn-link" data-reenable-rule="${escapeHtml(id)}">↺ ${escapeHtml(t("linterUndoChip"))}: ${escapeHtml(translateRuleId(id))}</button>`)
+      .map((id) => `<button type="button" class="btn-link" data-reenable-rule="${escapeHtml(id)}">${svgIcon("undo")} ${escapeHtml(t("linterUndoChip"))}: ${escapeHtml(translateRuleId(id))}</button>`)
       .join("");
     if (typeof onReenableRule === "function") {
       undoWrap.querySelectorAll("button[data-reenable-rule]").forEach((btn) => {
@@ -84,14 +137,14 @@ export function renderStep2AlertsHub($, { alerts = [], redFlags = [], suppressed
       });
     }
   }
-  renderLinterAlerts(alertsList, alerts, onRestoreRule);
+  renderLinterAlerts(alertsList, alerts, onRestoreRule, originalText, sanitizedText);
   if (rfBox) {
     rfBox.classList.toggle("hidden", !redFlags.length);
-    rfBox.innerHTML = redFlags.map((r) => `⚠️ <b>"${escapeHtml(r.term)}"</b>: ${escapeHtml(r.guidance)}`).join("<br>");
+    rfBox.innerHTML = redFlags.map((r) => `${svgIcon("alert")} <b>"${escapeHtml(r.term)}"</b>: ${escapeHtml(r.guidance)}`).join("<br>");
   }
 }
 
-function renderLinterAlerts(container, alerts, onRestore = null) {
+function renderLinterAlerts(container, alerts, onRestore = null, originalText = "", sanitizedText = "") {
   if (!container) return;
   if (!Array.isArray(alerts) || !alerts.length) {
     container.innerHTML = "";
@@ -99,7 +152,10 @@ function renderLinterAlerts(container, alerts, onRestore = null) {
     return;
   }
   container.classList.remove("hidden");
-  container.innerHTML = alerts
+  const diffHtml = originalText && sanitizedText && originalText !== sanitizedText
+    ? `<div class="linter-diff-preview fh">${renderWordDiffHtml(originalText, sanitizedText)}</div>`
+    : "";
+  container.innerHTML = diffHtml + alerts
     .map(
       (a, idx) =>
         `<div class="linter-alert-card"><div class="linter-alert-row"><span><b>"${escapeHtml(a.matchedTerm)}"</b> → ${escapeHtml(a.replacement)}</span><span class="linter-actions-inline">${typeof onRestore === "function" ? `<button type="button" class="btn-link linter-restore-btn" data-restore-idx="${idx}">${escapeHtml(t("btnRestorePhrase"))}</button>` : ""}<button type="button" class="btn-link linter-why-btn" data-why-idx="${idx}" aria-expanded="false">${escapeHtml(t("whyToggle"))}</button></span></div><div class="linter-why-body hidden" id="linterWhy${idx}"><b>${escapeHtml(t("statutoryBasisLbl"))}</b> ${escapeHtml(a.statutoryBasis || "")}</div></div>`
@@ -163,16 +219,27 @@ export function renderProfileControls({ profile, state, onChange }) {
 
   const popWrap = $("popperianContainer");
   if (popWrap) {
+    const yesLbl = escapeHtml(t("popYes"));
+    const noLbl = escapeHtml(t("popNo"));
     popWrap.innerHTML = (profile?.popperian_questions || [])
       .map((q, idx) => {
-        const checked = Boolean(state.popperianChecks[idx]);
-        return `<label class="touch-check-card${checked ? " checked" : ""}"><input type="checkbox" data-pop="${idx}" ${checked ? "checked" : ""}><span>${escapeHtml(q)}</span></label>`;
+        const val = state.popperianChecks[idx];
+        const statusCls = val === true ? " pop-yes" : (val === false ? " pop-no" : "");
+        return `<div class="touch-check-card pop-tri-card${statusCls}">
+          <span class="pop-q-text">${escapeHtml(q)}</span>
+          <div class="seg pop-tri-seg" role="group" aria-label="${escapeHtml(q)}">
+            <button type="button" class="${val === true ? "active" : ""}" data-pop-idx="${idx}" data-pop-val="true" aria-pressed="${val === true}">${yesLbl}</button>
+            <button type="button" class="${val === false ? "active" : ""}" data-pop-idx="${idx}" data-pop-val="false" aria-pressed="${val === false}">${noLbl}</button>
+          </div>
+        </div>`;
       })
       .join("");
-    popWrap.querySelectorAll("input[data-pop]").forEach((cb) => {
-      cb.addEventListener("change", () => {
-        state.popperianChecks[Number(cb.dataset.pop)] = cb.checked;
-        cb.closest(".touch-check-card")?.classList.toggle("checked", cb.checked);
+    popWrap.querySelectorAll("button[data-pop-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.popIdx);
+        const nextVal = btn.dataset.popVal === "true";
+        state.popperianChecks[idx] = state.popperianChecks[idx] === nextVal ? null : nextVal;
+        renderProfileControls({ profile, state, onChange });
         onChange();
       });
     });

@@ -22,6 +22,8 @@ export function isBlankGhostState(state) {
   if (!state || state.presetId !== "BLANK") return false;
   const noText = !String(state.promovente || "").trim() &&
     !String(state.entidad || "").trim() &&
+    !String(state.rfc || "").trim() &&
+    !String(state.domicilio || "").trim() &&
     !String(state.hechosSanitizados || "").trim() &&
     !String(state.fecha || "").trim() &&
     !String(state.canal || "").trim();
@@ -34,7 +36,8 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
   const lang = state.lang || "es";
   const fmtOpts = jurisdictionView ? { currency: jurisdictionView.currency, locale: jurisdictionView.locale } : null;
   const fmt = (c) => formatMxnFromCents(c, lang, fmtOpts);
-  const isLabor = state.ambito === "laboral";
+  const isSchool = Boolean(jurisdictionView?.capabilities?.isSchool ?? (state.ambito === "escolar" || profile?.id === "k12_school_bullying"));
+  const isLabor = !isSchool;
   const isUniversal = Boolean(jurisdictionView?.isUniversal);
   const liptCodesVisible = jurisdictionView?.capabilities ? Boolean(jurisdictionView.capabilities.liptCodes) : isLabor;
   const subGateCfg = isLabor

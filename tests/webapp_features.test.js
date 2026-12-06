@@ -15,19 +15,39 @@ import { evaluateDag } from "../web/js/dag_engine.js";
 import { calculateFiduciaryTax } from "../web/js/tax_calculator.js";
 import { renderNotarialSheet, renderSheetSeal, isBlankGhostState, formatMxnFromCents } from "../web/js/sheet_renderer.js";
 import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
-import { t, detectLangSlugFromLocation } from "../web/js/i18n.js";
+import { t } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
 import { canonicalizeAndHash, verifyReceiptJsonBundle, computeFileSha256 } from "../web/js/crypto_ots.js";
 import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt, buildLawyerSummaryText, setPaperGeometry } from "../web/js/print_guard.js";
 import { resolveSubGate } from "../web/js/events_binder.js";
 import { applyPresetToState } from "../web/js/state_store.js";
 import { resolveJurisdictionView, buildSpecialistGuide, getActiveCapabilities } from "../web/js/jurisdiction_resolver.js";
-import { createVerifySession, verifyReceiptIntoSession, verifyHashInputInSession, verifyEvidenceFileInSession } from "../web/js/verify_controller.js";
+import { createVerifySession, verifyReceiptIntoSession, verifyHashInputInSession, verifyEvidenceFileInSession, verifyEvidenceFilesBatchInSession, compareFactsTextInSession, buildVerifyCliCommand } from "../web/js/verify_controller.js";
+import { diffWordsCompact } from "../web/js/inspector_ui.js";
 import { createInitialState } from "../web/js/state_store.js";
-import { evaluateStepReadiness } from "../web/js/wizard_controller.js";
+import { deriveStepReadinessFromDag } from "../web/js/wizard_controller.js";
 import { translateClassification, translateSchemaName, translateSubGate, translateRuleId, translateLiptMarkers } from "../web/js/domain_labels.js";
 import { computeUiTransition, preserveFocusAndSelection, buildCurrencyLabel, syncViewModelDynamicNodes } from "../web/js/view_model.js";
 import { applyJurisdictionChange } from "../web/js/app.js";
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+if (!globalThis.__BEYNORA_DATA__) {
+  const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT_DIR, rel), "utf-8"));
+  const rulesRaw = readJson("profiles/forensic_rules.json");
+  globalThis.__BEYNORA_DATA__ = {
+    lang: { code: "es", slug: "es-mx", jurisdiction_id: "MX", defaultJurisdiction: "MX", direction: "ltr", locale: "es_MX", currency: "MXN", page_size: "letter", prescriptionWarnDays: 45, status: "human" },
+    strings: readJson("languages/es/strings.json"),
+    presets: Object.values(readJson("languages/es/presets.json")),
+    profiles: {
+      corporate_labor: { ...readJson("profiles/corporate_labor.json"), caps: { tax: true, calc: true, itActa: true, itChk: true, liptCodes: true, subGates: true, rehire: true, isSchool: false } },
+      k12_school_bullying: { ...readJson("profiles/k12_school_bullying.json"), caps: { tax: false, calc: false, itActa: false, itChk: true, liptCodes: false, subGates: false, rehire: false, isSchool: true } }
+    },
+    forensicRules: rulesRaw.rules || [],
+    redFlagTerms: rulesRaw.red_flag_terms || [],
+    emergencyTriageTerms: rulesRaw.emergency_triage_terms || [],
+    guide: readJson("languages/es/guide.json")
+  };
+}
 
 const VECTORS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "receipt_v2_vectors.json");
 
@@ -60,7 +80,9 @@ test("Presets Esbeltos (3): G-01, G-11 y BLANK con 4 preguntas Popperianas", () 
   assert.equal(blank.salarioMensual, 0);
   assert.equal(blank.finiquitoPropuesto, 0);
   assert.equal(blank.liptMarkers.length, 0);
-  assert.deepEqual(blank.popperianChecks, [false, false, false, false]);
+  const stBlank = createInitialState({ code: "es", defaultJurisdiction: "MX" });
+  applyPresetToState(stBlank, blank, globalThis.__BEYNORA_DATA__.profiles.corporate_labor, resolveSubGate);
+  assert.deepEqual(stBlank.popperianChecks, [null, null, null, null]);
 });
 
 test("QR SVG Offline GF(256): Genera matriz V4/V5 limpia con payload texto plano auto-legible", () => {
@@ -298,11 +320,16 @@ test("v1.0.0 SLICE-76: Régimen fiscal declarativo no-MX y formato moneda multi-
 test("v3.0.0 Universal vs Overlay, Plazos por subGate, Triage Scoped y Guía Especialista", () => {
   const prevData = globalThis.__BEYNORA_DATA__;
   try {
-    const usLab = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "languages", "en-us", "profiles", "corporate_labor.json"), "utf-8"));
-    const strEn = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "languages", "en-us", "strings.json"), "utf-8"));
+    const langRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "languages");
+    const usLab = JSON.parse(fs.readFileSync(path.join(langRoot, "en-us", "profiles", "corporate_labor.json"), "utf-8"));
+    const strEn = JSON.parse(fs.readFileSync(path.join(langRoot, "en-us", "strings.json"), "utf-8"));
+    const guideEn = JSON.parse(fs.readFileSync(path.join(langRoot, "en-us", "guide.json"), "utf-8"));
+    const guideFr = JSON.parse(fs.readFileSync(path.join(langRoot, "fr-fr", "guide.json"), "utf-8"));
+    const guideHe = JSON.parse(fs.readFileSync(path.join(langRoot, "he-il", "guide.json"), "utf-8"));
     const mockData = {
       lang: { code: "en-us", slug: "en-us", jurisdiction_id: "US", defaultJurisdiction: "UNIVERSAL", status: "draft_legal_review", page_size: "letter", locale: "en_US", currency: "USD", prescriptionWarnDays: 150 },
       strings: strEn,
+      guide: guideEn,
       profiles: { corporate_labor: usLab, k12_school_bullying: {} },
       emergencyTriageTerms: [
         { id: "EM_SEXUAL_ABUSE", scopes: ["laboral"], pattern_terms: ["sexual harassment"], guidance: "EEOC / 911" },
@@ -337,9 +364,9 @@ test("v3.0.0 Universal vs Overlay, Plazos por subGate, Triage Scoped y Guía Esp
 
     const gUsPub = buildSpecialistGuide({ langCode: "en-us", jurisdictionId: "US", ambito: "laboral", subGateId: "federal_merit" });
     assert.ok(gUsPub.freeRoute.includes("45-day"));
-    const gFrSch = buildSpecialistGuide({ langCode: "fr-fr", jurisdictionId: "FR", ambito: "escolar" });
+    const gFrSch = buildSpecialistGuide({ langCode: "fr-fr", jurisdictionId: "FR", ambito: "escolar", guidePack: guideFr });
     assert.ok(gFrSch.freeRoute.includes("3018"));
-    const gIlPriv = buildSpecialistGuide({ langCode: "he-il", jurisdictionId: "IL", ambito: "laboral" });
+    const gIlPriv = buildSpecialistGuide({ langCode: "he-il", jurisdictionId: "IL", ambito: "laboral", guidePack: guideHe });
     assert.ok(gIlPriv.freeRoute.includes("1202/1203"));
 
     const paperA4 = setPaperGeometry("A4");
@@ -386,12 +413,7 @@ test("v1.0.1 SLICE-81/85/86: Presets en arreglo ordenado, defaultSubGate FR/HE, 
   }
 });
 
-test("v2.0.0 Paridad UI: file:// i18n, Acta IT editable, resumen anónimo y catálogo 45 conductas", () => {
-  assert.equal(detectLangSlugFromLocation("/Users/demo/dist/en-us/index.html"), "en-us");
-  assert.equal(detectLangSlugFromLocation("/dist/fr-fr/index.html"), "fr-fr");
-  assert.equal(detectLangSlugFromLocation("/dist/he-il/index.html"), "he-il");
-  assert.equal(detectLangSlugFromLocation("/dist/index.html"), "es-mx");
-
+test("v2.0.0 Paridad UI: Acta IT editable, resumen anónimo y catálogo 45 conductas", () => {
   const actaCustom = buildActaIt({
     state: { fecha: "2026-10-15", promovente: "Ana", entidad: "Corp", digestSha256: "abc123456789", actaFolios: "4 hojas", actaAnexos: "2 USB", actaObservaciones: "Todo intacto" },
     profile: {}
@@ -459,8 +481,8 @@ test("v3.2.0 Fase A: Modo 3 aislado (v3 attached_files), undo Linter, buildLawye
   assert.notEqual(noReceiptRes.computedSha256, "");
   assert.equal(fileHash.length, 64);
 
-  const capsUnivSchool = getActiveCapabilities({ caps: { tax: true, calc: false, itActa: false, itChk: true, liptCodes: false, subGates: false, rehire: false } }, "escolar", "UNIVERSAL");
-  assert.deepEqual(capsUnivSchool, { tax: false, calc: false, itActa: false, itChk: true, liptCodes: false, subGates: false, rehire: false });
+  const capsUnivSchool = getActiveCapabilities({ caps: { tax: true, calc: false, itActa: false, itChk: true, liptCodes: false, subGates: false, rehire: false, isSchool: true } }, "escolar", "UNIVERSAL");
+  assert.deepEqual(capsUnivSchool, { tax: false, calc: false, itActa: false, itChk: true, liptCodes: false, subGates: false, rehire: false, isSchool: true });
 });
 
 test("v3.3.0 Ghost State BLANK honesto, Modo 3 sin fallback a Modo 1, Linter restore y anti-pseudorreplicación", () => {
@@ -469,9 +491,33 @@ test("v3.3.0 Ghost State BLANK honesto, Modo 3 sin fallback a Modo 1, Linter res
   assert.equal(st.step3Visited, false);
   assert.equal(isBlankGhostState(st), true);
 
-  const readinessBlank = evaluateStepReadiness({ state: st, dagEval: { canEmitCedula: false, blockingReasons: ["x"] }, hasValidDate: false });
+  assert.deepEqual(st.popperianChecks, [null, null, null, null]);
+
+  const readinessBlank = deriveStepReadinessFromDag({
+    state: st,
+    dagEval: { canEmitCedula: false, blockingReasons: ["x"], nodeCompleted: [false, false, false, true, true], popperianUnanswered: true },
+    hasValidDate: false
+  });
   assert.deepEqual(readinessBlank.stepsDone, [false, false, false, false], "BLANK no debe marcar Paso 3 en verde");
   assert.equal(readinessBlank.completedCount, 0);
+
+  const g01ReadyDag = evaluateDag({
+    claimantName: "Ana",
+    entityName: "Corp",
+    evidenceChannel: "Correo",
+    hasCertainDate: true,
+    factDescription: "Hechos verificables en acta oficial.",
+    selectedMarkers: ["LIPT_12"],
+    popperianPassed: true,
+    popperianUnanswered: false
+  });
+  const readinessComplete = deriveStepReadinessFromDag({
+    state: { promovente: "Ana", entidad: "Corp", step3Visited: false },
+    dagEval: g01ReadyDag,
+    hasValidDate: true
+  });
+  assert.deepEqual(readinessComplete.stepsDone, [true, true, true, true], "DAG completo debe marcar 4/4 directamente sin depender de step3Visited");
+  assert.equal(readinessComplete.completedCount, 4);
 
   // Modo 3 sin recibo jamás acepta SHA-256 de Modo 1
   const s3 = createVerifySession();
@@ -604,4 +650,50 @@ test("v3.4.0 domain_labels, view_model Single-Writer, preservación de foco y sy
   });
   assert.equal(domTags.unitSalaryTag.textContent.includes("MXN"), false, "UNIVERSAL no debe filtrar MXN en salario");
   assert.equal(domTags.unitProposalTag.textContent.includes("MXN"), false, "UNIVERSAL no debe filtrar MXN en total");
+});
+
+test("v4.0.0 Fase B1+B2: Batch multi-archivo, comparador relato exacto, CLI, diffWordsCompact, fail-closed y public_oic GUIDANCE_ONLY", async () => {
+  const vectors = JSON.parse(fs.readFileSync(VECTORS_PATH, "utf-8"));
+  const v3Vec = vectors.find((v) => v.receipt.schema === "beynora.receipt.v3");
+  assert.ok(v3Vec);
+
+  const session = createVerifySession();
+  const rLoad = await verifyReceiptIntoSession(session, JSON.stringify({ sha256: v3Vec.expected_sha256, receipt: v3Vec.receipt }), "", "recibo_caso.json");
+  assert.equal(rLoad.ok, true);
+  assert.equal(buildVerifyCliCommand(session.receiptFileName), 'beynora-core --verify-receipt "recibo_caso.json"');
+
+  const okBytes = new TextEncoder().encode("hello world");
+  const badBytes = new TextEncoder().encode("tampered-file");
+  const batchRes = await verifyEvidenceFilesBatchInSession(session, [
+    { name: "correo.eml", size: 11, arrayBuffer: async () => okBytes.buffer },
+    { name: "otro.pdf", size: 13, arrayBuffer: async () => badBytes.buffer }
+  ]);
+  assert.equal(batchRes.total, 2);
+  assert.equal(batchRes.matchedCount, 1);
+  assert.equal(batchRes.mismatchedCount, 1);
+  assert.equal(batchRes.ok, false);
+  assert.equal(session.matchedFileHashes.size, 1);
+
+  const factsExact = compareFactsTextInSession(session, `  ${v3Vec.receipt.facts_digest} \r\n`);
+  assert.equal(factsExact.ok, true);
+  assert.equal(factsExact.status, "exact_match");
+  const factsBad = compareFactsTextInSession(session, "Relato adulterado");
+  assert.equal(factsBad.ok, false);
+  assert.equal(factsBad.status, "mismatch");
+
+  const tampered = JSON.parse(JSON.stringify(v3Vec.receipt));
+  tampered.claimant_name = "Nombre Alterado";
+  const failRes = await verifyReceiptIntoSession(session, JSON.stringify({ sha256: v3Vec.expected_sha256, receipt: tampered }));
+  assert.equal(failRes.ok, false);
+  const corruptRes = await verifyReceiptIntoSession(session, "{not-valid-json");
+  assert.equal(corruptRes.ok, false);
+
+  const diffOps = diffWordsCompact("Mi jefe es un idiota hoy", "Mi jefe incurre en conducta hoy");
+  assert.ok(diffOps.some((o) => o.op === "del" && o.text === "idiota"));
+  assert.ok(diffOps.some((o) => o.op === "add" && o.text === "conducta"));
+
+  const corpProf = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "profiles", "corporate_labor.json"), "utf-8"));
+  const oicGate = corpProf.sub_gates.find((g) => g.id === "public_oic");
+  assert.equal(oicGate.tax_mode, "GUIDANCE_ONLY");
+  assert.equal(getActiveCapabilities(corpProf, "laboral", "MX", oicGate).tax, false);
 });

@@ -81,7 +81,8 @@ export function calculateFiduciaryTax(params) {
     monthlySalaryCents,
     tenureYears,
     umaDailyCents = DEFAULT_UMA_DAILY_CENTS,
-    exemptUmasPerYear = 90
+    exemptUmasPerYear = 90,
+    umaYear = DEFAULT_UMA_YEAR
   } = params;
 
   assertNonNegativeFinite(settlementCents, "settlementCents");
@@ -123,7 +124,7 @@ export function calculateFiduciaryTax(params) {
     settlementCents,
     totalSettlementCents: settlementCents,
     effectiveYears,
-    umaYear: DEFAULT_UMA_YEAR,
+    umaYear: Number.isFinite(Number(umaYear)) ? Number(umaYear) : DEFAULT_UMA_YEAR,
     exemptUmasPerYear: Math.round(exemptUmasPerYear),
     cap90UmaCents: exemptLimitCents,
     exemptLimitCents,

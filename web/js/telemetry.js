@@ -57,7 +57,15 @@ export function getAnonymousTelemetrySummary() {
     exencionArt93Aplicada: Boolean(r.exencionArt93Aplicada),
     fechaRegistro: String(r.fechaRegistro || "")
   }));
-  return { count: entries.length, entries };
+  const count = entries.length;
+  const acceptedCount = entries.filter((e) => e.respuestaPuenteOro === "aceptado").length;
+  const acceptedRatePct = count ? Math.round((acceptedCount / count) * 100) : 0;
+  const sortedDays = entries.map((e) => e.diasRespuesta).sort((a, b) => a - b);
+  const mid = Math.floor(sortedDays.length / 2);
+  const medianDays = !count
+    ? 0
+    : (sortedDays.length % 2 === 1 ? sortedDays[mid] : Math.round(((sortedDays[mid - 1] + sortedDays[mid]) / 2) * 10) / 10);
+  return { count, acceptedRatePct, medianDays, entries };
 }
 
 export function exportAnonymousTelemetry() {

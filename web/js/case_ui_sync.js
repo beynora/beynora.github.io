@@ -3,15 +3,16 @@
 
 import { t } from "./i18n.js";
 import { escapeHtml, renderSpecialistGuide } from "./inspector_ui.js";
-import { setPaperGeometry } from "./print_guard.js";
+import { svgIcon } from "./icons.js";
+import { setPaperGeometry, syncPrePrintOpsecNote } from "./print_guard.js";
 import { syncDeskScopeVisibility, resolveLawyerSatelliteHref, resolveGuideAndChecksumsHrefs } from "./desk_ui.js";
 import { preserveFocusAndSelection, syncViewModelDynamicNodes } from "./view_model.js";
 
 function renderBannerSlot($, view, lang) {
   const slot = $("draftLegalBannerSlot");
   if (!slot) return;
-  if (view.bannerMode === "draft") slot.innerHTML = `<div id="draftLegalBanner" class="webview-banner no-print" role="status">${escapeHtml(t("draftBanner", lang))}</div>`;
-  else if (view.bannerMode === "universal") slot.innerHTML = `<div id="universalNoticeBanner" class="webview-banner no-print" role="status">${escapeHtml(t("universalBanner", lang))}</div>`;
+  if (view.bannerMode === "draft") slot.innerHTML = `<div class="jurisdiction-badge-bar no-print"><span id="draftLegalBanner" class="jurisdiction-badge jurisdiction-badge--draft" role="status">${svgIcon("alert")} ${escapeHtml(t("draftBanner", lang))}</span></div>`;
+  else if (view.bannerMode === "universal") slot.innerHTML = `<div class="jurisdiction-badge-bar no-print"><span id="universalNoticeBanner" class="jurisdiction-badge" role="status">${svgIcon("shield")} ${escapeHtml(t("universalBanner", lang))}</span></div>`;
   else slot.innerHTML = "";
 }
 
@@ -30,9 +31,8 @@ export function syncEntryViewDom($, state) {
   }
   $("entryScreen")?.classList.toggle("hidden", !inEntry);
   $("workspaceS1")?.classList.toggle("hidden", inEntry);
-  $("modeSwitchTabs")?.classList.toggle("hidden", inEntry);
-  $("mobileModeDock")?.classList.toggle("hidden", inEntry);
   $("btnBackToEntry")?.classList.toggle("hidden", inEntry);
+  $("brandWordmark")?.classList.toggle("workspace-hide-mobile", !inEntry);
   syncOverlayInertState();
 }
 
@@ -42,9 +42,7 @@ export function syncOverlayInertState() {
   const stealthActive = Boolean(document.getElementById("stealthTerminalOverlay")?.classList.contains("active"));
   const blocked = hasDialog || stealthActive;
   const ws = document.getElementById("workspaceS1");
-  const dock = document.getElementById("mobileModeDock");
   if (ws) ws.inert = blocked;
-  if (dock) dock.inert = blocked;
 }
 
 export function syncLocaleSummary($, state, view = null) {
@@ -68,22 +66,27 @@ export function syncCaseUi({ $, state, view }) {
   preserveFocusAndSelection(mountRoot, () => {
     syncEntryViewDom($, state);
     $("demoCaseBanner")?.classList.toggle("hidden", !state.isDemoCase);
-    $("laboralBridgeSection")?.classList.toggle("hidden", !caps.calc);
-    $("escolarBridgeSection")?.classList.toggle("hidden", caps.calc);
+    const isLabor = !caps.isSchool;
+    $("laboralBridgeSection")?.classList.toggle("hidden", !isLabor);
+    $("escolarBridgeSection")?.classList.toggle("hidden", !caps.isSchool);
 
-    if ($("lblPromovente")) $("lblPromovente").textContent = t(caps.calc ? "lp" : "sp", state.lang);
-    if ($("lblEntidad")) $("lblEntidad").textContent = t(caps.calc ? "le" : "se", state.lang);
-    if ($("lblRfc")) $("lblRfc").textContent = t(caps.calc ? "lblRfc" : "lblSchoolGrade", state.lang);
+    if ($("lblPromovente")) $("lblPromovente").textContent = t(isLabor ? "lp" : "sp", state.lang);
+    if ($("lblEntidad")) $("lblEntidad").textContent = t(isLabor ? "le" : "se", state.lang);
+    if ($("lblRfc")) $("lblRfc").textContent = t(isLabor ? "lblRfc" : "lblSchoolGrade", state.lang);
 
     const catLen = Array.isArray(prof?.lipt_catalog) ? prof.lipt_catalog.length : 0;
     if ($("btnOpenLiptCatalog") && catLen > 0) $("btnOpenLiptCatalog").textContent = t("btnViewCatalogFmt").replace("{n}", String(catLen));
 
+    const paperVal = state.paperSize || view.paperSize || "letter";
     const paperSel = $("selectPaperSize");
     if (paperSel) {
       paperSel.classList.remove("hidden");
       paperSel.disabled = false;
-      paperSel.value = state.paperSize || view.paperSize || "letter";
+      paperSel.value = paperVal;
     }
+    $("prePrintPaperSeg")?.querySelectorAll("button[data-paper-opt]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.paperOpt === paperVal);
+    });
     syncLocaleSummary($, state, view);
     setPaperGeometry(state.paperSize || view.paperSize);
     renderBannerSlot($, view, state.lang);
@@ -91,7 +94,7 @@ export function syncCaseUi({ $, state, view }) {
     $("salarioFieldWrap")?.classList.toggle("hidden", !caps.tax);
     $("umaFieldWrap")?.classList.toggle("hidden", !caps.tax);
     $("satBreakdownWrap")?.classList.toggle("hidden", !caps.tax);
-    $("chkGardenLeaveWrap")?.classList.toggle("hidden", !caps.calc || !caps.rehire || prof?.golden_bridge?.garden_leave_enabled === false);
+    $("chkGardenLeaveWrap")?.classList.toggle("hidden", caps.isSchool || !caps.rehire || prof?.golden_bridge?.garden_leave_enabled === false);
 
     const umaYrEl = $("taxUmaYearBadge");
     if (umaYrEl) {
@@ -101,11 +104,15 @@ export function syncCaseUi({ $, state, view }) {
     }
     const gBox = $("laboralTaxGuidance");
     if (gBox) {
-      const txt = prof?.golden_bridge?.tax_guidance_text || "";
+      const fallbackTxt = view.activeSubGate?.tax_mode === "GUIDANCE_ONLY"
+        ? t("taxGuidanceOic", state.lang)
+        : t("taxGuidanceGeneric", state.lang);
+      const txt = view.activeSubGate?.tax_guidance_text || prof?.golden_bridge?.tax_guidance_text || fallbackTxt;
       gBox.textContent = (!caps.tax && caps.calc) ? txt : "";
-      gBox.classList.toggle("hidden", caps.tax || !txt);
+      gBox.classList.toggle("hidden", caps.tax || !caps.calc || !txt);
     }
     $("sec3LaborBadge")?.classList.toggle("hidden", !caps.tax);
+    syncPrePrintOpsecNote($("prePrintOpsecNote"), prof?.kit_ventanilla?.aviso_opsec_impresion);
 
     const subGates = Array.isArray(prof?.sub_gates) ? prof.sub_gates : [];
     if (caps.subGates && subGates.length && !subGates.some((g) => g.id === state.subGate)) state.subGate = subGates[0].id;
@@ -117,6 +124,13 @@ export function syncCaseUi({ $, state, view }) {
 
     syncDeskScopeVisibility($, caps);
     $("fbExencionWrap")?.classList.toggle("hidden", !caps.tax);
+    const fbBtn = $("btnOpenFeedback");
+    if (fbBtn) {
+      fbBtn.disabled = Boolean(state.isDemoCase);
+      fbBtn.setAttribute("aria-disabled", String(Boolean(state.isDemoCase)));
+    }
+    $("demoFeedbackHint")?.classList.toggle("hidden", !state.isDemoCase);
+    renderSpecialistGuide($("step4SpecialistGuideBody"), view.specialistGuide);
     renderSpecialistGuide($("deskSpecialistGuideBody"), view.specialistGuide);
     if ($("deskGuion45sText")) $("deskGuion45sText").textContent = prof?.kit_ventanilla?.guion_45s || "";
     if ($("deskAntiAmbushText")) $("deskAntiAmbushText").textContent = prof?.kit_ventanilla?.anti_emboscada_regla || "";

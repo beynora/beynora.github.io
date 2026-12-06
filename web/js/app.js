@@ -20,6 +20,7 @@ import { renderVerifyForensicPanel } from "./verify_panel_ui.js";
 import { bindDeskController } from "./desk_controller.js";
 import { resolveJurisdictionView } from "./jurisdiction_resolver.js";
 import { initStaticNavigation, syncLocaleSummary, syncCaseUi, syncEntryViewDom } from "./case_ui_sync.js";
+import { svgIcon } from "./icons.js";
 import { DEFAULT_TXT_FIELD_MAP, DEFAULT_NUM_FIELD_MAP, createInitialState, resetCaseFields, applyPresetToState } from "./state_store.js";
 
 const $ = (id) => document.getElementById(id);
@@ -50,15 +51,12 @@ export function applyJurisdictionChange(nextJurisdiction, currentState = state, 
 function hydrateMountedSurface(surface) {
   const meta = globalThis.__BEYNORA_DATA__?.lang || {};
   initStaticNavigation($, meta);
-  if (surface === "prepare") {
+  if (surface === "cedula") {
     syncInputsFromState();
     updateScopeUi();
     renderEvidenceChips($, state, recalculateAll);
-    recalculateAll();
-  } else if (surface === "desk") {
-    syncInputsFromState();
-    updateScopeUi();
     renderHistoryDesk($);
+    recalculateAll();
   } else if (surface === "verify") {
     renderVerifyForensicPanel($, verifySession);
   }
@@ -80,11 +78,11 @@ if (typeof document !== "undefined") {
     syncLocaleSummary($, state);
     if (window.self !== window.top) {
       const ib = $("iframeBlockBanner");
-      if (ib) { ib.textContent = `⛔ ${t("iframeBlockedWarning")}`; ib.classList.remove("hidden"); }
+      if (ib) { ib.innerHTML = `${svgIcon("stop")} ${escapeHtml(t("iframeBlockedWarning"))}`; ib.classList.remove("hidden"); }
       return;
     }
     if (isInAppBrowser() && $("webviewBanner")) {
-      $("webviewBanner").textContent = `⚠️ ${t("webviewWarning")}`;
+      $("webviewBanner").innerHTML = `${svgIcon("alert")} ${escapeHtml(t("webviewWarning"))}`;
       $("webviewBanner").classList.remove("hidden");
     }
     wizard = createWizardController({
@@ -120,7 +118,7 @@ if (typeof document !== "undefined") {
     bindStealthAndPanic({ onPanicPurge: executePanicPurge });
     bindLiptCatalogModal({ $, getState: () => state, getActiveProfile: activeProfile, getCapabilities: () => activeJurisdictionView().capabilities, onChange: () => { syncInputsFromState(); updateScopeUi(); recalculateAll(); } });
     loadPreset("BLANK");
-    wizard.transitionUiState({ entryView: "entry", mode: "prepare", step: 1 });
+    wizard.transitionUiState({ entryView: "entry", mode: "cedula", step: 1 });
     state.entryView = "entry";
     syncEntryViewDom($, state);
   });
@@ -160,10 +158,15 @@ async function recalculateAll() {
   if (state.liptOtherEnabled && state.liptOtherText?.trim()) allMarkers.push(`LIPT_OTHER:${state.liptOtherText.trim()}`);
   const dateAlert = evaluatePrescriptionAlert({ fechaStr: state.fecha, isLabor: caps.calc, warnDays: view.prescriptionWarnDays });
   if ($("dateAlertBox")) { $("dateAlertBox").classList.toggle("hidden", !dateAlert); $("dateAlertBox").classList.toggle("date-future-error", dateAlert?.type === "future_error"); $("dateAlertBox").textContent = dateAlert ? dateAlert.message : ""; }
-  renderEmergencyAlerts($("emergencyTriageBox"), detectEmergencyTriage(state.hechosSanitizados, { selectedMarkers: allMarkers, ambito: state.ambito, customRules: view.emergencyRules }), escapeHtml);
+  renderEmergencyAlerts($("emergencyTriageBox"), detectEmergencyTriage(state.hechosSanitizados, { selectedMarkers: allMarkers, ambito: state.ambito, customRules: view.emergencyRules, isUniversal: view.isUniversal }), escapeHtml);
   renderStep2AlertsHub($, {
-    alerts: linterRes.alerts || [], redFlags: detectRedFlags(state.hechosSanitizados), suppressedIds: state.linterSuppressedIds,
+    alerts: linterRes.alerts || [],
+    redFlags: detectRedFlags(state.hechosSanitizados, null, { isUniversal: view.isUniversal }),
+    suppressedIds: state.linterSuppressedIds,
+    originalText: state.hechosOriginales,
+    sanitizedText: state.hechosSanitizados,
     onRestoreRule: (a) => { if (!state.linterSuppressedIds.includes(a.id)) state.linterSuppressedIds.push(a.id); state.hechosSanitizados = undoLinterRule(state.hechosSanitizados, a); recalculateAll(); },
+    onRestoreAll: (alertsList) => { (alertsList || []).forEach((a) => { if (a?.id && !state.linterSuppressedIds.includes(a.id)) state.linterSuppressedIds.push(a.id); }); recalculateAll(); },
     onReenableRule: (ruleId) => { state.linterSuppressedIds = restoreSuppressedRule(state.linterSuppressedIds, ruleId); recalculateAll(); }
   });
   const capacity = estimateSheetCapacity({ hechos: state.hechosSanitizados, markersCount: allMarkers.length, isLabor: caps.calc });
@@ -173,11 +176,15 @@ async function recalculateAll() {
   let tax = null;
   if ((typeof __BEYNORA_MX_TAX__ === "undefined" || __BEYNORA_MX_TAX__) && caps.tax) {
     const exemptUmas = Number.isFinite(Number(prof?.golden_bridge?.exempt_umas_per_year)) ? Number(prof.golden_bridge.exempt_umas_per_year) : 90;
-    tax = calculateFiduciaryTax({ settlementCents: Math.round(state.finiquitoPropuesto * 100), monthlySalaryCents: Math.round(state.salarioMensual * 100), tenureYears: state.antiguedad, umaDailyCents: Math.round(state.umaDiariaPesos * 100), exemptUmasPerYear: exemptUmas });
+    const umaDailyCents = Math.round(state.umaDiariaPesos * 100) || Number(prof?.golden_bridge?.uma_daily_cents) || 11731;
+    const umaYear = Number(prof?.golden_bridge?.uma_year) || 2026;
+    tax = calculateFiduciaryTax({ settlementCents: Math.round(state.finiquitoPropuesto * 100), monthlySalaryCents: Math.round(state.salarioMensual * 100), tenureYears: state.antiguedad, umaDailyCents, exemptUmasPerYear: exemptUmas, umaYear });
     const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
     setTxt("lblFiscalExempt", formatMxnFromCents(tax.exemptAmountCents, state.lang)); setTxt("lblFiscalTaxable", formatMxnFromCents(tax.taxableBaseCents, state.lang));
     setTxt("lblFiscalIsr", tax.missingSalaryBasis ? t("missingSalaryIsr", state.lang) : `${formatMxnFromCents(tax.estimatedTaxCents, state.lang)} (${tax.effectiveTaxRatePercent}%)`);
     setTxt("lblFiscalNet", tax.missingSalaryBasis ? t("missingSalaryNet", state.lang) : formatMxnFromCents(tax.projectedNetCents, state.lang));
+    setTxt("lblFiscalRate", `${t("lblEffRate", state.lang)}: ${tax.missingSalaryBasis ? "—" : `${tax.effectiveTaxRatePercent}%`}`);
+    setTxt("lblFiscalEffYears", `${t("lblEffYears", state.lang)}: ${tax.effectiveYears ?? 0}`);
     setTxt("taxCapMeta", t("taxCapUmaFmt").replace("{y}", String(tax.effectiveYears ?? state.antiguedadAnios)).replace("{cap}", formatMxnFromCents(tax.exemptLimitCents ?? 0, state.lang)));
     const detailEl = $("taxDetailBox");
     if (detailEl) {
@@ -197,7 +204,9 @@ async function recalculateAll() {
   lastTax = tax;
   const hasValidDate = isValidNonFutureIsoDate(state.fecha), availGates = (prof?.sub_gates || []).map((g) => g.id);
   const fiduciaryActive = !caps.subGates || Boolean(view.activeSubGate);
-  const dagEval = evaluateDag({ profileId: prof.id, claimantName: state.promovente, entityName: state.entidad, evidenceChannel: state.canal, hasCertainDate: hasValidDate, factDescription: state.hechosSanitizados, selectedMarkers: allMarkers, leymannWeeklyFreq: state.leymannWeekly, leymannSixMonths: state.leymannSixMonths, popperianPassed: state.popperianChecks.every(Boolean), fiduciaryGateActive: fiduciaryActive, goldenBridgeAccepted: state.goldenBridgeAccepted, subGate: caps.subGates ? state.subGate : "", subGateLabel: view.activeSubGate?.label || "", availableSubGates: caps.subGates ? availGates : [] });
+  const popUnanswered = Array.isArray(state.popperianChecks) && state.popperianChecks.some((v) => v === null || v === undefined);
+  const popPassed = !popUnanswered && Array.isArray(state.popperianChecks) && state.popperianChecks.every((v) => v === true);
+  const dagEval = evaluateDag({ profileId: prof.id, claimantName: state.promovente, entityName: state.entidad, evidenceChannel: state.canal, hasCertainDate: hasValidDate, factDescription: state.hechosSanitizados, selectedMarkers: allMarkers, leymannWeeklyFreq: state.leymannWeekly, leymannSixMonths: state.leymannSixMonths, popperianPassed: popPassed, popperianUnanswered: popUnanswered, fiduciaryGateActive: fiduciaryActive, goldenBridgeAccepted: state.goldenBridgeAccepted, subGate: caps.subGates ? state.subGate : "", subGateLabel: view.activeSubGate?.label || "", availableSubGates: caps.subGates ? availGates : [] });
   state.esValido = dagEval.canEmitCedula;
   ["btnSignAndPrint", "btnDownloadReceiptJson", "btnCopySha", "btnCopyLawyerSummary"].forEach((id) => { const el = $(id); if (el) { el.disabled = !state.esValido; el.setAttribute("aria-disabled", String(!state.esValido)); el.title = state.esValido ? "" : t("btnCopyDisabledHint"); } });
   wizard?.syncReadiness({ state, dagEval, hasValidDate });
@@ -225,7 +234,7 @@ function clearVolatileStateSync(nextEntryView = "workspace") {
   if ($("sheetSha256")) $("sheetSha256").textContent = "—";
   setPaperGeometry(state.paperSize);
   syncEntryViewDom($, state);
-  wizard?.transitionUiState({ entryView: nextEntryView, mode: nextEntryView === "entry" ? "prepare" : wizard.getMode(), step: 1 });
+  wizard?.transitionUiState({ entryView: nextEntryView, mode: nextEntryView === "entry" ? "cedula" : wizard.getMode(), step: 1 });
   syncInputsFromState();
 }
 

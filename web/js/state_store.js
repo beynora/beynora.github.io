@@ -24,7 +24,7 @@ function blankMutableSlice() {
     promovente: "", entidad: "", rfc: "", domicilio: "",
     fecha: "", canal: "", hechosOriginales: "", hechosSanitizados: "", linterSuppressedIds: [],
     liptMarkers: [], liptOtherEnabled: false, liptOtherText: "", leymannWeekly: false,
-    leymannSixMonths: false, popperianChecks: [false, false, false, false],
+    leymannSixMonths: false, popperianChecks: [null, null, null, null],
     goldenBridgeAccepted: true, gardenLeaveAccepted: true, antiguedadAnios: 0,
     antiguedadMeses: 0, antiguedad: 0, salarioMensual: 0, finiquitoPropuesto: 0,
     attachedFiles: [], actaFolios: "", actaAnexos: "", actaObservaciones: "",
@@ -73,9 +73,13 @@ export function applyPresetToState(state, preset, profile, subGateResolver) {
   state.leymannWeekly = Boolean(preset.leymannWeekly);
   state.leymannSixMonths = Boolean(preset.leymannSixMonths);
   const qLen = profile?.popperian_questions?.length || 4;
-  const fallbackChecks = Array(qLen).fill(isDemo);
-  state.popperianChecks = [...(preset.popperianChecks || fallbackChecks)].slice(0, qLen);
-  while (state.popperianChecks.length < qLen) state.popperianChecks.push(isDemo);
+  if (!isDemo && (!Array.isArray(preset.popperianChecks) || preset.popperianChecks.every((v) => v === false || v === null))) {
+    state.popperianChecks = Array(qLen).fill(null);
+  } else {
+    const srcChecks = Array.isArray(preset.popperianChecks) ? preset.popperianChecks : Array(qLen).fill(isDemo);
+    state.popperianChecks = srcChecks.slice(0, qLen).map((v) => (v === true ? true : (v === false ? false : null)));
+    while (state.popperianChecks.length < qLen) state.popperianChecks.push(isDemo ? true : null);
+  }
   state.goldenBridgeAccepted = true;
   state.gardenLeaveAccepted = profile?.golden_bridge?.garden_leave_enabled !== false;
   const rawTenure = Number(preset.antiguedad ?? 0) || 0;

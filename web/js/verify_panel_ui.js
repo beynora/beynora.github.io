@@ -3,6 +3,8 @@
 
 import { t } from "./i18n.js";
 import { formatMxnFromCents } from "./sheet_renderer.js";
+import { buildVerifyCliCommand } from "./verify_controller.js";
+import { svgIcon } from "./icons.js";
 import {
   escHtml,
   formatFileSizeShort,
@@ -45,15 +47,18 @@ export function renderVerifyResult(containerEl, res) {
   const expLine = res.expectedSha256
     ? `<div class="fh ltr-iso" dir="ltr"><b>Ref:</b> ${escHtml(res.expectedSha256)}</div>`
     : "";
+  const iconName = status === "valid" ? "check" : (status === "tampered" || status === "mismatch" ? "cross" : "alert");
   containerEl.className = `verify-card status-${escHtml(status)}`;
-  containerEl.innerHTML = `<div class="verify-title">${escHtml(headline)}</div>${metaLine}${compLine}${expLine}`;
+  containerEl.innerHTML = `<div class="verify-title">${svgIcon(iconName)} ${escHtml(headline)}</div>${metaLine}${compLine}${expLine}`;
 }
 
 export function renderVerifyForensicPanel($, session) {
   const card = $("verifyForensicCard");
   const empty = $("verifyRightEmpty");
+  const compareWrap = $("verifyFactsCompareWrap");
   if (!card) return;
   if (!session || !session.receipt) {
+    compareWrap?.classList.add("hidden");
     card.classList.add("hidden");
     card.innerHTML = "";
     if (empty) {
@@ -83,9 +88,8 @@ export function renderVerifyForensicPanel($, session) {
   const yesNo = (b) => (b ? t("historyYes") : t("historyNo"));
   const rawDigest = String(r.facts_digest || "").trim();
   const isHexDigest = /^[0-9a-f]{64}$/i.test(rawDigest);
-  const factsLabel = t("vfFactsSealed") !== "vfFactsSealed"
-    ? t("vfFactsSealed")
-    : (isHexDigest ? t("vfFactsDigest") : "Relato sellado");
+  compareWrap?.classList.toggle("hidden", isHexDigest);
+  const factsLabel = isHexDigest ? t("vfFactsDigest") : t("vfFactsSealedText");
 
   const fieldsHtml = [
     kvRow(t("vfClaimant"), r.claimant_name),
@@ -119,7 +123,8 @@ export function renderVerifyForensicPanel($, session) {
     : `<p class="fh mt6">${escapeHtmlInline(t("verifyDropFileHint"))}</p>`;
 
   const schemaLabel = translateSchemaName(session.schema || "v2");
-  card.innerHTML = `<div class="ch"><span>${escHtml(t("verifySummaryTitle"))}</span><span>${escHtml(schemaLabel)}</span></div><p class="fh mt6">${escHtml(t("verifyJsonLoaded").replace("{schema}", schemaLabel).replace("{n}", String(session.attachedFiles.length)))}</p><div class="fh mt6"><b>${escHtml(t("historyColDate"))}:</b> ${escHtml(r.date || "-")} · <b>${escHtml(t("historyColScope"))}:</b> ${escHtml(translateScopeEnum(r.scope))}</div><div class="fh ltr-iso hash-value mt6" dir="ltr"><b class="hash-label" dir="ltr">SHA-256:</b> ${escHtml(session.computedSha256)}</div><div class="vf-grid mt6">${fieldsHtml}</div><div class="kit-sub mt6">${escHtml(t("vfAttachments"))} (${session.attachedFiles.length})</div>${filesHtml}`;
+  const cliCmd = buildVerifyCliCommand(session.receiptFileName);
+  card.innerHTML = `<div class="ch"><span>${escHtml(t("verifySummaryTitle"))}</span><span>${escHtml(schemaLabel)}</span></div><p class="fh mt6">${escHtml(t("verifyJsonLoaded").replace("{schema}", schemaLabel).replace("{n}", String(session.attachedFiles.length)))}</p><div class="fh mt6"><b>${escHtml(t("historyColDate"))}:</b> ${escHtml(r.date || "-")} · <b>${escHtml(t("historyColScope"))}:</b> ${escHtml(translateScopeEnum(r.scope))}</div><div class="fh ltr-iso hash-value mt6" dir="ltr"><b class="hash-label" dir="ltr">SHA-256:</b> ${escHtml(session.computedSha256)}</div><div class="vf-grid mt6">${fieldsHtml}</div><div class="kit-sub mt6">${escHtml(t("vfAttachments"))} (${session.attachedFiles.length})</div>${filesHtml}<div class="verify-cli-box mt6"><span class="fh">${escHtml(t("verifyCliLbl"))}</span><div class="fl-row mt6"><code id="verifyCliCmdText" class="ltr-iso" dir="ltr">${escHtml(cliCmd)}</code><button type="button" id="btnCopyVerifyCli" class="btn-apple btn-apple-secondary btn-compact">${escHtml(t("verifyCliCopy"))}</button></div><div id="verifyCliCopyStatus" class="fh" role="status"></div></div>`;
 }
 
 function escapeSize(bytes) {

@@ -38,6 +38,8 @@ pub struct DagState {
     #[serde(default)]
     pub leymann_six_months: bool,
     pub popperian_passed: bool,
+    #[serde(default)]
+    pub popperian_unanswered: bool,
     pub fiduciary_gate_active: bool,
     pub golden_bridge_accepted: bool,
     pub settlement_cents: u64,
@@ -64,6 +66,7 @@ impl Default for DagState {
             leymann_weekly_freq: false,
             leymann_six_months: false,
             popperian_passed: true,
+            popperian_unanswered: false,
             fiduciary_gate_active: true,
             golden_bridge_accepted: true,
             settlement_cents: 0,
@@ -139,6 +142,10 @@ pub struct DagEvaluation {
     pub fail_fast_reason: Option<String>,
     #[serde(default)]
     pub blocking_reasons: Vec<String>,
+    #[serde(default)]
+    pub node_completed: [bool; 5],
+    #[serde(default)]
+    pub popperian_unanswered: bool,
 }
 
 /// Evalúa el grafo acíclico dirigido usando la fecha UTC actual.
@@ -169,31 +176,39 @@ pub fn evaluate_dag_on_date(state: &DagState, today_ymd: (i32, u32, u32)) -> Dag
         }
     };
 
+    let node0_ok = !state.claimant_name.trim().is_empty()
+        && !state.entity_name.trim().is_empty()
+        && !state.evidence_channel.trim().is_empty()
+        && date_ok
+        && state.fact_description.trim().chars().count() >= 15;
+    let node1_ok = !state.selected_markers.is_empty();
+    let node2_ok = state.popperian_passed && !state.popperian_unanswered;
+    let node3_ok = state.fiduciary_gate_active && sub_gate_valid;
+    let node4_ok = state.golden_bridge_accepted;
+    let node_completed = [node0_ok, node1_ok, node2_ok, node3_ok, node4_ok];
+
     let mut blocking_nodes: Vec<(DagNode, String)> = Vec::new();
-    if state.claimant_name.trim().is_empty()
-        || state.entity_name.trim().is_empty()
-        || state.evidence_channel.trim().is_empty()
-        || !date_ok
-        || state.fact_description.trim().chars().count() < 15
-    {
+    if !node0_ok {
         blocking_nodes.push((
             DagNode::Node0ObservableFact,
             "Para que este documento tenga valor fiduciario pleno, indica promovente/tutor, entidad destinataria, canal comprobable, fecha cierta y hechos objetivos (>= 15 caracteres).".to_string(),
         ));
     }
-    if state.selected_markers.is_empty() {
+    if !node1_ok {
         blocking_nodes.push((
             DagNode::Node1Lipt5dMarkers,
             "Selecciona al menos una conducta observable (LIPT-5D) para tipificar la contingencia.".to_string(),
         ));
     }
-    if !state.popperian_passed {
-        blocking_nodes.push((
-            DagNode::Node2PopperianFilter,
-            "La criba de doble rasero no se satisfizo; la conducta aparenta ser un criterio general y no un trato hostil asimétrico.".to_string(),
-        ));
+    if !node2_ok {
+        let pop_msg = if state.popperian_unanswered {
+            "Responde las 4 preguntas objetivas para continuar."
+        } else {
+            "La criba de doble rasero no se satisfizo; la conducta aparenta ser un criterio general y no un trato hostil asimétrico."
+        };
+        blocking_nodes.push((DagNode::Node2PopperianFilter, pop_msg.to_string()));
     }
-    if !state.fiduciary_gate_active || !sub_gate_valid {
+    if !node3_ok {
         let msg = if !sub_gate_valid {
             "Selecciona una vía fiduciaria (sub_gate) válida para el perfil activo."
         } else {
@@ -201,7 +216,7 @@ pub fn evaluate_dag_on_date(state: &DagState, today_ymd: (i32, u32, u32)) -> Dag
         };
         blocking_nodes.push((DagNode::Node3FiduciaryGate, msg.to_string()));
     }
-    if !state.golden_bridge_accepted {
+    if !node4_ok {
         blocking_nodes.push((
             DagNode::Node4GoldenBridge,
             "Activa la propuesta de salida pacífica (Puente de Oro / Medidas Cautelares) para emitir la Cédula.".to_string(),
@@ -218,6 +233,8 @@ pub fn evaluate_dag_on_date(state: &DagState, today_ymd: (i32, u32, u32)) -> Dag
             classification,
             fail_fast_reason,
             blocking_reasons,
+            node_completed,
+            popperian_unanswered: state.popperian_unanswered,
         };
     }
 
@@ -228,6 +245,8 @@ pub fn evaluate_dag_on_date(state: &DagState, today_ymd: (i32, u32, u32)) -> Dag
         classification,
         fail_fast_reason: None,
         blocking_reasons: Vec::new(),
+        node_completed,
+        popperian_unanswered: false,
     }
 }
 

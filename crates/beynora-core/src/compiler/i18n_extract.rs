@@ -150,17 +150,27 @@ pub fn extract_t_keys_from_source(source: &str) -> Vec<String> {
     keys.into_iter().collect()
 }
 
-/// Escanea todos los `.js` en `js_dir` (sin recursión oculta, orden determinista) y retorna claves únicas ordenadas.
+fn collect_js_paths_recursive(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> Result<(), String> {
+    let entries = fs::read_dir(dir)
+        .map_err(|e| format!("Error leyendo {}: {}", dir.display(), e))?;
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_dir() {
+            collect_js_paths_recursive(&p, out)?;
+        } else if p.extension().and_then(|e| e.to_str()) == Some("js") {
+            out.push(p);
+        }
+    }
+    Ok(())
+}
+
+/// Escanea todos los `.js` en `js_dir` y sus subdirectorios en orden determinista y retorna claves únicas ordenadas.
 pub fn extract_js_t_keys(js_dir: &Path) -> Result<Vec<String>, String> {
     if !js_dir.exists() {
         return Ok(Vec::new());
     }
-    let mut paths: Vec<_> = fs::read_dir(js_dir)
-        .map_err(|e| format!("Error leyendo {}: {}", js_dir.display(), e))?
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("js"))
-        .collect();
+    let mut paths = Vec::new();
+    collect_js_paths_recursive(js_dir, &mut paths)?;
     paths.sort();
 
     let mut all = BTreeSet::new();

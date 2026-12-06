@@ -27,6 +27,24 @@ import { evaluateDag, DagClassification, DagNode } from "../web/js/dag_engine.js
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, "..");
+
+if (!globalThis.__BEYNORA_DATA__) {
+  const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT_DIR, rel), "utf-8"));
+  const rulesRaw = readJson("profiles/forensic_rules.json");
+  const corp = readJson("profiles/corporate_labor.json");
+  const school = readJson("profiles/k12_school_bullying.json");
+  globalThis.__BEYNORA_DATA__ = {
+    lang: { code: "es", slug: "es-mx", jurisdiction_id: "MX", defaultJurisdiction: "MX", direction: "ltr", locale: "es_MX", currency: "MXN", page_size: "letter", prescriptionWarnDays: 45, status: "human" },
+    strings: readJson("languages/es/strings.json"),
+    presets: Object.values(readJson("languages/es/presets.json")),
+    profiles: { corporate_labor: corp, k12_school_bullying: school },
+    forensicRules: rulesRaw.rules || [],
+    redFlagTerms: rulesRaw.red_flag_terms || [],
+    emergencyTriageTerms: rulesRaw.emergency_triage_terms || [],
+    guide: readJson("languages/es/guide.json")
+  };
+}
 
 test("Isomorphic Fiduciary Tax Parity against Golden Cases (Named Parameters)", () => {
   const jsonPath = path.join(__dirname, "calibration_golden_cases.json");
@@ -189,6 +207,32 @@ test("Isomorphic DAG Engine Parity across Positive and Negative Controls", () =>
   });
   assert.equal(badGate.canEmitCedula, false);
   assert.equal(badGate.currentUnlockedNode, DagNode.Node3FiduciaryGate);
+  assert.deepEqual(acc.nodeCompleted, [true, true, true, true, true]);
+  assert.deepEqual(noBridge.nodeCompleted, [true, true, true, true, false]);
+
+  const unans = evaluateDag({
+    claimantName: "Ana",
+    entityName: "Corp",
+    evidenceChannel: "Correo",
+    hasCertainDate: true,
+    factDescription: "Hechos verificables con evidencia.",
+    selectedMarkers: ["LIPT_12"],
+    popperianPassed: false,
+    popperianUnanswered: true
+  });
+  assert.equal(unans.canEmitCedula, false);
+  assert.equal(unans.popperianUnanswered, true);
+  assert.equal(unans.nodeCompleted[2], false);
+  assert.notEqual(unans.failFastReason, evaluateDag({
+    claimantName: "Ana",
+    entityName: "Corp",
+    evidenceChannel: "Correo",
+    hasCertainDate: true,
+    factDescription: "Hechos verificables con evidencia.",
+    selectedMarkers: ["LIPT_12"],
+    popperianPassed: false,
+    popperianUnanswered: false
+  }).failFastReason);
 });
 
 test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async () => {

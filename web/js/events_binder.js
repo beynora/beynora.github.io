@@ -3,9 +3,9 @@
 import { t } from "./i18n.js";
 import { computeFileSha256, downloadCanonicalReceiptJson } from "./crypto_ots.js";
 import { bindPrePrintModal, buildMinuta15m, buildActaIt, buildLawyerSummaryText, copyTextToClipboard, setPaperGeometry } from "./print_guard.js";
-import { verifyReceiptIntoSession, verifyHashInputInSession, verifyEvidenceFileInSession } from "./verify_controller.js";
+import { verifyReceiptIntoSession, verifyHashInputInSession, verifyEvidenceFilesBatchInSession, compareFactsTextInSession, buildVerifyCliCommand } from "./verify_controller.js";
 import { renderVerifyResult, renderVerifyForensicPanel } from "./verify_panel_ui.js";
-import { syncEntryViewDom } from "./case_ui_sync.js";
+import { syncEntryViewDom, syncOverlayInertState } from "./case_ui_sync.js";
 
 export function resolveSubGate(prof, current) {
   const s = prof?.sub_gates || [];
@@ -33,17 +33,9 @@ function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPr
 
   const goBackToEntry = () => {
     setMenuOpen(false);
-    wizard?.transitionUiState({ entryView: "entry", mode: "prepare", step: 1 });
+    wizard?.transitionUiState({ entryView: "entry", mode: "cedula", step: 1 });
     syncEntryViewDom($, state);
   };
-
-  document.querySelectorAll(".mode-tab").forEach((tab) =>
-    tab.addEventListener("click", () => {
-      setMenuOpen(false);
-      wizard?.setMode(tab.dataset.mode);
-      syncEntryViewDom($, state);
-    })
-  );
 
   $("btnBackToEntry")?.addEventListener("click", goBackToEntry);
   $("brandWordmark")?.addEventListener("click", () => {
@@ -58,6 +50,22 @@ function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPr
     if (menuPop && !menuPop.classList.contains("hidden") && !menuPop.contains(e.target) && e.target !== menuBtn) {
       setMenuOpen(false);
     }
+  });
+
+  $("linkGuidePortable")?.addEventListener("click", (e) => {
+    if (typeof window !== "undefined" && window.location.protocol === "file:") {
+      const dlg = $("portableGuideModal");
+      if (dlg && typeof dlg.showModal === "function") {
+        e.preventDefault();
+        setMenuOpen(false);
+        dlg.showModal();
+        syncOverlayInertState();
+      }
+    }
+  });
+  $("btnClosePortableGuide")?.addEventListener("click", () => {
+    $("portableGuideModal")?.close?.();
+    syncOverlayInertState();
   });
 
   const langPrefix = globalThis.__BEYNORA_DATA__?.lang?.navPrefix ?? "";
@@ -100,19 +108,25 @@ function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPr
     recalculateAll();
   });
 
-  $("selectPaperSize")?.addEventListener("change", (e) => {
-    state.paperSize = e.target.value === "letter" ? "letter" : "A4";
+  const applyPaperChoice = (nextVal) => {
+    state.paperSize = nextVal === "letter" ? "letter" : "A4";
     setPaperGeometry(state.paperSize);
     setMenuOpen(false);
     updateScopeUi();
     recalculateAll();
+  };
+
+  $("selectPaperSize")?.addEventListener("change", (e) => applyPaperChoice(e.target.value));
+  $("prePrintPaperSeg")?.addEventListener("click", (e) => {
+    const opt = e.target?.closest?.("button[data-paper-opt]")?.dataset?.paperOpt;
+    if (opt) applyPaperChoice(opt);
   });
 
   return { setMenuOpen, openBlankScope: (scope) => {
     clearVolatileStateSync("workspace");
     state.ambito = scope;
     state.subGate = scope === "laboral" ? resolveSubGate(activeProfile(), "") : "";
-    wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
+    wizard?.transitionUiState({ entryView: "workspace", mode: "cedula", step: 1 });
     syncInputsFromState();
     updateScopeUi();
     recalculateAll();
@@ -162,24 +176,23 @@ function bindMountRootDelegation(ctx, nav) {
 
     const btn = e.target?.closest?.("button");
     if (!btn) return;
+    if (btn.dataset.entryScope) {
+      nav.openBlankScope(btn.dataset.entryScope);
+      return;
+    }
+    if (btn.dataset.entryPreset) {
+      loadPreset(btn.dataset.entryPreset);
+      wizard?.transitionUiState({ entryView: "workspace", mode: "cedula", step: 1 });
+      syncEntryViewDom($, state);
+      return;
+    }
+    if (btn.dataset.entryAction === "verify" || btn.id === "btnEntryVerify") {
+      wizard?.transitionUiState({ entryView: "workspace", mode: "verify" });
+      syncEntryViewDom($, state);
+      renderVerifyForensicPanel($, verifySession);
+      return;
+    }
     switch (btn.id) {
-      case "btnEntryPrepareLabor": nav.openBlankScope("laboral"); break;
-      case "btnEntryPrepareSchool": nav.openBlankScope("escolar"); break;
-      case "btnEntryDemoLabor":
-        loadPreset("G-01");
-        wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
-        syncEntryViewDom($, state);
-        break;
-      case "btnEntryDemoSchool":
-        loadPreset("G-11");
-        wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
-        syncEntryViewDom($, state);
-        break;
-      case "btnEntryVerify":
-        wizard?.transitionUiState({ entryView: "workspace", mode: "verify" });
-        syncEntryViewDom($, state);
-        renderVerifyForensicPanel($, verifySession);
-        break;
       case "btnNewCase":
         clearVolatileStateSync("workspace");
         updateScopeUi();
@@ -231,6 +244,12 @@ function bindMountRootDelegation(ctx, nav) {
         if (status) status.textContent = ok ? t("actaItCopied") : t("minutaCopyError");
         break;
       }
+      case "btnCopyVerifyCli": {
+        const ok = await copyTextToClipboard(buildVerifyCliCommand(verifySession.receiptFileName));
+        const status = $("verifyCliCopyStatus");
+        if (status) status.textContent = ok ? t("verifyCliCopied") : t("minutaCopyError");
+        break;
+      }
       default: break;
     }
   });
@@ -260,7 +279,47 @@ function bindMountRootDelegation(ctx, nav) {
       const res = verifyHashInputInSession(verifySession, el.value);
       renderVerifyResult(out, res);
       renderVerifyForensicPanel($, verifySession);
+      return;
     }
+    if (el.id === "inputVerifyFactsCompare") {
+      const box = $("verifyFactsCompareResult");
+      if (!box) return;
+      const res = compareFactsTextInSession(verifySession, el.value);
+      box.classList.toggle("hidden", !res);
+      box.textContent = res ? res.detail : "";
+    }
+  });
+
+  const runVerifyEvidenceBatch = async (files) => {
+    const out = $("verifySealResult");
+    if (!files?.length || !out) return;
+    try {
+      const res = await verifyEvidenceFilesBatchInSession(verifySession, files, $("inputVerifyHash")?.value || "");
+      renderVerifyResult(out, res.lastResult || res);
+      renderVerifyForensicPanel($, verifySession);
+    } catch (err) {
+      verifySession.lastFileResult = { ok: false, status: "invalid", detail: `⚠️ ${err.message}` };
+      renderVerifyResult(out, verifySession.lastFileResult);
+      renderVerifyForensicPanel($, verifySession);
+    }
+  };
+
+  root.addEventListener("dragover", (e) => {
+    const dz = e.target?.closest?.("#verifyEvidenceDropzone");
+    if (!dz) return;
+    e.preventDefault();
+    dz.classList.add("drag-over");
+  });
+  root.addEventListener("dragleave", (e) => {
+    const dz = e.target?.closest?.("#verifyEvidenceDropzone");
+    if (dz) dz.classList.remove("drag-over");
+  });
+  root.addEventListener("drop", async (e) => {
+    const dz = e.target?.closest?.("#verifyEvidenceDropzone");
+    if (!dz) return;
+    e.preventDefault();
+    dz.classList.remove("drag-over");
+    await runVerifyEvidenceBatch(e.dataTransfer?.files);
   });
 
   root.addEventListener("change", async (e) => {
@@ -303,7 +362,7 @@ function bindMountRootDelegation(ctx, nav) {
       const out = $("verifySealResult");
       if (!file || !out) return;
       try {
-        const res = await verifyReceiptIntoSession(verifySession, await file.text(), $("inputVerifyHash")?.value || "");
+        const res = await verifyReceiptIntoSession(verifySession, await file.text(), $("inputVerifyHash")?.value || "", file.name);
         renderVerifyResult(out, res);
         renderVerifyForensicPanel($, verifySession);
       } catch {
@@ -316,17 +375,8 @@ function bindMountRootDelegation(ctx, nav) {
       return;
     }
     if (el.id === "inputVerifyEvidenceFile") {
-      const file = el.files?.[0];
-      const out = $("verifySealResult");
-      if (!file || !out) return;
       try {
-        const res = await verifyEvidenceFileInSession(verifySession, file, $("inputVerifyHash")?.value || "");
-        renderVerifyResult(out, res);
-        renderVerifyForensicPanel($, verifySession);
-      } catch (err) {
-        verifySession.lastFileResult = { ok: false, status: "invalid", detail: `⚠️ ${err.message}` };
-        renderVerifyResult(out, verifySession.lastFileResult);
-        renderVerifyForensicPanel($, verifySession);
+        await runVerifyEvidenceBatch(el.files);
       } finally {
         el.value = "";
       }

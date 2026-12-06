@@ -1,0 +1,29 @@
+/* web/css/mobile.css — Ergonomía móvil 360px: cabecera N=3 Fitts, <=2 barras, 0 traslape y flujo limpio */
+@media (max-width:768px){
+  body{overflow-x:hidden}
+  .apple-toolbar{min-height:48px;max-height:56px;padding:2px 6px;gap:6px;flex-wrap:nowrap}
+  body[data-entry="workspace"] #brandWordmark{display:none}
+  body[data-entry="workspace"] #btnBackToEntry{display:inline-flex;min-height:48px;min-width:48px;padding:4px 10px;font-size:12px;flex-shrink:0}
+  .toolbar-leading{font-size:13px;letter-spacing:-.2px;flex-shrink:0;min-height:48px;min-width:48px}
+  .toolbar-trailing{gap:6px;flex-shrink:0}
+  .toolbar-trailing .btn-apple{min-height:48px;min-width:48px;padding:4px 10px;font-size:12px}
+  .webview-banner{padding:3px 8px;font-size:11px;line-height:1.2}
+  .jurisdiction-badge-bar{padding:3px 8px;justify-content:center}
+  .jurisdiction-badge{font-size:11px;padding:2px 8px}
+  body[data-entry="workspace"][data-mode="cedula"]:not([data-step="5"]) .mobile-view-bar{display:flex;padding:3px 8px;gap:6px}
+  .mobile-view-bar button{flex:1;min-height:48px;padding:4px 6px}
+  .case-utility-bar{gap:6px;flex-wrap:nowrap}
+  .entry-screen{justify-content:flex-start;padding:14px 10px}
+  .entry-cards-grid{grid-template-columns:1fr}
+  .anchor-strip{font-size:11px;padding:4px 8px}
+  .workspace-grid,.workspace-verify{grid-template-columns:1fr;flex:1;min-height:0;padding:6px 8px;gap:8px;overflow-y:auto}
+  body[data-step="5"] .workspace-grid{display:block;height:auto;overflow-y:auto}
+  body[data-mobile-pane="inspector"]:not([data-step="5"]) .parchment-desk{display:none}
+  body[data-step="5"] .parchment-desk{display:flex;flex-direction:column;padding-top:4px;padding-bottom:16px}
+  body[data-mobile-pane="sheet"]:not([data-step="5"]) .apple-inspector{display:none}
+  .apple-inspector,.parchment-desk{padding:4px 8px 16px;gap:6px;border-inline-end:none}
+  .step-nav-footer{position:static;margin-top:8px;padding:8px 0 4px}
+  .card{padding:6px 8px}.ch{margin-bottom:4px;font-size:10.5px}.ff{margin-bottom:5px}.mt6{margin-top:4px}.fl{margin-bottom:2px}
+  .seg button,.step-pill{min-height:48px;padding:4px 5px;font-size:11px}
+  .r2{grid-template-columns:1fr}
+}

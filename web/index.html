@@ -9,41 +9,45 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/sheet.css">
+  <link rel="stylesheet" href="css/mobile.css">
   <link rel="stylesheet" href="css/print.css" media="print">
 </head>
-<body data-mobile-pane="inspector" data-mode="prepare" data-entry="entry">
+<body data-mobile-pane="inspector" data-mode="cedula" data-step="1" data-entry="entry">
   <header class="apple-toolbar site-header no-print">
-    <button type="button" id="brandWordmark" class="toolbar-leading suite-brand">🛡️ Beynora</button>
-    <div id="modeSwitchTabs" class="toolbar-center mode-switch" role="tablist" aria-label="Modes">
-      <button type="button" id="tabModePrepare" class="mode-tab active" data-mode="prepare" role="tab" aria-selected="true" aria-controls="modePrepare" data-i18n="modePrepare"></button>
-      <button type="button" id="tabModeDesk" class="mode-tab" data-mode="desk" role="tab" aria-selected="false" aria-controls="modeDesk" data-i18n="modeDesk"></button>
-      <button type="button" id="tabModeVerify" class="mode-tab" data-mode="verify" role="tab" aria-selected="false" aria-controls="modeVerify" data-i18n="modeVerify"></button>
-    </div>
+    <button type="button" id="btnBackToEntry" class="btn-apple btn-apple-secondary hidden" data-i18n="entryBackBtn"></button>
+    <button type="button" id="brandWordmark" class="toolbar-leading suite-brand"><svg class="ico" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5L13.5 3.5V7.5C13.5 10.9 11.1 13.7 8 14.5C4.9 13.7 2.5 10.9 2.5 7.5V3.5L8 1.5Z"/></svg> Beynora</button>
     <div class="toolbar-trailing">
-      <button type="button" id="btnBackToEntry" class="btn-apple btn-apple-secondary hidden" data-i18n="entryBackBtn"></button>
       <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth"></button>
       <button type="button" id="btnCaseMenu" class="btn-apple btn-apple-secondary" aria-expanded="false" aria-controls="caseMenuPopover" data-i18n="btnCaseMenu"></button>
     </div>
     <div id="caseMenuPopover" class="case-menu-popover hidden" role="dialog" aria-label="Case options">
       <div class="ch"><span data-i18n="lblCaseMenuTitle"></span><span id="localeSettingsSummary">ES · MX</span></div>
       <div class="case-menu-section">
+        <span class="ch" data-i18n="caseSectionDocRegion"></span>
+        <div class="ff">
+          <label for="selectJurisdiction" class="fl" data-i18n="lblJurisdictionSelect"></label>
+          <select id="selectJurisdiction" class="toolbar-select wf"><option value="UNIVERSAL" data-i18n="jurisdictionUniversal"></option><option value="NATIVE" data-i18n="jurisdictionNative"></option></select>
+        </div>
+        <div class="ff">
+          <label for="selectPaperSize" class="fl" data-i18n="selectPaperLbl"></label>
+          <select id="selectPaperSize" class="toolbar-select wf"><option value="A4">A4</option><option value="letter">Letter</option></select>
+        </div>
         <div class="ff">
           <label for="selectLang" class="fl" data-i18n="lblLangSelect"></label>
           <select id="selectLang" class="toolbar-select wf"><option value="es-mx">ES</option><option value="en-us">EN</option><option value="fr-fr">FR</option><option value="he-il">HE</option></select>
         </div>
         <div id="fileProtocolLangNotice" class="red-flag-box hidden" role="status"></div>
-        <div class="ff">
-          <label for="selectJurisdiction" class="fl" data-i18n="lblJurisdictionSelect"></label>
-          <select id="selectJurisdiction" class="toolbar-select wf"><option value="UNIVERSAL" data-i18n="jurisdictionUniversal"></option><option value="NATIVE" data-i18n="jurisdictionNative"></option></select>
+      </div>
+      <div class="case-menu-section">
+        <span class="ch" data-i18n="caseSectionSession"></span>
+        <div class="case-menu-links">
+          <a id="linkGuidePortable" class="btn-link" href="guia/index.html" target="_blank" rel="noopener" data-i18n="linkGuidePortable"></a>
+          <a id="linkSha256Sums" class="btn-link" href="SHA256SUMS.txt" target="_blank" rel="noopener" data-i18n="linkSha256Sums"></a>
         </div>
-      </div>
-      <div class="case-menu-section case-menu-links">
-        <a id="linkGuidePortable" class="btn-link" href="guia/index.html" target="_blank" rel="noopener" data-i18n="linkGuidePortable"></a>
-        <a id="linkSha256Sums" class="btn-link" href="SHA256SUMS.txt" target="_blank" rel="noopener" data-i18n="linkSha256Sums"></a>
-      </div>
-      <div id="panicZone" class="panic-zone">
-        <span class="fh" data-i18n="panicSectionLabel"></span>
-        <button type="button" id="btnPanic" class="btn-apple btn-apple-subtle-danger wf" data-i18n="btnPanic"></button>
+        <div id="panicZone" class="panic-zone">
+          <span class="fh" data-i18n="panicSectionLabel"></span>
+          <button type="button" id="btnPanic" class="btn-apple btn-apple-subtle-danger wf" data-i18n="btnPanicFull"></button>
+        </div>
       </div>
     </div>
   </header>
@@ -53,12 +57,6 @@
   <div id="draftLegalBannerSlot"></div>
 
   <div id="appMountRoot" class="app-mount-root"></div>
-
-  <nav id="mobileModeDock" class="mobile-mode-dock no-print hidden" role="tablist" aria-label="Modes">
-    <button type="button" class="mode-tab active" data-mode="prepare" role="tab" aria-selected="true" data-i18n="modePrepare"></button>
-    <button type="button" class="mode-tab" data-mode="desk" role="tab" aria-selected="false" data-i18n="modeDesk"></button>
-    <button type="button" class="mode-tab" data-mode="verify" role="tab" aria-selected="false" data-i18n="modeVerify"></button>
-  </nav>
 
   <dialog id="feedbackModal" class="apple-dialog no-print">
     <h3 class="dlg-title" data-i18n="fbTitle"></h3>
@@ -95,10 +93,11 @@
       <li data-i18n="ppB3"></li>
     </ul>
     <div class="ff">
-      <label for="selectPaperSize" class="fl" data-i18n="selectPaperLbl"></label>
-      <select id="selectPaperSize" class="toolbar-select wf"><option value="A4">A4</option><option value="letter">Letter</option></select>
+      <span class="fl" data-i18n="selectPaperLbl"></span>
+      <div id="prePrintPaperSeg" class="seg" role="group"><button type="button" data-paper-opt="A4">A4</button><button type="button" data-paper-opt="letter">Letter</button></div>
     </div>
     <p id="prePrintMobileGuide" class="fh" data-i18n="mobilePrintGuide"></p>
+    <div id="prePrintOpsecNote" class="red-flag-box hidden" role="note"></div>
     <div id="prePrintOverflowWarn" class="red-flag-box hidden"></div>
     <div class="dlg-btns mt6 dlg-end"><button type="button" id="btnCancelPrint" class="btn-apple btn-apple-secondary" data-i18n="btnBack"></button><button type="button" id="btnConfirmPrint" class="btn-apple btn-apple-primary" data-i18n="btnPrintNow"></button></div>
   </dialog>
@@ -118,6 +117,28 @@
     <div id="liptCatalogBody" class="lipt-catalog-body mt6"></div>
     <div class="dlg-btns mt6 dlg-end">
       <button type="button" id="btnCloseLiptModal" class="btn-apple btn-apple-primary" data-i18n="btnClose"></button>
+    </div>
+  </dialog>
+
+  <dialog id="portableGuideModal" class="apple-dialog no-print">
+    <h3 class="dlg-title" data-i18n="pgTitle"></h3>
+    <p class="fh mt6" data-i18n="pgIntro"></p>
+    <div class="ff mt6">
+      <span class="fl" data-i18n="pgHashTitle"></span>
+      <pre class="stealth-log ltr-iso mt6" dir="ltr">sha256sum archivo.pdf
+Get-FileHash .\archivo.pdf -Algorithm SHA256
+beynora-core --verify-receipt ".\recibo.json"</pre>
+    </div>
+    <div class="ff mt6">
+      <span class="fl" data-i18n="pgLadderTitle"></span>
+      <p class="fh" data-i18n="pgLadderBody"></p>
+    </div>
+    <div class="ff mt6">
+      <span class="fl" data-i18n="pgLawyerTitle"></span>
+      <p class="fh" data-i18n="pgLawyerBody"></p>
+    </div>
+    <div class="dlg-btns mt6 dlg-end">
+      <button type="button" id="btnClosePortableGuide" class="btn-apple btn-apple-primary" data-i18n="btnClose"></button>
     </div>
   </dialog>
 

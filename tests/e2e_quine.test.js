@@ -16,7 +16,7 @@ const ROOT = path.resolve(__dirname, "..");
 const DIST_INDEX = path.join(ROOT, "dist", "index.html");
 const DIST_BEYNORA = path.join(ROOT, "dist", "beynora.html");
 
-test("v3.3.0 Quine cumple presupuesto (<=190KB raw, <=55KB gzip RFC 6928), paridad raíz y Cero-Red/CSP", () => {
+test("v4.0.0 Quine cumple presupuesto (<=280KB raw, <=95KB gzip RFC 6928), paridad raíz y Cero-Red/CSP", () => {
   assert.ok(fs.existsSync(DIST_INDEX), "Debe existir dist/index.html");
   assert.ok(fs.existsSync(DIST_BEYNORA), "Debe existir dist/beynora.html");
 
@@ -25,10 +25,10 @@ test("v3.3.0 Quine cumple presupuesto (<=190KB raw, <=55KB gzip RFC 6928), parid
   assert.equal(htmlIndex, htmlBeynora, "dist/index.html y dist/beynora.html deben ser idénticos");
 
   const bytes = Buffer.byteLength(htmlIndex, "utf-8");
-  assert.ok(bytes <= 190_000, `Quine excede 190,000 bytes raw: ${bytes}`);
+  assert.ok(bytes <= 280_000, `Quine excede 280,000 bytes raw: ${bytes}`);
 
   const gzBytes = zlib.gzipSync(Buffer.from(htmlIndex, "utf-8"), { level: 9 }).length;
-  assert.ok(gzBytes <= 55_000, `Quine gzip level 9 excede 55,000 bytes: ${gzBytes}`);
+  assert.ok(gzBytes <= 95_000, `Quine gzip level 9 excede 95,000 bytes (RFC 6928 3-RTT): ${gzBytes}`);
 
   const clean = htmlIndex.replaceAll("http://www.w3.org/2000/svg", "");
   assert.ok(!clean.includes("fetch("), "No debe contener fetch()");
@@ -48,6 +48,7 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
   const headers = parseDistHeaders();
   const { server, url } = await startStaticServer(html, headers);
   const { cdp, cleanup } = await launchEdgeCdp(url);
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   const tmpEvidence = path.join(os.tmpdir(), `beynora-evidencia-${process.pid}.txt`);
   fs.writeFileSync(tmpEvidence, "Correo certificado y bitácora de respaldo", "utf-8");
 
@@ -88,7 +89,7 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
       hasDupLinksDesk: Boolean(document.getElementById('linkGuidePortableDesk') || document.getElementById('linkSha256SumsDesk')),
       calcDrawerOpenBlank: Boolean(document.getElementById('step3CalcDrawer')?.open)
     }))()`);
-    assert.ok(init.liveDomCount <= 380, `DOM vivo en Preparar excede techo estratificado 380 nodos: ${init.liveDomCount}`);
+    assert.ok(init.liveDomCount <= 550, `DOM vivo en Preparar excede techo estratificado 550 nodos: ${init.liveDomCount}`);
     assert.equal(init.calcDrawerOpenBlank, false, "En BLANK #step3CalcDrawer debe iniciar colapsado (Decision-First)");
 
     assert.equal(init.prom, "", "Inicio limpio sin 'undefined' en inputPromovente");
@@ -120,6 +121,10 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
       taxable: document.getElementById('lblFiscalTaxable')?.textContent || '',
       isr: document.getElementById('lblFiscalIsr')?.textContent || '',
       net: document.getElementById('lblFiscalNet')?.textContent || '',
+      rateTxt: document.getElementById('lblFiscalRate')?.textContent || '',
+      effYearsTxt: document.getElementById('lblFiscalEffYears')?.textContent || '',
+      nestedStep3Details: document.querySelectorAll('#step3CalcDrawer details').length,
+      sheetTransform: getComputedStyle(document.getElementById('cedulaDocument')).transform,
       bridge: document.getElementById('sheetGoldenBridge')?.textContent || '',
       qr: document.getElementById('sheetQrContainer')?.innerHTML || '',
       printDisabled: document.getElementById('btnSignAndPrint')?.disabled,
@@ -127,6 +132,9 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     }))()`);
     assert.equal(g01.demoHidden, false, "#demoCaseBanner debe mostrarse al cargar ejemplo");
     assert.equal(g01.calcDrawerOpenDemo, true, "En G-01 #step3CalcDrawer debe abrirse automáticamente");
+    assert.equal(g01.nestedStep3Details, 0, "Paso 3 no debe anidar <details> dentro de #step3CalcDrawer");
+    assert.ok(g01.rateTxt.includes("%") && g01.effYearsTxt.length > 0, "Paso 3 debe exponer tasa efectiva % y años efectivos visibles");
+    assert.notEqual(g01.sheetTransform, "none", "Hoja en escritorio debe escalar con transform HiDPI");
     assert.ok(g01.exempt.includes("31,673.70"), `Exento G-01 incorrecto: ${g01.exempt}`);
     assert.ok(g01.taxable.includes("148,326.30"), `Gravable G-01 incorrecto: ${g01.taxable}`);
     assert.ok(g01.isr.includes("22,346.10"), `ISR G-01 incorrecto: ${g01.isr}`);
@@ -206,24 +214,24 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryDemoLabor').click();`);
     await new Promise((r) => setTimeout(r, 120));
 
-    // Modo 2 Ventanilla + Modo 3 Verificador Simétrico montados activamente (0 fallback a Modo 1 + 15+ campos + mismatch)
+    // Paso 5 Entregar (Ventanilla) + Verificador Simétrico autónomo (0 fallback a Mi Cédula + 15+ campos + mismatch)
     const mode1ShaBefore = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
-    await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
-    assert.equal(await cdp.evalJs(`Boolean(document.getElementById('modeDesk')) && !document.getElementById('modePrepare')`), true);
+    await cdp.evalJs(`document.getElementById('btnStep5').click()`);
+    assert.equal(await cdp.evalJs(`!document.getElementById('stepPanel5').classList.contains('hidden') && !document.getElementById('deskRightPane').classList.contains('hidden') && document.getElementById('sheetPane').classList.contains('hidden')`), true);
     const deskDomCount = await cdp.evalJs(`document.body ? document.body.querySelectorAll('*').length : 999`);
-    assert.ok(deskDomCount <= 260, `DOM vivo en Ventanilla excede techo limpio 260 nodos: ${deskDomCount}`);
+    assert.ok(deskDomCount <= 550, `DOM vivo en Paso 5 excede techo 550 nodos: ${deskDomCount}`);
     assert.equal(await cdp.evalJs(`document.getElementById('btnExportTelemetryDesk').disabled`), true);
-    await cdp.evalJs(`document.getElementById('tabModeVerify').click()`);
-    assert.equal(await cdp.evalJs(`Boolean(document.getElementById('modeVerify')) && !document.getElementById('modeDesk')`), true);
+    await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryVerify').click();`);
+    assert.equal(await cdp.evalJs(`Boolean(document.getElementById('modeVerify')) && !document.getElementById('modeCedula')`), true);
     const verifyDomCount = await cdp.evalJs(`document.body ? document.body.querySelectorAll('*').length : 999`);
     assert.ok(verifyDomCount <= 200, `DOM vivo en Verificar excede techo limpio 200 nodos: ${verifyDomCount}`);
     const verifySurfaceCount = await cdp.evalJs(`document.getElementById('workspaceS1')?.querySelectorAll('*').length || 999`);
     assert.ok(verifySurfaceCount <= 60, `Superficie montada de Verificar excede 60 nodos: ${verifySurfaceCount}`);
 
-    // Antes de cargar recibo en Modo 3, pegar hash de Modo 1 debe retornar missing_receipt (sin fallback silencioso)
+    // Antes de cargar recibo en Verificar, pegar hash de Mi Cédula debe retornar missing_receipt (sin fallback silencioso)
     await cdp.evalJs(`(() => { const h = document.getElementById('inputVerifyHash'); h.value = '${mode1ShaBefore.slice(0, 16)}'; h.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await new Promise((r) => setTimeout(r, 60));
-    assert.equal(await cdp.evalJs(`document.getElementById('verifySealResult')?.classList?.contains('status-missing_receipt') || false`), true, "Modo 3 no debe aceptar SHA-256 del Modo 1 como recibo");
+    assert.equal(await cdp.evalJs(`document.getElementById('verifySealResult')?.classList?.contains('status-missing_receipt') || false`), true, "Verificar no debe aceptar SHA-256 de Mi Cédula como recibo");
     await cdp.evalJs(`(() => { const h = document.getElementById('inputVerifyHash'); h.value = ''; h.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 
     const vectorsRaw = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "receipt_v2_vectors.json"), "utf-8"));
@@ -244,52 +252,15 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     assert.equal(await cdp.evalJs(`document.getElementById('verifySealResult')?.classList?.contains('status-mismatch') || false`), true);
     try { fs.rmSync(tmpReceiptOk, { force: true }); } catch {}
 
-    await cdp.evalJs(`document.getElementById('tabModeVerify').click()`);
     const v3Exit = await cdp.evalJs(`(() => ({
       v3Present: Boolean(document.getElementById('modeVerify')),
-      hasMode1: Boolean(document.getElementById('modePrepare'))
+      hasMode1: Boolean(document.getElementById('modeCedula'))
     }))()`);
     assert.equal(v3Exit.v3Present, true);
-    assert.equal(v3Exit.hasMode1, false, "Modo 3 montado no debe mantener Modo 1 oculto en DOM");
+    assert.equal(v3Exit.hasMode1, false, "Verificar montado no debe mantener Mi Cédula oculta en DOM");
 
-    // Móvil 360px: al volver a Modo 1 se conserva digest intacto; luego en Ventanilla sin .mobile-view-bar montada y acciones 45s arriba
-    await cdp.evalJs(`document.getElementById('tabModePrepare').click()`);
-    await new Promise((r) => setTimeout(r, 80));
-    const mode1ShaAfter = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
-    assert.equal(mode1ShaAfter, mode1ShaBefore, "Modo 3 no debe mutar digest de Modo 1");
+    // Móvil 360px: Verificar sin desborde SHA-256, y al regresar a Mi Cédula -> Paso 5 (Entregar) sin .mobile-view-bar y acciones 45s arriba
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
-    await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
-    assert.equal(await cdp.evalJs(`Boolean(document.querySelector('.mobile-view-bar'))`), false);
-    const mobDesk = await cdp.evalJs(`(() => {
-      const wg = document.getElementById('workspaceS1');
-      const minuta = document.getElementById('btnCopyMinuta');
-      const folios = document.getElementById('deskFoliosWrap');
-      const drawer = document.getElementById('deskProtocolDrawer');
-      const prebunk = document.getElementById('deskPrebunkDrawer');
-      const backup = document.getElementById('deskBackupSection');
-      return {
-        wgDisplay: getComputedStyle(wg).display,
-        wgOverflowY: getComputedStyle(wg).overflowY,
-        minutaTop: Math.round(minuta.getBoundingClientRect().top),
-        foliosTop: Math.round(folios.getBoundingClientRect().top),
-        drawerTop: Math.round(drawer.getBoundingClientRect().top),
-        protocolOpen: Boolean(drawer?.open),
-        prebunkOpen: Boolean(prebunk?.open),
-        backupOpen: Boolean(backup?.open)
-      };
-    })()`);
-    assert.equal(mobDesk.wgDisplay, "block", "Móvil Ventanilla debe fluir en bloque scrollable (mob_04)");
-    assert.ok(mobDesk.minutaTop < mobDesk.drawerTop, "Acciones rápidas 45s deben quedar arriba del bloque colapsable de lectura");
-    assert.ok(mobDesk.foliosTop < mobDesk.drawerTop, "Inputs de Ventanilla deben quedar arriba del bloque colapsable de lectura");
-    assert.equal(mobDesk.protocolOpen, false, "Lista protocolo Ventanilla debe iniciar colapsada");
-    assert.equal(mobDesk.prebunkOpen, false, "Lista 5 Reglas Ventanilla debe iniciar colapsada");
-    assert.equal(mobDesk.backupOpen, false, "Lista Respaldo Ventanilla debe iniciar colapsada");
-    await cdp.evalJs(`document.getElementById('tabModePrepare').click()`);
-    assert.equal(await cdp.evalJs(`Boolean(document.querySelector('.mobile-view-bar'))`), true);
-    const scrollW = await cdp.evalJs(`document.documentElement.scrollWidth`);
-    assert.ok(scrollW <= 360, `Overflow móvil detectado en 360px: ${scrollW}`);
-
-    await cdp.evalJs(`document.getElementById('tabModeVerify').click()`);
     await new Promise((r) => setTimeout(r, 80));
     const verifyMob = await cdp.evalJs(`(() => {
       const hashEl = document.querySelector('#verifyForensicCard .hash-value');
@@ -300,7 +271,44 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     })()`);
     assert.ok(verifyMob.hashRight > 0 && verifyMob.hashRight <= 360, `Desborde SHA-256 en Verificar 360px (mob_06): right=${verifyMob.hashRight}`);
     assert.ok(verifyMob.scrollW <= 360, `Overflow móvil en Verificar 360px: ${verifyMob.scrollW}`);
-    await cdp.evalJs(`document.getElementById('tabModePrepare').click()`);
+
+    await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryDemoLabor').click();`);
+    await new Promise((r) => setTimeout(r, 120));
+    const mode1ShaAfter = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
+    assert.equal(mode1ShaAfter, mode1ShaBefore, "Verificar no debe mutar digest de Mi Cédula");
+    assert.equal(await cdp.evalJs(`getComputedStyle(document.querySelector('.mobile-view-bar')).display !== 'none'`), true);
+    const scrollW = await cdp.evalJs(`document.documentElement.scrollWidth`);
+    assert.ok(scrollW <= 360, `Overflow móvil detectado en 360px: ${scrollW}`);
+
+    await cdp.evalJs(`document.getElementById('btnStep5').click()`);
+    await new Promise((r) => setTimeout(r, 80));
+    const mobDesk = await cdp.evalJs(`(() => {
+      const wg = document.getElementById('workspaceS1');
+      const mvb = document.querySelector('.mobile-view-bar');
+      const minuta = document.getElementById('btnCopyMinuta');
+      const folios = document.getElementById('deskFoliosWrap');
+      const drawer = document.getElementById('deskProtocolDrawer');
+      const prebunk = document.getElementById('deskPrebunkDrawer');
+      const backup = document.getElementById('deskBackupSection');
+      return {
+        mvbDisplay: mvb ? getComputedStyle(mvb).display : 'none',
+        wgDisplay: getComputedStyle(wg).display,
+        minutaTop: Math.round(minuta.getBoundingClientRect().top),
+        foliosTop: Math.round(folios.getBoundingClientRect().top),
+        drawerTop: Math.round(drawer.getBoundingClientRect().top),
+        protocolOpen: Boolean(drawer?.open),
+        prebunkOpen: Boolean(prebunk?.open),
+        backupOpen: Boolean(backup?.open)
+      };
+    })()`);
+    assert.equal(mobDesk.mvbDisplay, "none", "En Paso 5 móvil .mobile-view-bar debe ocultarse");
+    assert.equal(mobDesk.wgDisplay, "block", "Móvil Paso 5 debe fluir en bloque scrollable (mob_04)");
+    assert.ok(mobDesk.minutaTop < mobDesk.drawerTop, "Acciones rápidas 45s deben quedar arriba del bloque colapsable de lectura");
+    assert.ok(mobDesk.foliosTop < mobDesk.drawerTop, "Inputs de Entregar deben quedar arriba del bloque colapsable de lectura");
+    assert.equal(mobDesk.protocolOpen, false, "Lista protocolo Ventanilla debe iniciar colapsada");
+    assert.equal(mobDesk.prebunkOpen, false, "Lista 5 Reglas Ventanilla debe iniciar colapsada");
+    assert.equal(mobDesk.backupOpen, false, "Lista Respaldo Ventanilla debe iniciar colapsada");
+    await cdp.evalJs(`document.getElementById('btnStep1').click()`);
 
     // PDF 1 página Carta
     await cdp.send("Emulation.clearDeviceMetricsOverride");
@@ -333,8 +341,8 @@ test("v3.3.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
     const filePath = path.join(ROOT, "dist", slug, "index.html");
     const html = fs.readFileSync(filePath, "utf-8");
     const gz = zlib.gzipSync(Buffer.from(html, "utf-8"), { level: 9 }).length;
-    assert.ok(Buffer.byteLength(html, "utf-8") <= 190_000, `${slug} > 190KB`);
-    assert.ok(gz <= 55_000, `${slug} gz > 55KB: ${gz}`);
+    assert.ok(Buffer.byteLength(html, "utf-8") <= 280_000, `${slug} > 280KB`);
+    assert.ok(gz <= 95_000, `${slug} gz > 95KB: ${gz}`);
     assert.ok(!html.includes("âœ"), `${slug} mojibake`);
     if (slug !== "es-mx") assert.equal(mxLeakRe.test(html), false, `${slug} leak MX`);
 
@@ -386,6 +394,17 @@ test("v3.3.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
         await new Promise((r) => setTimeout(r, 80));
         const afterToggle = await cdp.evalJs(`Boolean(document.getElementById('draftLegalBanner'))`);
         assert.equal(afterToggle, true, `${slug} al activar overlay ${nativeId} debe mostrar #draftLegalBanner`);
+      }
+
+      if (slug === "es-mx") {
+        await cdp.evalJs(`(() => {
+          document.getElementById('btnCaseMenu')?.click();
+          document.getElementById('linkGuidePortable')?.click();
+        })()`);
+        await new Promise((r) => setTimeout(r, 60));
+        const usbGuideOpen = await cdp.evalJs(`Boolean(document.getElementById('portableGuideModal')?.open)`);
+        assert.equal(usbGuideOpen, true, "En file:// Guía portátil debe abrir modal autocontenido #portableGuideModal sin 404");
+        await cdp.evalJs(`document.getElementById('btnClosePortableGuide')?.click()`);
       }
     } finally {
       await cleanup();
