@@ -119,7 +119,7 @@ export function renderVerifyForensicPanel($, session) {
     : `<p class="fh mt6">${escapeHtmlInline(t("verifyDropFileHint"))}</p>`;
 
   const schemaLabel = translateSchemaName(session.schema || "v2");
-  card.innerHTML = `<div class="ch"><span>${escHtml(t("verifySummaryTitle"))}</span><span>${escHtml(schemaLabel)}</span></div><p class="fh mt6">${escHtml(t("verifyJsonLoaded").replace("{schema}", schemaLabel).replace("{n}", String(session.attachedFiles.length)))}</p><div class="fh mt6"><b>${escHtml(t("historyColDate"))}:</b> ${escHtml(r.date || "-")} · <b>${escHtml(t("historyColScope"))}:</b> ${escHtml(translateScopeEnum(r.scope))}</div><div class="fh ltr-iso mt6" dir="ltr"><b class="hash-label" dir="ltr">SHA-256:</b> ${escHtml(session.computedSha256)}</div><div class="vf-grid mt6">${fieldsHtml}</div><div class="kit-sub mt6">${escHtml(t("vfAttachments"))} (${session.attachedFiles.length})</div>${filesHtml}`;
+  card.innerHTML = `<div class="ch"><span>${escHtml(t("verifySummaryTitle"))}</span><span>${escHtml(schemaLabel)}</span></div><p class="fh mt6">${escHtml(t("verifyJsonLoaded").replace("{schema}", schemaLabel).replace("{n}", String(session.attachedFiles.length)))}</p><div class="fh mt6"><b>${escHtml(t("historyColDate"))}:</b> ${escHtml(r.date || "-")} · <b>${escHtml(t("historyColScope"))}:</b> ${escHtml(translateScopeEnum(r.scope))}</div><div class="fh ltr-iso hash-value mt6" dir="ltr"><b class="hash-label" dir="ltr">SHA-256:</b> ${escHtml(session.computedSha256)}</div><div class="vf-grid mt6">${fieldsHtml}</div><div class="kit-sub mt6">${escHtml(t("vfAttachments"))} (${session.attachedFiles.length})</div>${filesHtml}`;
 }
 
 function escapeSize(bytes) {

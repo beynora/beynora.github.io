@@ -289,6 +289,19 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     const scrollW = await cdp.evalJs(`document.documentElement.scrollWidth`);
     assert.ok(scrollW <= 360, `Overflow móvil detectado en 360px: ${scrollW}`);
 
+    await cdp.evalJs(`document.getElementById('tabModeVerify').click()`);
+    await new Promise((r) => setTimeout(r, 80));
+    const verifyMob = await cdp.evalJs(`(() => {
+      const hashEl = document.querySelector('#verifyForensicCard .hash-value');
+      return {
+        scrollW: document.documentElement.scrollWidth,
+        hashRight: hashEl ? Math.round(hashEl.getBoundingClientRect().right) : -1
+      };
+    })()`);
+    assert.ok(verifyMob.hashRight > 0 && verifyMob.hashRight <= 360, `Desborde SHA-256 en Verificar 360px (mob_06): right=${verifyMob.hashRight}`);
+    assert.ok(verifyMob.scrollW <= 360, `Overflow móvil en Verificar 360px: ${verifyMob.scrollW}`);
+    await cdp.evalJs(`document.getElementById('tabModePrepare').click()`);
+
     // PDF 1 página Carta
     await cdp.send("Emulation.clearDeviceMetricsOverride");
     const pdfRes = await cdp.send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true, displayHeaderFooter: false });

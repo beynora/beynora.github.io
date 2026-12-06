@@ -245,7 +245,7 @@ test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 
 
   const { cdp, cleanup } = await launchEdgeCdp(pathToFileURL(path.join(ROOT, "dist", "en-us", "index.html")).href);
   try {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 100; i++) {
       const ready = await cdp.evalJs(`Boolean(document.getElementById('btnEntryDemoLabor') && window.__BEYNORA_DATA__)`);
       if (ready) break;
       await new Promise((r) => setTimeout(r, 80));
@@ -274,11 +274,13 @@ test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 
     for (const k of rawKeys) assert.equal(qHtml.includes(`>${k}<`), false, `Clave cruda '${k}' filtrada en ${slug}`);
     const { cdp, cleanup } = await launchEdgeCdp(pathToFileURL(qPath).href);
     try {
-      for (let i = 0; i < 40; i++) {
-        const ready = await cdp.evalJs(`Boolean(document.getElementById('btnEntryDemoLabor') && window.__BEYNORA_DATA__)`);
-        if (ready) break;
+      let matrixReady = false;
+      for (let i = 0; i < 100; i++) {
+        matrixReady = await cdp.evalJs(`Boolean(document.getElementById('btnEntryDemoLabor') && window.__BEYNORA_DATA__)`);
+        if (matrixReady) break;
         await new Promise((r) => setTimeout(r, 60));
       }
+      assert.ok(matrixReady, `Timeout hidratando ${slug} en Matriz 4x2x2`);
       await cdp.evalJs(`document.getElementById('btnEntryDemoLabor').click()`);
       await new Promise((r) => setTimeout(r, 80));
       if (slug === "he-il") assert.equal(await cdp.evalJs(`document.documentElement.dir`), "rtl");
