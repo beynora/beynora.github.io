@@ -52,14 +52,51 @@ export function renderFiduciaryAndLegalDrawer($, { profile, subGateCfg, isLabor 
   if ($("legalDrawerContent")) {
     const gateCitations = isLabor && Array.isArray(subGateCfg?.legal_citations) ? subGateCfg.legal_citations : [];
     const baseCitations = Array.isArray(profile?.legal_drawer?.citations) ? profile.legal_drawer.citations : [];
-    const chosen = gateCitations.length > 0 && subGateCfg?.isolate_citations !== false
+    const subId = String(subGateCfg?.id || "").toLowerCase();
+    const isPublicSector = subId.includes("public") || subId.includes("federal") || subId.includes("oic");
+    const isCorporateSox = subId.includes("corporate") || subId.includes("sox") || subId.includes("board");
+    const safeBase = subGateCfg && !isCorporateSox
+      ? baseCitations.filter((c) => !/\b(SOX|D&O)\b/i.test(String(c)))
+      : baseCitations;
+    const chosen = isPublicSector && gateCitations.length > 0 && subGateCfg?.isolate_citations !== false
       ? gateCitations
-      : [...new Set([...baseCitations, ...gateCitations])];
+      : [...new Set([...safeBase, ...gateCitations])];
     $("legalDrawerContent").innerHTML = chosen.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
   }
 }
 
-export function renderLinterAlerts(container, alerts, onRestore = null) {
+export function renderStep2AlertsHub($, { alerts = [], redFlags = [], suppressedIds = [], onRestoreRule = null, onReenableRule = null }) {
+  const drawer = $("step2AlertsDrawer");
+  const summary = $("step2AlertsSummary");
+  const undoWrap = $("linterUndoChipWrap");
+  const alertsList = $("linterAlertsList");
+  const rfBox = $("redFlagBox");
+  const totalCount = alerts.length + redFlags.length + suppressedIds.length;
+  if (drawer) {
+    drawer.classList.toggle("hidden", totalCount === 0);
+  }
+  if (summary) {
+    summary.textContent = t("alertsSummaryFmt").replace("{n}", String(alerts.length + redFlags.length));
+  }
+  if (undoWrap) {
+    undoWrap.classList.toggle("hidden", suppressedIds.length === 0);
+    undoWrap.innerHTML = suppressedIds
+      .map((id) => `<button type="button" class="btn-link" data-reenable-rule="${escapeHtml(id)}">↺ ${escapeHtml(t("linterUndoChip"))}: ${escapeHtml(id)}</button>`)
+      .join("");
+    if (typeof onReenableRule === "function") {
+      undoWrap.querySelectorAll("button[data-reenable-rule]").forEach((btn) => {
+        btn.addEventListener("click", () => onReenableRule(btn.dataset.reenableRule));
+      });
+    }
+  }
+  renderLinterAlerts(alertsList, alerts, onRestoreRule);
+  if (rfBox) {
+    rfBox.classList.toggle("hidden", !redFlags.length);
+    rfBox.innerHTML = redFlags.map((r) => `⚠️ <b>"${escapeHtml(r.term)}"</b>: ${escapeHtml(r.guidance)}`).join("<br>");
+  }
+}
+
+function renderLinterAlerts(container, alerts, onRestore = null) {
   if (!container) return;
   if (!Array.isArray(alerts) || !alerts.length) {
     container.innerHTML = "";

@@ -20,7 +20,8 @@ function defaultUmaPesos() {
 
 function blankMutableSlice() {
   return {
-    presetId: "BLANK", isDemoCase: false, promovente: "", entidad: "", rfc: "", domicilio: "",
+    presetId: "BLANK", isDemoCase: false, step3Visited: false, entryView: "entry",
+    promovente: "", entidad: "", rfc: "", domicilio: "",
     fecha: "", canal: "", hechosOriginales: "", hechosSanitizados: "", linterSuppressedIds: [],
     liptMarkers: [], liptOtherEnabled: false, liptOtherText: "", leymannWeekly: false,
     leymannSixMonths: false, popperianChecks: [false, false, false, false],
@@ -44,14 +45,18 @@ export function createInitialState(meta = {}) {
   };
 }
 
-export function resetCaseFields(state) {
-  return Object.assign(state, blankMutableSlice());
+export function resetCaseFields(state, { entryView = "workspace" } = {}) {
+  Object.assign(state, blankMutableSlice());
+  state.entryView = entryView;
+  return state;
 }
 
 export function applyPresetToState(state, preset, profile, subGateResolver) {
   const isDemo = preset.id !== "BLANK";
   state.presetId = preset.id;
   state.isDemoCase = isDemo;
+  state.step3Visited = isDemo;
+  state.entryView = "workspace";
   state.ambito = preset.ambito || "laboral";
   state.subGate = state.ambito === "laboral" ? subGateResolver(profile, preset.subGate) : "";
   state.promovente = String(preset.promovente ?? "");

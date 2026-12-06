@@ -10,10 +10,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { getPresetById } from "../web/js/presets.js";
-import { sanitizeForensicText, undoLinterRule, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "../web/js/linter_forense.js";
+import { sanitizeForensicText, undoLinterRule, restoreSuppressedRule, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "../web/js/linter_forense.js";
 import { evaluateDag } from "../web/js/dag_engine.js";
 import { calculateFiduciaryTax } from "../web/js/tax_calculator.js";
-import { renderNotarialSheet, formatMxnFromCents } from "../web/js/sheet_renderer.js";
+import { renderNotarialSheet, renderSheetSeal, isBlankGhostState, formatMxnFromCents } from "../web/js/sheet_renderer.js";
 import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
 import { t, detectLangSlugFromLocation } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
@@ -22,7 +22,9 @@ import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt, bui
 import { resolveSubGate } from "../web/js/events_binder.js";
 import { applyPresetToState } from "../web/js/state_store.js";
 import { resolveJurisdictionView, buildSpecialistGuide, getActiveCapabilities } from "../web/js/jurisdiction_resolver.js";
-import { createVerifySession, verifyReceiptIntoSession, verifyEvidenceFileInSession } from "../web/js/verify_controller.js";
+import { createVerifySession, verifyReceiptIntoSession, verifyHashInputInSession, verifyEvidenceFileInSession } from "../web/js/verify_controller.js";
+import { createInitialState } from "../web/js/state_store.js";
+import { evaluateStepReadiness } from "../web/js/wizard_controller.js";
 
 const VECTORS_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "receipt_v2_vectors.json");
 
@@ -456,4 +458,62 @@ test("v3.2.0 Fase A: Modo 3 aislado (v3 attached_files), undo Linter, buildLawye
 
   const capsUnivSchool = getActiveCapabilities({ caps: { tax: true, calc: false, itActa: false, itChk: true, liptCodes: false, subGates: false, rehire: false } }, "escolar", "UNIVERSAL");
   assert.deepEqual(capsUnivSchool, { tax: false, calc: false, itActa: false, itChk: true, liptCodes: false, subGates: false, rehire: false });
+});
+
+test("v3.3.0 Ghost State BLANK honesto, Modo 3 sin fallback a Modo 1, Linter restore y anti-pseudorreplicación", () => {
+  const st = createInitialState({ code: "es", defaultJurisdiction: "MX" });
+  assert.equal(st.entryView, "entry");
+  assert.equal(st.step3Visited, false);
+  assert.equal(isBlankGhostState(st), true);
+
+  const readinessBlank = evaluateStepReadiness({ state: st, dagEval: { canEmitCedula: false, blockingReasons: ["x"] }, hasValidDate: false });
+  assert.deepEqual(readinessBlank.stepsDone, [false, false, false, false], "BLANK no debe marcar Paso 3 en verde");
+  assert.equal(readinessBlank.completedCount, 0);
+
+  // Modo 3 sin recibo jamás acepta SHA-256 de Modo 1
+  const s3 = createVerifySession();
+  const isoRes = verifyHashInputInSession(s3, "a".repeat(32), "a".repeat(64));
+  assert.equal(isoRes.ok, false);
+  assert.equal(isoRes.status, "missing_receipt");
+
+  // Reactivar ajuste de linter de forma reversible
+  const nextSup = restoreSuppressedRule(["RULE_A", "RULE_B"], "RULE_A");
+  assert.deepEqual(nextSup, ["RULE_B"]);
+
+  // Telemetría excluye isDemo en mock localStorage
+  const store = new Map();
+  const prevLs = globalThis.localStorage;
+  globalThis.localStorage = {
+    get length() { return store.size; },
+    key: (i) => Array.from(store.keys())[i] ?? null,
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+    removeItem: (k) => store.delete(k)
+  };
+  try {
+    const rDemo = telemetry.recordAnonymousOutcome({ ambito: "laboral", subGate: "corporate_sox", canal: "Correo", isDemo: true });
+    assert.equal(rDemo.excludedDemo, true);
+    assert.equal(telemetry.getAnonymousTelemetrySummary().count, 0);
+
+    const rReal = telemetry.recordAnonymousOutcome({ ambito: "laboral", subGate: "pyme_stps", canal: "Correo", isDemo: false });
+    assert.equal(rReal.excludedDemo, false);
+    const sum = telemetry.getAnonymousTelemetrySummary();
+    assert.equal(sum.count, 1);
+    assert.equal(sum.entries[0].subGate, "pyme_stps");
+    assert.equal(sum.entries[0].canal, "Correo");
+  } finally {
+    globalThis.localStorage = prevLs;
+  }
+
+  // renderSheetSeal con isGhost=true deja '—' y limpia QR
+  const mockEls = new Map([["sheetSha256", { textContent: "abc" }], ["sheetQrContainer", { innerHTML: "<svg></svg>" }]]);
+  const prevDoc = globalThis.document;
+  globalThis.document = { getElementById: (id) => mockEls.get(id) || null };
+  try {
+    renderSheetSeal({ digestSha256: "f".repeat(64), scope: "laboral", fecha: "", isGhost: true });
+  } finally {
+    globalThis.document = prevDoc;
+  }
+  assert.equal(mockEls.get("sheetSha256").textContent, "—");
+  assert.equal(mockEls.get("sheetQrContainer").innerHTML, "");
 });

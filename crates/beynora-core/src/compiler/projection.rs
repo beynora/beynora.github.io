@@ -77,6 +77,7 @@ pub fn project_ui_profile(val: &Value) -> Value {
             ga("prebunks"), it_chk, acta
         ]));
     }
+// Nota arquitectónica SSOT: `fiduciary_gate.deterrence_threshold` se valida en compile-time dentro de `Profile::validate()` y no se proyecta al DOM salvo diagnóstico de modelo.
     let has_it_chk = val
         .get("kit_ventanilla")
         .and_then(|kv| kv.get("it_backup_checklist"))
@@ -86,12 +87,11 @@ pub fn project_ui_profile(val: &Value) -> Value {
         .get("sub_gates")
         .and_then(|v| v.as_array())
         .is_some_and(|a| !a.is_empty());
-    let has_rehire = !is_school
-        && val
-            .get("golden_bridge")
-            .and_then(|gb| gb.get("rehire_clause_text"))
-            .and_then(|v| v.as_str())
-            .is_some_and(|s| !s.trim().is_empty());
+    let has_rehire = val
+        .get("golden_bridge")
+        .and_then(|gb| gb.get("rehire_clause_text"))
+        .and_then(|v| v.as_str())
+        .is_some_and(|s| !s.trim().is_empty());
     let is_mx_tax = val.get("tax_regime").and_then(|v| v.as_str()) == Some("MX_LISR_93");
     out.insert(
         "caps".to_string(),
@@ -111,10 +111,11 @@ pub fn project_ui_profile(val: &Value) -> Value {
             let pwd = g.get("prescription_warn_days").and_then(|v| v.as_u64()).unwrap_or(0);
             let ins = g.get("insurance_policy_type").cloned().unwrap_or(Value::Null);
             let iso = if g.get("isolate_citations").and_then(|v| v.as_bool()) == Some(false) { 0 } else { 1 };
+            let tax_mode = gs("tax_mode");
             serde_json::json!([
                 gs("id"), gs("label"), gs("primary_statute"), gs("cc_authority"), gs("clause_text"),
                 g.get("legal_citations").cloned().unwrap_or_else(|| serde_json::json!([])),
-                pwd, gs("oversight_basis"), ins, gs("bridge_sheet_text"), iso
+                pwd, gs("oversight_basis"), ins, gs("bridge_sheet_text"), iso, tax_mode
             ])
         }).collect();
         out.insert("sg".to_string(), Value::Array(compact_sg));
@@ -140,11 +141,12 @@ pub fn project_ui_profile(val: &Value) -> Value {
     }
     if let Some(gb) = val.get("golden_bridge") {
         let is_mx_tax = val.get("tax_regime").and_then(|v| v.as_str()) == Some("MX_LISR_93");
-        let is_school = val.get("id").and_then(|v| v.as_str()) == Some("k12_school_bullying");
         let mut gbm = match pick_keys(
             gb,
             &[
+                "statutory_article",
                 "uma_daily_cents",
+                "exempt_umas_per_year",
                 "uma_year",
                 "garden_leave_enabled",
                 "rehire_clause_text",
@@ -157,8 +159,8 @@ pub fn project_ui_profile(val: &Value) -> Value {
             Value::Object(m) => m,
             _ => Map::new(),
         };
-        if is_school {
-            gbm.remove("rehire_clause_text");
+        if !is_mx_tax && is_school {
+            gbm.remove("exempt_umas_per_year");
         }
         if !is_mx_tax {
             gbm.remove("uma_daily_cents");
@@ -258,6 +260,21 @@ mod tests {
         let proj = project_ui_profile(&profile);
         assert!(proj.get("ld").is_some(), "legal_drawer base debe conservarse con sub_gates");
         assert!(proj.get("fg").is_some(), "fiduciary_gate debe proyectarse");
+        assert!(proj["caps"]["rehire"].as_bool() == Some(true));
+
+        let school_profile = serde_json::json!({
+            "id": "k12_school_bullying",
+            "tax_regime": "NONE",
+            "golden_bridge": {
+                "statutory_article": "SEP / LGDNNA",
+                "exempt_umas_per_year": 0,
+                "rehire_clause_text": "Resguardo Inmediato sin Estigma"
+            }
+        });
+        let sproj = project_ui_profile(&school_profile);
+        assert_eq!(sproj["golden_bridge"]["rehire_clause_text"], "Resguardo Inmediato sin Estigma");
+        assert_eq!(sproj["golden_bridge"]["statutory_article"], "SEP / LGDNNA");
+        assert!(sproj["caps"]["rehire"].as_bool() == Some(true));
         assert!(proj.get("sg").is_some(), "sub_gates debe compactarse");
         assert!(proj.get("lipt_catalog").is_some(), "lipt_catalog 5D debe proyectarse");
         assert_eq!(proj["lipt_questions"][0], "Q1|LIPT-01|A|Grado|A1");

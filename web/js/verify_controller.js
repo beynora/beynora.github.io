@@ -13,6 +13,8 @@ export function createVerifySession() {
     receipt: null,
     attachedFiles: [],
     matchedFileHashes: new Set(),
+    mismatchedFileHashes: new Set(),
+    fileCheckDetails: {},
     lastResult: null,
     lastFileResult: null
   };
@@ -26,6 +28,8 @@ export function resetVerifySession(session) {
   session.receipt = null;
   session.attachedFiles = [];
   session.matchedFileHashes = new Set();
+  session.mismatchedFileHashes = new Set();
+  session.fileCheckDetails = {};
   session.lastResult = null;
   session.lastFileResult = null;
   return session;
@@ -36,6 +40,8 @@ export async function verifyReceiptIntoSession(session, rawJsonText, expectedHas
   session.lastResult = res;
   session.lastFileResult = null;
   session.matchedFileHashes = new Set();
+  session.mismatchedFileHashes = new Set();
+  session.fileCheckDetails = {};
   if (res.ok && res.receipt) {
     session.status = "valid";
     session.schema = res.meta?.schema || res.receipt.schema || "";
@@ -54,13 +60,14 @@ export async function verifyReceiptIntoSession(session, rawJsonText, expectedHas
   return res;
 }
 
-export function verifyHashInputInSession(session, rawExpectedInput, fallbackActiveDocSha = "") {
+export function verifyHashInputInSession(session, rawExpectedInput) {
   const cand = String(rawExpectedInput || "").trim();
   if (!cand) {
     session.lastResult = null;
     return null;
   }
-  const referenceSha = session.computedSha256 || String(fallbackActiveDocSha || "").trim();
+  // Aislamiento estricto Modo 3 (GOLD-466/698): jamás hacer fallback silencioso a state.digestSha256 del Modo 1.
+  const referenceSha = session.computedSha256;
   if (!referenceSha) {
     const missing = { ok: false, status: "missing_receipt", computedSha256: "", expectedSha256: cand, detail: t("verifyFileNoReceipt"), meta: null };
     session.lastResult = missing;
@@ -106,6 +113,8 @@ export async function verifyEvidenceFileInSession(session, file, expectedHashOrQ
       detail: t("verifyFileNotInReceipt"),
       meta: { fileName: file?.name || "", date: session.receipt.date, scope: session.receipt.scope }
     };
+    session.mismatchedFileHashes?.add(fileSha);
+    session.fileCheckDetails[file?.name || ""] = { status: "mismatch", fileSha };
     session.lastFileResult = miss;
     session.lastResult = miss;
     return miss;

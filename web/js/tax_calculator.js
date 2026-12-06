@@ -54,6 +54,7 @@ export function calculateMonthlyIsrArt96Cents(monthlySalaryCents) {
  * @param {number} params.monthlySalaryCents - Salario mensual bruto ordinario en centavos enteros
  * @param {number} params.tenureYears - Años cumplidos (puede incluir fracción)
  * @param {number} [params.umaDailyCents=11731] - Valor diario de la UMA en centavos enteros
+ * @param {number} [params.exemptUmasPerYear=90] - UMAs exentas por año según proyección de perfil
  */
 export function calculateFiduciaryTax(params) {
   if (!params || typeof params !== "object" || Array.isArray(params)) {
@@ -64,20 +65,22 @@ export function calculateFiduciaryTax(params) {
     settlementCents,
     monthlySalaryCents,
     tenureYears,
-    umaDailyCents = DEFAULT_UMA_DAILY_CENTS
+    umaDailyCents = DEFAULT_UMA_DAILY_CENTS,
+    exemptUmasPerYear = 90
   } = params;
 
   assertNonNegativeFinite(settlementCents, "settlementCents");
   assertNonNegativeFinite(monthlySalaryCents, "monthlySalaryCents");
   assertNonNegativeFinite(tenureYears, "tenureYears");
   assertNonNegativeFinite(umaDailyCents, "umaDailyCents");
+  assertNonNegativeFinite(exemptUmasPerYear, "exemptUmasPerYear");
 
   const wholeYears = Math.floor(tenureYears);
   const fracMonths = (tenureYears - wholeYears) * 12.0;
   // Art. 93 Fracc. XIII LISR: fracción de más de seis meses (> 6.0) cuenta como año completo.
   const effectiveYears = fracMonths > 6.0 + 1e-9 ? (wholeYears + 1) : wholeYears;
 
-  const annualExemptFactorCents = 90 * umaDailyCents;
+  const annualExemptFactorCents = Math.round(exemptUmasPerYear) * umaDailyCents;
   const exemptLimitCents = annualExemptFactorCents * effectiveYears;
 
   const exemptAmountCents = Math.min(settlementCents, exemptLimitCents);
@@ -105,6 +108,7 @@ export function calculateFiduciaryTax(params) {
     totalSettlementCents: settlementCents,
     effectiveYears,
     umaYear: DEFAULT_UMA_YEAR,
+    exemptUmasPerYear: Math.round(exemptUmasPerYear),
     cap90UmaCents: exemptLimitCents,
     exemptLimitCents,
     exemptAmountCents,

@@ -15,6 +15,9 @@ export function bindDeskController({ $, getState, isMxTax, onHistoryChanged }) {
   );
 
   $("btnOpenFeedback")?.addEventListener("click", () => {
+    const state = getState();
+    const demoNote = $("demoTelemetryNote");
+    demoNote?.classList.toggle("hidden", !state?.isDemoCase);
     syncRadioCards();
     modal?.showModal?.();
   });
@@ -48,6 +51,9 @@ export function bindDeskController({ $, getState, isMxTax, onHistoryChanged }) {
     const mxTaxActive = Boolean(typeof isMxTax === "function" ? isMxTax() : false);
     recordAnonymousOutcome({
       ambito: state.ambito,
+      subGate: state.subGate || "",
+      canal: state.canal || "",
+      isDemo: Boolean(state.isDemoCase),
       antiguedad: state.antiguedad,
       diasRespuesta: Number($("fbDiasRespuesta")?.value || 3) || 0,
       resultadoRadicacion: document.querySelector('input[name="fbResultado"]:checked')?.value,

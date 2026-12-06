@@ -297,94 +297,6 @@ pub fn write_lang_manifest(out_dir: &Path, entries: &[LangManifestEntry]) -> Res
     fs::write(out_dir.join("lang_manifest.json"), json).map_err(|e| e.to_string())
 }
 
-fn escape_html_attr(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
-
-fn escape_html_text(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-}
-
-fn read_attr_value(bytes: &[u8], start: usize) -> Option<(String, usize)> {
-    if start >= bytes.len() {
-        return None;
-    }
-    if bytes[start] == b'"' || bytes[start] == b'\'' {
-        let q = bytes[start];
-        let mut j = start + 1;
-        while j < bytes.len() && bytes[j] != q {
-            j += 1;
-        }
-        if j >= bytes.len() {
-            return None;
-        }
-        let val = String::from_utf8_lossy(&bytes[start + 1..j]).to_string();
-        return Some((val, j + 1));
-    }
-    let mut j = start;
-    while j < bytes.len() && !bytes[j].is_ascii_whitespace() && bytes[j] != b'>' {
-        j += 1;
-    }
-    Some((String::from_utf8_lossy(&bytes[start..j]).to_string(), j))
-}
-
-/// Compile-time i18n hydration: populates empty [data-i18n] tags & placeholders and removes attributes.
-pub fn hydrate_html_i18n(html: &str, strings: &serde_json::Value) -> String {
-    let mut work = html.to_string();
-    let placeholder_pat = "data-i18n-placeholder=";
-    let mut out = String::with_capacity(work.len() + 2048);
-    let mut idx = 0usize;
-    let b = work.as_bytes();
-    while let Some(rel) = work[idx..].find(placeholder_pat) {
-        let pos = idx + rel;
-        out.push_str(&work[idx..pos]);
-        let val_start = pos + placeholder_pat.len();
-        if let Some((key, next_pos)) = read_attr_value(b, val_start) {
-            let txt = strings.get(&key).and_then(|v| v.as_str()).unwrap_or(&key);
-            out.push_str(&format!("placeholder=\"{}\"", escape_html_attr(txt)));
-            idx = next_pos;
-        } else {
-            out.push_str(placeholder_pat);
-            idx = val_start;
-        }
-    }
-    out.push_str(&work[idx..]);
-    work = out;
-
-    let mut final_out = String::with_capacity(work.len() + 2048);
-    let mut cursor = 0usize;
-    let i18n_pat = "data-i18n=";
-    while let Some(rel) = work[cursor..].find(i18n_pat) {
-        let attr_pos = cursor + rel;
-        let wb = work.as_bytes();
-        if let Some((key, attr_end)) = read_attr_value(wb, attr_pos + i18n_pat.len()) {
-            let before = &work[cursor..attr_pos];
-            let trim_pos = if before.ends_with(' ') { attr_pos - 1 } else { attr_pos };
-            final_out.push_str(&work[cursor..trim_pos]);
-            if let Some(gt_rel) = work[attr_end..].find('>') {
-                let gt_pos = attr_end + gt_rel;
-                final_out.push_str(&work[attr_end..=gt_pos]);
-                if work[gt_pos + 1..].starts_with("</") {
-                    if let Some(txt) = strings.get(&key).and_then(|v| v.as_str()) {
-                        final_out.push_str(&escape_html_text(txt));
-                    }
-                }
-                cursor = gt_pos + 1;
-                continue;
-            }
-        }
-        final_out.push_str(&work[cursor..attr_pos + i18n_pat.len()]);
-        cursor = attr_pos + i18n_pat.len();
-    }
-    final_out.push_str(&work[cursor..]);
-    final_out
-}
-
 pub(crate) fn is_runtime_key_excluded_for_regime(key: &str, is_mx: bool) -> bool {
     if !is_mx
         && matches!(
@@ -421,7 +333,13 @@ pub fn project_runtime_strings_auto(
         "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8",
         "k0", "k1", "k2", "k3", "k4",
         "f0", "f1", "f2", "f3", "f4",
+        "tx",
         "dimA", "dimB", "dimC", "dimD", "dimE",
+        "progressFmt", "unitPerMonth", "unitTotal", "unitPerDay",
+        "alertsSummaryFmt", "linterUndoChip", "linterRestoreFmt", "liptModalTitle",
+        "ghostSheetTitle", "ghostSheetLead", "ghostSheetHint",
+        "vfAttachMatched", "vfAttachPending", "vfAttachMismatch", "vfEmptyIsolated",
+        "histSubGate", "demoTelemetryNote",
         "histStatusAcuse", "histStatusCorreo", "histStatusCorreoCert", "histStatusPendiente",
         "histOutAceptado", "histOutNegociando", "histOutIgnorado", "histOutPendiente",
         "historyYes", "historyNo",
@@ -528,22 +446,21 @@ mod tests {
     }
 
     #[test]
-    fn test_hydrate_html_i18n_and_projection() {
+    fn test_runtime_strings_projection_preserves_tx_and_excludes_mx_for_intl() {
         let s = serde_json::json!({
-            "btnPrintNow": "Print",
-            "phDom": "Street & Ave",
             "btnStealth": "Hide",
-            "b5": "Art 93"
+            "b5": "Art 93",
+            "tx": "Tax ID",
+            "progressFmt": "{n}/{tot}"
         });
-        let raw = r#"<button id=b data-i18n=btnPrintNow disabled></button><input data-i18n-placeholder="phDom">"#;
-        let out = hydrate_html_i18n(raw, &s);
-        assert_eq!(out, r#"<button id=b disabled>Print</button><input placeholder="Street &amp; Ave">"#);
         let proj = project_runtime_strings_for_regime(&s, true);
         assert!(proj.get("btnStealth").is_some());
-        assert!(proj.get("btnPrintNow").is_none());
+        assert!(proj.get("tx").is_some());
+        assert!(proj.get("progressFmt").is_some());
         assert!(proj.get("b5").is_some());
         let proj_intl = project_runtime_strings_for_regime(&s, false);
         assert!(proj_intl.get("b5").is_none());
+        assert!(proj_intl.get("tx").is_some());
     }
 
     #[test]

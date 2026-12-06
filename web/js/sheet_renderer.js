@@ -18,6 +18,18 @@ export function formatMxnFromCents(cents, lang = null, opts = null) {
   return `${sym}${num}`;
 }
 
+export function isBlankGhostState(state) {
+  if (!state || state.presetId !== "BLANK") return false;
+  const noText = !String(state.promovente || "").trim() &&
+    !String(state.entidad || "").trim() &&
+    !String(state.hechosSanitizados || "").trim() &&
+    !String(state.fecha || "").trim() &&
+    !String(state.canal || "").trim();
+  const noMarkers = !(state.liptMarkers?.length) && !(state.liptOtherEnabled && String(state.liptOtherText || "").trim());
+  const noMoney = (Number(state.finiquitoPropuesto) || 0) === 0 && (Number(state.salarioMensual) || 0) === 0;
+  return noText && noMarkers && noMoney;
+}
+
 export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdictionView = null }) {
   const lang = state.lang || "es";
   const fmtOpts = jurisdictionView ? { currency: jurisdictionView.currency, locale: jurisdictionView.locale } : null;
@@ -103,8 +115,11 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
   }
 
   const sheetBridge = $("sheetGoldenBridge");
+  const isGhost = isBlankGhostState(state);
   if (sheetBridge) {
-    if (state.goldenBridgeAccepted === false) {
+    if (isGhost) {
+      sheetBridge.innerHTML = `<div class="sheet-ghost-box"><div class="sheet-ghost-title">${escapeHtml(t("ghostSheetTitle", lang))}</div><div class="golden-bridge-text">${escapeHtml(t("ghostSheetLead", lang))}</div><div class="fh mt6">${escapeHtml(t("ghostSheetHint", lang))}</div></div>`;
+    } else if (state.goldenBridgeAccepted === false) {
       sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(t("b0", lang))}</div><div class="golden-bridge-text">${escapeHtml(t("b1", lang))}</div>`;
     } else if (isLabor) {
       const title = profile?.golden_bridge?.bridge_title || t("b2", lang);
@@ -122,7 +137,7 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
           .replace("{net}", netHtml)
           .replace("{rehire}", gardenActive && rehire ? `<b>${escapeHtml(rehire)}</b>` : "")
           .replace("{extra}", gateExtra);
-        if (!gardenActive) body = body.replace(/,?\s*Garden Leave\b/i, "");
+        if (!gardenActive) body = body.replace(/,?\s*dispensa remunerada\b/i, "");
         sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${body}</div>`;
       } else {
         const sheetBase = isUniversal
@@ -150,16 +165,23 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
     } else {
       const title = profile?.golden_bridge?.bridge_title || t("b7", lang);
       const body = isUniversal ? t("bUniversalSchool", lang) : (profile?.golden_bridge?.bridge_sheet_text || profile?.golden_bridge?.tax_guidance_text || t("b8", lang));
-      sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${escapeHtml(body)}</div>`;
+      const schoolClause = profile?.golden_bridge?.rehire_clause_text ? ` <b>${escapeHtml(profile.golden_bridge.rehire_clause_text)}.</b>` : "";
+      const schoolArt = !isUniversal && profile?.golden_bridge?.statutory_article ? ` (${escapeHtml(profile.golden_bridge.statutory_article)})` : "";
+      sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}${schoolArt}</div><div class="golden-bridge-text">${escapeHtml(body)}${schoolClause}</div>`;
     }
   }
 }
 
-export function renderSheetSeal({ digestSha256, scope, fecha }) {
+export function renderSheetSeal({ digestSha256, scope, fecha, isGhost = false }) {
   const hashSpan = document.getElementById("sheetSha256");
+  const qrBox = document.getElementById("sheetQrContainer");
+  if (isGhost) {
+    if (hashSpan) hashSpan.textContent = "—";
+    if (qrBox) qrBox.innerHTML = "";
+    return;
+  }
   if (hashSpan) hashSpan.textContent = digestSha256;
 
-  const qrBox = document.getElementById("sheetQrContainer");
   if (qrBox) {
     const qrPayload = `BEYNORA v3 | ${fecha || "0000-00-00"} | ${scope} | SHA256:${String(digestSha256 || "").slice(0, 32)}`;
     qrBox.innerHTML = renderQrSvg(qrPayload, 2);

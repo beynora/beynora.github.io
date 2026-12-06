@@ -1,10 +1,11 @@
-// web/js/events_binder.js — Enlace limpio de eventos DOM sin mutación cruzada de Modo 1/3 (v3.2.0)
+// web/js/events_binder.js — Enlace limpio de eventos DOM sin mutación cruzada de Modo 1/3 (v3.3.0)
 
 import { t } from "./i18n.js";
 import { computeFileSha256, downloadCanonicalReceiptJson } from "./crypto_ots.js";
 import { bindPrePrintModal, buildMinuta15m, buildActaIt, buildLawyerSummaryText, copyTextToClipboard, setPaperGeometry } from "./print_guard.js";
 import { verifyReceiptIntoSession, verifyHashInputInSession, verifyEvidenceFileInSession } from "./verify_controller.js";
-import { renderVerifyResult, renderVerifyForensicPanel } from "./verify_and_desk_ui.js";
+import { renderVerifyResult, renderVerifyForensicPanel } from "./verify_panel_ui.js";
+import { syncEntryViewDom } from "./case_ui_sync.js";
 
 export function resolveSubGate(prof, current) {
   const s = prof?.sub_gates || [];
@@ -28,8 +29,43 @@ export function bindEvents({
   deskHandlers = {}
 }) {
   document.querySelectorAll(".mode-tab").forEach((tab) =>
-    tab.addEventListener("click", () => wizard?.setMode(tab.dataset.mode))
+    tab.addEventListener("click", () => {
+      wizard?.setMode(tab.dataset.mode);
+      syncEntryViewDom($, state);
+    })
   );
+
+  $("btnBackToEntry")?.addEventListener("click", () => {
+    wizard?.transitionUiState({ entryView: "entry", mode: "prepare", step: 1 });
+    syncEntryViewDom($, state);
+  });
+
+  const openBlankScope = (scope) => {
+    clearVolatileStateSync("workspace");
+    state.ambito = scope;
+    state.subGate = scope === "laboral" ? resolveSubGate(activeProfile(), "") : "";
+    wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
+    syncInputsFromState();
+    updateScopeUi();
+    recalculateAll();
+  };
+  $("btnEntryPrepareLabor")?.addEventListener("click", () => openBlankScope("laboral"));
+  $("btnEntryPrepareSchool")?.addEventListener("click", () => openBlankScope("escolar"));
+  $("btnEntryDemoLabor")?.addEventListener("click", () => {
+    loadPreset("G-01");
+    wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
+    syncEntryViewDom($, state);
+  });
+  $("btnEntryDemoSchool")?.addEventListener("click", () => {
+    loadPreset("G-11");
+    wizard?.transitionUiState({ entryView: "workspace", mode: "prepare", step: 1 });
+    syncEntryViewDom($, state);
+  });
+  $("btnEntryVerify")?.addEventListener("click", () => {
+    wizard?.transitionUiState({ entryView: "workspace", mode: "verify" });
+    syncEntryViewDom($, state);
+    renderVerifyForensicPanel($, verifySession);
+  });
 
   [1, 2, 3, 4].forEach((step) =>
     $(`btnStep${step}`)?.addEventListener("click", () => wizard?.setStep(step))
@@ -98,9 +134,10 @@ export function bindEvents({
     const demoId = state.ambito === "escolar" ? "G-11" : "G-01";
     setMenuOpen(false);
     loadPreset(demoId);
+    syncEntryViewDom($, state);
   });
   $("btnNewCase")?.addEventListener("click", () => {
-    clearVolatileStateSync();
+    clearVolatileStateSync("workspace");
     updateScopeUi();
     recalculateAll();
   });
@@ -192,8 +229,9 @@ export function bindEvents({
 
   $("inputVerifyHash")?.addEventListener("input", (e) => {
     const out = $("verifySealResult");
-    const res = verifyHashInputInSession(verifySession, e.target.value, state.esValido ? state.digestSha256 : "");
+    const res = verifyHashInputInSession(verifySession, e.target.value);
     renderVerifyResult(out, res);
+    renderVerifyForensicPanel($, verifySession);
   });
 
   $("inputReceiptFile")?.addEventListener("change", async (e) => {
@@ -205,6 +243,7 @@ export function bindEvents({
       renderVerifyResult(out, res);
       renderVerifyForensicPanel($, verifySession);
     } catch {
+      verifySession.receipt = null;
       renderVerifyResult(out, { ok: false, status: "invalid", computedSha256: "", expectedSha256: "" });
       renderVerifyForensicPanel($, verifySession);
     } finally {
@@ -221,7 +260,9 @@ export function bindEvents({
       renderVerifyResult(out, res);
       renderVerifyForensicPanel($, verifySession);
     } catch (err) {
-      renderVerifyResult(out, { ok: false, status: "invalid", detail: `⚠️ ${err.message}` });
+      verifySession.lastFileResult = { ok: false, status: "invalid", detail: `⚠️ ${err.message}` };
+      renderVerifyResult(out, verifySession.lastFileResult);
+      renderVerifyForensicPanel($, verifySession);
     } finally {
       e.target.value = "";
     }

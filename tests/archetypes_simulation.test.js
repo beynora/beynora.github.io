@@ -22,12 +22,16 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
   const { cdp, cleanup } = await launchEdgeCdp(url);
 
   try {
-    // Esperar hidratación inicial
-    for (let i = 0; i < 40; i++) {
-      const sha = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
-      if (/^[0-9a-f]{64}$/.test(sha) && !/^0+$/.test(sha)) break;
+    // Esperar hidratación inicial en #entryScreen y abrir nuevo caso laboral para validar A1 móvil
+    let initReady = false;
+    for (let i = 0; i < 100; i++) {
+      initReady = await cdp.evalJs(`Boolean(document.getElementById('btnEntryPrepareLabor') && window.__BEYNORA_DATA__)`);
+      if (initReady) break;
       await new Promise((r) => setTimeout(r, 80));
     }
+    assert.ok(initReady, "Timeout hidratando #entryScreen inicial");
+    await cdp.evalJs(`document.getElementById('btnEntryPrepareLabor').click()`);
+    await new Promise((r) => setTimeout(r, 80));
 
     // A1: Móvil 360x740 estándar -> firstInputTop <= 320px, toolbar <= 56px, 0 targets < 48px, drawer cerrado
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
@@ -62,11 +66,15 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
       userAgent: "Mozilla/5.0 (Linux; Android 13; Moto G) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36 WhatsApp/2.24.1"
     });
     await cdp.send("Page.reload");
-    for (let i = 0; i < 40; i++) {
-      const ready = await cdp.evalJs(`Boolean(document.getElementById('inputPromovente') && !document.getElementById('webviewBanner')?.classList.contains('hidden'))`);
-      if (ready) break;
+    let reloadReady = false;
+    for (let i = 0; i < 100; i++) {
+      reloadReady = await cdp.evalJs(`Boolean(document.getElementById('btnEntryPrepareLabor') && !document.getElementById('webviewBanner')?.classList.contains('hidden'))`);
+      if (reloadReady) break;
       await new Promise((r) => setTimeout(r, 80));
     }
+    assert.ok(reloadReady, "Timeout tras Page.reload WebView");
+    await cdp.evalJs(`document.getElementById('btnEntryPrepareLabor')?.click()`);
+    await new Promise((r) => setTimeout(r, 80));
     const mobileWv = await cdp.evalJs(`(() => ({
       webviewHidden: document.getElementById('webviewBanner')?.classList.contains('hidden'),
       firstInputTop: Math.round(document.getElementById('inputPromovente').getBoundingClientRect().top)
@@ -74,12 +82,12 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     assert.equal(mobileWv.webviewHidden, false, "WhatsApp WebView debe mostrar #webviewBanner");
     assert.ok(mobileWv.firstInputTop <= 370, `A1 WebView #inputPromovente y=${mobileWv.firstInputTop} > 370px`);
 
-    // Restaurar escritorio para flujo de arquetipos A2-A4
-    await cdp.send("Emulation.clearDeviceMetricsOverride");
-    await cdp.evalJs(`document.getElementById('btnLoadDemo').click()`);
+    // Restaurar escritorio >= 1280px (supera breakpoint móvil 768px) para flujo de arquetipos A2-A4
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryDemoLabor').click();`);
     await new Promise((r) => setTimeout(r, 120));
 
-    // A2: Paso 4 handoff abogado + escalera fecha 3 niveles
+    // A2: Paso 4 handoff abogado + escalera fecha 3 niveles (Guía Especialista única en Modo 2, sin duplicar en Paso 4)
     await cdp.evalJs(`document.getElementById('btnStep4').click()`);
     const step4 = await cdp.evalJs(`(() => ({
       hasCopyBtn: Boolean(document.getElementById('btnCopyLawyerSummary')),
@@ -89,7 +97,7 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     }))()`);
     assert.equal(step4.hasCopyBtn, true, "Debe existir #btnCopyLawyerSummary");
     assert.ok(step4.ladderText.length > 40, "Debe mostrar nota de escalera 3 niveles");
-    assert.equal(step4.hasSpecStep4, true);
+    assert.equal(step4.hasSpecStep4, false, "No debe duplicar Guía Especialista en Paso 4 (SSOT en Modo 2)");
     assert.equal(step4.hasLegacyDrawer, false, "No debe duplicar #specialistGuideDrawer en Modo 2");
 
     // Verificar builder de resumen para WhatsApp/abogado
@@ -183,10 +191,12 @@ test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 
   const { cdp, cleanup } = await launchEdgeCdp(pathToFileURL(path.join(ROOT, "dist", "en-us", "index.html")).href);
   try {
     for (let i = 0; i < 40; i++) {
-      const sha = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
-      if (/^[0-9a-f]{64}$/.test(sha) && !/^0+$/.test(sha)) break;
+      const ready = await cdp.evalJs(`Boolean(document.getElementById('btnEntryDemoLabor') && window.__BEYNORA_DATA__)`);
+      if (ready) break;
       await new Promise((r) => setTimeout(r, 80));
     }
+    await cdp.evalJs(`document.getElementById('btnEntryDemoLabor').click()`);
+    await new Promise((r) => setTimeout(r, 100));
     const bridgeTxt = await cdp.evalJs(`document.getElementById('sheetGoldenBridge')?.textContent || ''`);
     const inquiryHits = (bridgeTxt.toLowerCase().match(/impartial inquiry/g) || []).length;
     const antiRetHits = (bridgeTxt.toLowerCase().match(/anti-retaliation/g) || []).length;
@@ -210,10 +220,12 @@ test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 
     const { cdp, cleanup } = await launchEdgeCdp(pathToFileURL(qPath).href);
     try {
       for (let i = 0; i < 40; i++) {
-        const sha = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
-        if (/^[0-9a-f]{64}$/.test(sha) && !/^0+$/.test(sha)) break;
+        const ready = await cdp.evalJs(`Boolean(document.getElementById('btnEntryDemoLabor') && window.__BEYNORA_DATA__)`);
+        if (ready) break;
         await new Promise((r) => setTimeout(r, 60));
       }
+      await cdp.evalJs(`document.getElementById('btnEntryDemoLabor').click()`);
+      await new Promise((r) => setTimeout(r, 80));
       if (slug === "he-il") assert.equal(await cdp.evalJs(`document.documentElement.dir`), "rtl");
       for (const jur of ["NATIVE", "UNIVERSAL"]) {
         await cdp.evalJs(`(() => { const s=document.getElementById('selectJurisdiction'); if(s){ s.value='${jur}'; s.dispatchEvent(new Event('change',{bubbles:true})); } })()`);

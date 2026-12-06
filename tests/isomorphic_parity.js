@@ -259,4 +259,15 @@ test("Isomorphic RFC 8785 UTF-16 JCS & Pure-JS SHA-256 Fallback Parity", async (
   assert.ok(triFallback.some((a) => a.id === "EM_CHILD_ABUSE"));
   assert.equal(setPaperGeometry("A4").pageKeyword, "A4");
   assert.equal(setPaperGeometry("letter").pageKeyword, "letter");
+
+  // v3.3 Paridad: exemptUmasPerYear dinámico y bloqueo sub_gate en f3
+  const taxDyn = calculateFiduciaryTax({
+    settlementCents: 10_000_000,
+    monthlySalaryCents: 2_000_000,
+    tenureYears: 1,
+    umaDailyCents: 11_731,
+    exemptUmasPerYear: 45
+  });
+  assert.equal(taxDyn.exemptLimitCents, 45 * 11_731);
+  assert.equal(taxDyn.exemptUmasPerYear, 45);
 });

@@ -399,3 +399,27 @@ fn test_v320_capabilities_school_checklist_oic_and_runtime_t_keys() {
     });
     assert!(validate_public_subgates_fail_closed(&bad_oic, "es-mx").is_err());
 }
+
+#[test]
+fn test_v330_lossless_projection_ternary_extract_and_tx_veto() {
+    use beynora_core::compiler::{audit_multilingual_invariants, project_ui_profile};
+    use beynora_core::compiler::i18n_extract::extract_t_keys_from_source;
+
+    // 1. Veto contra fuga tx: y jerga inglesa en es-mx
+    assert!(audit_multilingual_invariants("<p>tx: 123</p>", "es-mx", "ltr").is_err());
+    assert!(audit_multilingual_invariants("<p>Entrega DvP ante CFCRL</p>", "es-mx", "ltr").is_err());
+    assert!(audit_multilingual_invariants("<p>Con Garden Leave activo</p>", "es-mx", "ltr").is_err());
+
+    // 2. Extractor ternario + tx(...)
+    let keys = extract_t_keys_from_source(r#"const k = t(cond ? "histStatusAcuse" : "histStatusPendiente"); const r = tx("lblRfc");"#);
+    assert!(keys.contains(&"histStatusAcuse".to_string()));
+    assert!(keys.contains(&"histStatusPendiente".to_string()));
+    assert!(keys.contains(&"lblRfc".to_string()));
+
+    // 3. Proyección sin pérdidas K-12 rehire_clause_text y statutory_article
+    let k12: Value = serde_json::from_str(&read_workspace_file("profiles/k12_school_bullying.json")).unwrap();
+    let proj = project_ui_profile(&k12);
+    assert_eq!(proj["golden_bridge"]["rehire_clause_text"], "Resguardo Inmediato sin Estigma");
+    assert_eq!(proj["golden_bridge"]["statutory_article"], "SEP / LGDNNA y Ley Estatal");
+    assert_eq!(proj["caps"]["rehire"], true);
+}

@@ -9,6 +9,10 @@ const TELEMETRY_KEY = "beynora_anonymous_telemetry_v1";
  */
 export function recordAnonymousOutcome(outcome) {
   try {
+    if (outcome?.isDemo) {
+      const realCount = getAnonymousTelemetry().length;
+      return { success: true, count: realCount, excludedDemo: true };
+    }
     const current = getAnonymousTelemetry();
     const entry = {
       id: `m_${Date.now().toString(36)}`,
@@ -24,7 +28,7 @@ export function recordAnonymousOutcome(outcome) {
     };
     current.push(entry);
     localStorage.setItem(TELEMETRY_KEY, JSON.stringify(current));
-    return { success: true, count: current.length };
+    return { success: true, count: current.length, excludedDemo: false };
   } catch (err) {
     return { success: false, error: err.message };
   }
@@ -34,7 +38,8 @@ function getAnonymousTelemetry() {
   try {
     if (typeof localStorage === "undefined") return [];
     const raw = localStorage.getItem(TELEMETRY_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((r) => r && !r.isDemo) : [];
   } catch {
     return [];
   }

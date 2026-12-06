@@ -19,14 +19,16 @@ struct SatelliteSpec {
     verify_href: &'static str,
     quine_href: &'static str,
     sums_href: &'static str,
+    cross_href: &'static str,
     verify_lbl: &'static str,
     download_lbl: &'static str,
     download_name: &'static str,
     sums_lbl: &'static str,
+    cross_lbl: &'static str,
     sections: &'static [(&'static str, &'static str)],
 }
 
-const SAT_STYLE: &str = "body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:24px auto;padding:0 16px;line-height:1.55;color:#111820;background:#F8FAFC}h1{font-size:1.35rem;margin-bottom:6px}h2{font-size:1.05rem;margin:18px 0 6px}section{background:#fff;border:1px solid #CBD5E1;border-radius:10px;padding:12px 14px;margin-top:12px;border-inline-start:4px solid #004494}.acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.btn{display:inline-flex;align-items:center;min-height:48px;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:.92rem;background:#004494;color:#fff}.btn2{background:#E2E8F0;color:#111820}";
+const SAT_STYLE: &str = "body{font-family:system-ui,-apple-system,sans-serif;max-width:740px;margin:24px auto;padding:0 16px;line-height:1.55;color:#111820;background:#F8FAFC}h1{font-size:1.35rem;margin-bottom:6px}h2{font-size:1.05rem;margin:18px 0 6px}section{background:#fff;border:1px solid #CBD5E1;border-radius:10px;padding:12px 14px;margin-top:12px;border-inline-start:4px solid #004494}.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;font-size:.92rem;text-align:center;background:#004494;color:#fff}.btn2{background:#E2E8F0;color:#0F172A}";
 
 const SATELLITES: &[SatelliteSpec] = &[
     SatelliteSpec {
@@ -39,10 +41,12 @@ const SATELLITES: &[SatelliteSpec] = &[
         verify_href: "../index.html",
         quine_href: "../beynora.html",
         sums_href: "../SHA256SUMS.txt",
+        cross_href: "../guia/index.html",
         verify_lbl: "Abrir herramienta / Verificar recibo",
         download_lbl: "Descargar archivo único (beynora.html)",
         download_name: "beynora.html",
         sums_lbl: "Ver SHA256SUMS.txt",
+        cross_lbl: "Guía USB offline y espejos",
         sections: &[
             ("1. Qué prueba y qué NO prueba el sello SHA-256", "El recibo JSON canónico RFC 8785 acredita integridad: demuestra que el relato, la fecha declarada y los hashes de archivos anexos no fueron alterados desde su generación."),
             ("2. Escalera de fecha en 3 niveles", "Un SHA-256 local no constituye fecha cierta ante terceros por sí solo. El cliente puede fijar fecha mediante: (a) acuse físico sellado y fechado al entregar 2 tantos, (b) reenvío por correo en la fecha del evento, o (c) fe pública / sello de tiempo autorizado."),
@@ -59,10 +63,12 @@ const SATELLITES: &[SatelliteSpec] = &[
         verify_href: "./index.html",
         quine_href: "./index.html",
         sums_href: "../SHA256SUMS.txt",
+        cross_href: "../guia/index.html",
         verify_lbl: "Open tool / Verify receipt",
         download_lbl: "Download localized portable HTML",
         download_name: "beynora-en-us.html",
         sums_lbl: "View SHA256SUMS.txt",
+        cross_lbl: "Offline USB guide & mirrors",
         sections: &[
             ("1. What the SHA-256 receipt proves", "The RFC 8785 canonical JSON receipt proves data integrity from creation time across facts, declared date, and attached file hashes."),
             ("2. Three-level date ladder", "A local hash alone is not third-party proof of filing time. Date fixing uses: (a) signed/stamped physical duplicate delivery, (b) same-day self-emailed archive, or (c) notary or third-party timestamp."),
@@ -79,10 +85,12 @@ const SATELLITES: &[SatelliteSpec] = &[
         verify_href: "./index.html",
         quine_href: "./index.html",
         sums_href: "../SHA256SUMS.txt",
+        cross_href: "../guia/index.html",
         verify_lbl: "Ouvrir l'outil / Vérifier un reçu",
         download_lbl: "Télécharger la copie portable (FR)",
         download_name: "beynora-fr-fr.html",
         sums_lbl: "Voir SHA256SUMS.txt",
+        cross_lbl: "Guide USB hors ligne et miroirs",
         sections: &[
             ("1. Portée de l'empreinte SHA-256", "Le reçu JSON canonique RFC 8785 garantit l'intégrité du récit, de la date déclarée et des empreintes de pièces jointes."),
             ("2. Échelle de date à 3 niveaux", "Une empreinte locale ne vaut pas date certaine opposable seule : utilisez (a) le récépissé papier daté et tamponné, (b) l'envoi par courriel le jour même, ou (c) un horodatage certifié ou commissaire de justice."),
@@ -99,10 +107,12 @@ const SATELLITES: &[SatelliteSpec] = &[
         verify_href: "./index.html",
         quine_href: "./index.html",
         sums_href: "../SHA256SUMS.txt",
+        cross_href: "../guia/index.html",
         verify_lbl: "פתח כלי / אימות קבלה",
         download_lbl: "הורד עותק נייד בעברית",
         download_name: "beynora-he-il.html",
         sums_lbl: "צפה בקובץ SHA256SUMS.txt",
+        cross_lbl: "מדריך USB לא מקוון",
         sections: &[
             ("1. מה מוכיחה חתימת SHA-256", "קובץ ה-JSON הקנוני (RFC 8785) מוכיח שלמות תוכן מרגע היצירה עבור העובדות, התאריך ותמציות הקבצים המצורפים."),
             ("2. מדרג תאריך ב-3 רמות", "חתימה מקומית לבדה אינה הוכחת זמן חיצונית. ניתן לעגן תאריך באמצעות: עותק נייר חתום, משלוח דוא\"ל עצמי באותו יום, או אימות נוטריוני."),
@@ -119,10 +129,12 @@ const SATELLITES: &[SatelliteSpec] = &[
         verify_href: "../index.html",
         quine_href: "../beynora.html",
         sums_href: "../SHA256SUMS.txt",
+        cross_href: "../abogados/index.html",
         verify_lbl: "Abrir Beynora ahora",
         download_lbl: "Descargar beynora.html (archivo único)",
         download_name: "beynora.html",
         sums_lbl: "Descargar SHA256SUMS.txt",
+        cross_lbl: "Nota técnica para abogados y RR. HH.",
         sections: &[
             ("1. Copia en USB o teléfono (0 bits de red)", "Descarga beynora.html con clic derecho o desde el botón superior. Ábrelo desde cualquier USB o almacenamiento local con doble clic incluso sin Wi-Fi ni datos."),
             ("2. Verifica la autenticidad con SHA256SUMS.txt", "En Windows PowerShell ejecuta: Get-FileHash beynora.html -Algorithm SHA256. En Linux/macOS: sha256sum -c SHA256SUMS.txt. El resumen debe coincidir byte a byte."),
@@ -138,7 +150,7 @@ fn render_satellite_html(spec: &SatelliteSpec) -> String {
         .map(|(h, p)| format!("<section><h2>{}</h2><p>{}</p></section>", h, p))
         .collect();
     format!(
-        "<!DOCTYPE html><html lang=\"{}\" dir=\"{}\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><title>{}</title><style>{}</style></head><body><main><h1>{}</h1><p>{}</p><div class=\"acts\"><a class=\"btn\" href=\"{}\">{}</a><a class=\"btn btn2\" href=\"{}\" download=\"{}\">{}</a><a class=\"btn btn2\" href=\"{}\">{}</a></div>{}</main></body></html>",
+        "<!DOCTYPE html><html lang=\"{}\" dir=\"{}\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><title>{}</title><style>{}</style></head><body><main><h1>{}</h1><p>{}</p><div class=\"acts\"><a class=\"btn\" href=\"{}\">{}</a><a class=\"btn btn2\" href=\"{}\" download=\"{}\">{}</a><a class=\"btn btn2\" href=\"{}\">{}</a><a class=\"btn btn2\" href=\"{}\">{}</a></div>{}</main></body></html>",
         spec.lang,
         spec.dir,
         spec.title,
@@ -152,6 +164,8 @@ fn render_satellite_html(spec: &SatelliteSpec) -> String {
         spec.download_lbl,
         spec.sums_href,
         spec.sums_lbl,
+        spec.cross_href,
+        spec.cross_lbl,
         body_secs
     )
 }

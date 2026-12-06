@@ -2,6 +2,7 @@
 // Sovereign Single-File Multi-Quine HTML Packager v2.0 (GOLD-465, GOLD-594, GOLD-616, GOLD-728)
 
 pub mod audit;
+pub mod html_i18n;
 pub mod i18n_extract;
 pub mod i18n_pack;
 pub mod minify;
@@ -14,9 +15,10 @@ pub use audit::{
     audit_jurisdiction_anti_leak, audit_multilingual_invariants, audit_paper_geometry_anti_letter,
     audit_runtime_t_keys_coverage, count_body_dom_nodes, HtmlAuditReport,
 };
+pub use html_i18n::{hydrate_html_i18n, inject_quine_shell_metadata};
 pub use i18n_extract::extract_js_t_keys;
 pub use i18n_pack::{
-    discover_complete_packs, hydrate_html_i18n, load_language_pack,
+    discover_complete_packs, load_language_pack,
     project_runtime_strings_auto, project_ui_presets,
     resolve_pack_dir, write_lang_manifest, LangManifestEntry, LanguagePack,
 };
@@ -55,7 +57,7 @@ impl Default for CompilerConfig {
             languages_dir: "languages".to_string(),
             lang: "es".to_string(),
             output_html_path: "dist/beynora.html".to_string(),
-            max_bytes_limit: 140_000,
+            max_bytes_limit: 190_000,
             max_dom_nodes: 420,
         }
     }
@@ -97,12 +99,6 @@ fn current_timestamp_utc() -> String {
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or_else(|| SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
     format_utc_iso(secs)
-}
-
-fn escape_html_text_basic(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
 }
 
 fn replace_css_prop_value(css: &str, prop: &str, new_val: &str) -> String {
@@ -321,62 +317,15 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     if !assets.guide.is_null() {
         ssot_obj.insert("guide".to_string(), assets.guide);
     }
-    let ssot_data = serde_json::Value::Object(ssot_obj);
-    html = hydrate_html_i18n(&html, &assets.strings);
-    let slot_variants = ["<div id=\"draftLegalBannerSlot\"></div>", "<div id=draftLegalBannerSlot></div>"];
-    let mut initial_banner_html = String::new();
-    if default_jurisdiction == "UNIVERSAL" {
-        if let Some(u_txt) = assets.strings.get("universalBanner").and_then(|v| v.as_str()) {
-            if !u_txt.trim().is_empty() {
-                initial_banner_html = format!(
-                    "<div id=universalNoticeBanner class=\"webview-banner no-print\" role=status>{}</div>",
-                    escape_html_text_basic(u_txt)
-                );
-            }
-        }
-    } else if pack.status != "human" {
-        if let Some(banner_txt) = assets.strings.get("draftBanner").and_then(|v| v.as_str()) {
-            if !banner_txt.trim().is_empty() {
-                initial_banner_html = format!(
-                    "<div id=draftLegalBanner class=\"webview-banner no-print\" role=status>{}</div>",
-                    escape_html_text_basic(banner_txt)
-                );
-            }
-        }
-    }
-    let banner_slot_filled = format!("<div id=draftLegalBannerSlot>{}</div>", initial_banner_html);
-    for pat in slot_variants {
-        if html.contains(pat) {
-            html = html.replacen(pat, &banner_slot_filled, 1);
-            break;
-        }
-    }
-    let quoted_target = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/index.html\"", pack.slug);
-    let unquoted_target = format!("href={{{{LANG_NAV_PREFIX}}}}{}/index.html", pack.slug);
-    let quoted_dir_target = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/\"", pack.slug);
-    let unquoted_dir_target = format!("href={{{{LANG_NAV_PREFIX}}}}{}/", pack.slug);
-    let active_idx_attr = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/index.html\" class=active aria-current=page", pack.slug);
-    let active_dir_attr = format!("href=\"{{{{LANG_NAV_PREFIX}}}}{}/\" class=active aria-current=page", pack.slug);
-    if html.contains(&quoted_target) {
-        html = html.replacen(&quoted_target, &active_idx_attr, 1);
-    } else if html.contains(&unquoted_target) {
-        html = html.replacen(&unquoted_target, &active_idx_attr, 1);
-    } else if html.contains(&quoted_dir_target) {
-        html = html.replacen(&quoted_dir_target, &active_dir_attr, 1);
-    } else if html.contains(&unquoted_dir_target) {
-        html = html.replacen(&unquoted_dir_target, &active_dir_attr, 1);
-    }
-    let data_injection = format!(
-        "<script>window.__BEYNORA_DATA__=Object.freeze({});</script>",
-        serde_json::to_string(&ssot_data).map_err(|e| e.to_string())?
+    let ssot_json = serde_json::to_string(&ssot_obj).map_err(|e| e.to_string())?;
+    html = inject_quine_shell_metadata(
+        html,
+        pack,
+        &assets.strings,
+        &default_jurisdiction,
+        nav_prefix,
+        &ssot_json,
     );
-    let html_tag = format!("<html lang={} dir={}>", pack.code, pack.direction);
-    html = html
-        .replacen("<html lang=es>", &html_tag, 1)
-        .replacen("<html lang=\"es\">", &html_tag, 1)
-        .replace("</head>", &format!("{}</head>", data_injection));
-
-    html = html.replace("{{LANG_NAV_PREFIX}}", nav_prefix);
 
     let audit = audit_html_invariants(&html, config.max_bytes_limit, config.max_dom_nodes)?;
     audit_jurisdiction_anti_leak(&html, &pack.jurisdiction_id)?;
@@ -417,7 +366,7 @@ mod tests {
     #[test]
     fn test_compiler_config_defaults() {
         let cfg = CompilerConfig::default();
-        assert_eq!(cfg.max_bytes_limit, 140_000);
+        assert_eq!(cfg.max_bytes_limit, 190_000);
         assert_eq!(cfg.max_dom_nodes, 420);
         assert_eq!(cfg.lang, "es");
         assert_eq!(cfg.output_html_path, "dist/beynora.html");

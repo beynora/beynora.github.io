@@ -57,8 +57,9 @@ function renderLiptCatalogModal({ bodyEl, query = "", profile, state, capabiliti
     : (globalThis.__BEYNORA_DATA__?.profiles?.corporate_labor?.lipt_catalog || []);
   const catalog = normalizeCatalog(rawCat);
   const titleEl = document.querySelector("#liptCatalogModal .dlg-title");
-  if (titleEl && catalog.length > 0) {
-    titleEl.textContent = t("btnViewCatalogFmt").replace("{n}", String(catalog.length));
+  if (titleEl) {
+    const tpl = t("liptModalTitle");
+    titleEl.textContent = tpl && tpl !== "liptModalTitle" ? tpl : t("btnViewCatalogFmt").replace("{n}", String(catalog.length));
   }
   const needle = String(query || "").trim().toLowerCase();
   const filtered = needle

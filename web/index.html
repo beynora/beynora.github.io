@@ -11,15 +11,16 @@
   <link rel="stylesheet" href="css/sheet.css">
   <link rel="stylesheet" href="css/print.css" media="print">
 </head>
-<body data-mobile-pane="inspector" data-mode="prepare">
+<body data-mobile-pane="inspector" data-mode="prepare" data-entry="entry">
   <header class="apple-toolbar site-header no-print">
     <div id="brandWordmark" class="toolbar-leading suite-brand">🛡️ Beynora</div>
-    <div class="toolbar-center mode-switch" role="tablist" aria-label="Modes">
+    <div id="modeSwitchTabs" class="toolbar-center mode-switch" role="tablist" aria-label="Modes">
       <button type="button" id="tabModePrepare" class="mode-tab active" data-mode="prepare" role="tab" aria-selected="true" aria-controls="modePrepare" data-i18n="modePrepare"></button>
       <button type="button" id="tabModeDesk" class="mode-tab" data-mode="desk" role="tab" aria-selected="false" aria-controls="modeDesk" data-i18n="modeDesk"></button>
       <button type="button" id="tabModeVerify" class="mode-tab" data-mode="verify" role="tab" aria-selected="false" aria-controls="modeVerify" data-i18n="modeVerify"></button>
     </div>
     <div class="toolbar-trailing">
+      <button type="button" id="btnBackToEntry" class="btn-apple btn-apple-secondary hidden" data-i18n="entryBackBtn"></button>
       <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth"></button>
       <button type="button" id="btnCaseMenu" class="btn-apple btn-apple-secondary" aria-expanded="false" aria-controls="caseMenuPopover" data-i18n="btnCaseMenu"></button>
     </div>
@@ -36,14 +37,16 @@
       </div>
       <div class="ff">
         <label for="selectPaperSize" class="fl" data-i18n="selectPaperLbl"></label>
-        <select id="selectPaperSize" class="toolbar-select wf hidden"><option value="A4">A4</option><option value="letter">Letter</option></select>
+        <select id="selectPaperSize" class="toolbar-select wf"><option value="A4">A4</option><option value="letter">Letter</option></select>
       </div>
       <div class="case-menu-links">
         <a id="linkGuidePortable" class="btn-link" href="guia/index.html" data-i18n="linkGuidePortable"></a>
         <a id="linkSha256Sums" class="btn-link" href="SHA256SUMS.txt" data-i18n="linkSha256Sums"></a>
-        <a id="linkLawyerSatelliteMenu" class="btn-link" href="abogados/index.html" data-i18n="linkLawyerSatelliteLbl"></a>
       </div>
-      <button type="button" id="btnPanic" class="btn-apple btn-apple-subtle-danger wf" data-i18n="btnPanic"></button>
+      <div id="panicZone" class="panic-zone">
+        <span class="fh" data-i18n="panicSectionLabel"></span>
+        <button type="button" id="btnPanic" class="btn-apple btn-apple-subtle-danger wf" data-i18n="btnPanic"></button>
+      </div>
     </div>
   </header>
 
@@ -51,16 +54,40 @@
   <div id="webviewBanner" class="webview-banner hidden no-print" role="alert"></div>
   <div id="draftLegalBannerSlot"></div>
 
+  <section id="entryScreen" class="entry-screen no-print" aria-labelledby="entryTitleHeading">
+    <h1 id="entryTitleHeading" class="entry-title entry-hero" data-i18n="entryTitle"></h1>
+    <p class="entry-subtitle entry-hero" data-i18n="entrySubtitle"></p>
+    <div class="entry-cards-grid">
+      <article class="card entry-card">
+        <h2 class="entry-card-title" data-i18n="entryPrepareTitle"></h2>
+        <p class="fh" data-i18n="entryPrepareDesc"></p>
+        <button type="button" id="btnEntryPrepareLabor" class="btn-apple btn-apple-primary wf mt6" data-i18n="entryPrepareLabor"></button>
+        <button type="button" id="btnEntryPrepareSchool" class="btn-apple btn-apple-secondary wf mt6" data-i18n="entryPrepareSchool"></button>
+      </article>
+      <article class="card entry-card">
+        <h2 class="entry-card-title" data-i18n="entryDemoTitle"></h2>
+        <p class="fh" data-i18n="entryDemoDesc"></p>
+        <button type="button" id="btnEntryDemoLabor" class="btn-apple btn-apple-secondary wf mt6" data-i18n="entryDemoLabor"></button>
+        <button type="button" id="btnEntryDemoSchool" class="btn-apple btn-apple-secondary wf mt6" data-i18n="entryDemoSchool"></button>
+      </article>
+      <article class="card entry-card">
+        <h2 class="entry-card-title" data-i18n="entryVerifyTitle"></h2>
+        <p class="fh" data-i18n="entryVerifyDesc"></p>
+        <button type="button" id="btnEntryVerify" class="btn-apple btn-apple-secondary wf mt6" data-i18n="entryVerifyCta"></button>
+      </article>
+    </div>
+  </section>
+
   <div class="mobile-view-bar no-print" role="tablist">
     <button type="button" id="btnMobInspector" class="btn-apple btn-apple-primary" data-i18n="mobInspector"></button>
     <button type="button" id="btnMobSheet" class="btn-apple btn-apple-secondary" data-i18n="mobSheet"></button>
   </div>
 
-  <main id="workspaceS1" class="workspace-grid">
+  <main id="workspaceS1" class="workspace-grid hidden">
     <aside class="apple-inspector">
-      <div class="case-utility-bar">
-        <button type="button" id="btnLoadDemo" class="btn-apple btn-apple-secondary btn-compact" data-i18n="btnLoadDemo"></button>
-        <div id="wizardAnchorStrip" class="anchor-strip" aria-live="polite"></div>
+      <div class="case-utility-bar single-progress-wrap">
+        <div class="fl-row wf"><span id="wizardAnchorStrip" class="anchor-strip" aria-live="polite"></span><span id="singleProgressText" class="fh fw6"></span></div>
+        <div class="capacity-track wf"><div id="singleProgressFill" class="capacity-fill" style="width:0%"></div></div>
       </div>
 
       <div id="modePrepare" role="tabpanel" aria-labelledby="tabModePrepare">
@@ -100,10 +127,14 @@
           <div class="ff">
             <label for="inputHechos" class="fl" data-i18n="lblFacts"></label>
             <textarea id="inputHechos" class="ta" dir="auto" maxlength="1600" data-i18n-placeholder="factsPlaceholder"></textarea>
-            <div id="linterPill" class="linter-pill"></div>
-            <div id="linterAlertsList" class="linter-alerts-list hidden"></div>
             <div id="emergencyTriageBox" class="emergency-triage-box hidden" role="alert"></div>
-            <div id="redFlagBox" class="red-flag-box hidden"></div>
+            <div id="linterPill" class="linter-pill"></div>
+            <details id="step2AlertsDrawer" class="legal-drawer mt6 hidden">
+              <summary id="step2AlertsSummary"></summary>
+              <div id="linterUndoChipWrap" class="chip-list mt6 hidden"></div>
+              <div id="linterAlertsList" class="linter-alerts-list hidden mt6"></div>
+              <div id="redFlagBox" class="red-flag-box hidden"></div>
+            </details>
             <div id="sheetCapacityWrap" class="capacity-wrap">
               <div class="capacity-track"><div id="sheetCapacityBar" class="capacity-fill" style="width:20%"></div></div>
               <span id="sheetCapacityLabel" class="fh"></span>
@@ -136,10 +167,10 @@
             </div>
             <div id="tenureRoundBadge" class="fh hidden"></div>
             <div class="ff r2 mt6">
-              <div id="salarioFieldWrap"><label for="inputSalario" class="fl" data-i18n="lblSalary"></label><input type="number" id="inputSalario" class="inp" min="0" step="500" value="0"></div>
-              <div><label for="inputFiniquito" class="fl" data-i18n="lblProposal"></label><input type="number" id="inputFiniquito" class="inp" min="0" step="1000" value="0"></div>
+              <div id="salarioFieldWrap"><label for="inputSalario" class="fl fl-row"><span data-i18n="lblSalary"></span><span class="input-unit-tag" data-i18n="unitPerMonth"></span></label><input type="number" id="inputSalario" class="inp" min="0" step="500" value="0"></div>
+              <div><label for="inputFiniquito" class="fl fl-row"><span data-i18n="lblProposal"></span><span class="input-unit-tag" data-i18n="unitTotal"></span></label><input type="number" id="inputFiniquito" class="inp" min="0" step="1000" value="0"></div>
             </div>
-            <div id="umaFieldWrap" class="ff"><label for="inputUma" class="fl" data-i18n="lblUma"></label><input type="number" id="inputUma" class="inp" min="1" step="0.01" value="117.31"><div id="taxUmaYearBadge" class="fh hidden"></div></div>
+            <div id="umaFieldWrap" class="ff"><label for="inputUma" class="fl fl-row"><span data-i18n="lblUma"></span><span class="input-unit-tag" data-i18n="unitPerDay"></span></label><input type="number" id="inputUma" class="inp" min="1" step="0.01" value="117.31"><div id="taxUmaYearBadge" class="fh hidden"></div></div>
             <div id="satBreakdownWrap">
               <div class="fg">
                 <div class="fb"><span class="fbl" data-i18n="lblTaxEx"></span><div id="lblFiscalExempt" class="fbv highlight"></div></div>
@@ -180,7 +211,6 @@
           <button type="button" id="btnCopyLawyerSummary" class="btn-apple btn-apple-secondary wf mt6" data-i18n="btnCopyLawyerSummary" disabled></button>
           <div id="lawyerSummaryStatus" class="fh" role="status"></div>
           <p id="timestampLadderNote" class="fh mt6" data-i18n="timestampLadderNote"></p>
-          <details id="specialistGuideStep4" class="legal-drawer mt6"><summary data-i18n="specialistGuideTitle"></summary><div id="specialistGuideStep4Body" class="mt6"></div></details>
         </section>
 
         <div id="stepNavFooter" class="step-nav-footer">
@@ -192,7 +222,8 @@
       <div id="modeDesk" class="hidden" role="tabpanel" aria-labelledby="tabModeDesk">
         <section class="card">
           <div class="ch"><span data-i18n="sumKit"></span><span data-i18n="badgeDesk45s"></span></div>
-          <ul id="kitVentanillaList" class="drawer-list"></ul>
+          <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-primary" data-i18n="btnMinuta"></button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary" data-i18n="btnActaIt"></button><span id="minutaCopyStatus" class="fh"></span></div>
+          <ul id="kitVentanillaList" class="drawer-list mt6"></ul>
           <div class="kit-sub" data-i18n="kitPrebunks"></div><ul id="prebunkList" class="drawer-list"></ul>
           <div id="deskBackupSection"><div class="kit-sub" data-i18n="kitBackup"></div><ul id="itChecklist" class="drawer-list"></ul></div>
           <div id="deskFoliosWrap" class="ff r2 mt6">
@@ -200,7 +231,6 @@
             <div><label for="actaAnexos" class="fl" data-i18n="lblActaAnexos"></label><input type="text" id="actaAnexos" class="inp" dir="auto"></div>
           </div>
           <div id="deskItObsWrap" class="ff"><label for="actaObservaciones" class="fl" data-i18n="lblActaObs"></label><input type="text" id="actaObservaciones" class="inp" dir="auto"></div>
-          <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-secondary" data-i18n="btnMinuta"></button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary" data-i18n="btnActaIt"></button><span id="minutaCopyStatus" class="fh"></span></div>
         </section>
       </div>
 
@@ -236,7 +266,7 @@
             <div class="footer-signing-side">
               <div class="signing-clause" data-i18n="signingClause"></div>
               <div class="signing-label" data-i18n="capSign"></div>
-              <div class="signing-hash-wrap"><span class="hash-label">SHA-256:</span><div id="sheetSha256" class="hash-value ltr-iso" dir="ltr">0</div></div>
+              <div class="signing-hash-wrap"><span class="hash-label ltr-iso" dir="ltr">SHA-256:</span><div id="sheetSha256" class="hash-value ltr-iso" dir="ltr">0</div></div>
             </div>
             <div class="physical-stamp-box"><span class="stamp-box-label" data-i18n="stampBoxTitle"></span><span class="stamp-box-sub" data-i18n="stampBoxSub"></span><span class="stamp-box-seal" data-i18n="stampBoxSeal"></span></div>
           </footer>
@@ -283,6 +313,7 @@
 
   <dialog id="feedbackModal" class="apple-dialog no-print">
     <h3 class="dlg-title" data-i18n="fbTitle"></h3>
+    <div id="demoTelemetryNote" class="demo-banner hidden" role="status" data-i18n="demoTelemetryNote"></div>
     <div class="ff mt6">
       <span class="fl" data-i18n="fbQ1"></span>
       <div class="tl">

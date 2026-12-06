@@ -234,3 +234,18 @@ test("v1.0.1 SLICE-89: Compuerta Abjad he-IL (<= 5.8 letras/palabra, <= 14 palab
     `Control negativo hebreo debe reprobar (letras=${neg.meanLettersPerWord.toFixed(2)}, pal/or=${neg.meanWordsPerSentence.toFixed(2)})`
   );
 });
+
+test("v3.3.0 Español jurídico llano (0 DvP / Garden Leave / Eligible for Rehire) y 0 claves tx: crudas", () => {
+  const strEs = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", "es", "strings.json"), "utf-8"));
+  const corpEs = JSON.parse(fs.readFileSync(path.join(ROOT, "profiles", "corporate_labor.json"), "utf-8"));
+  const blobEs = JSON.stringify({ strEs, corpEs });
+  assert.equal(/\bDvP\b/i.test(blobEs), false, "No debe permanecer jerga 'DvP' en ES");
+  assert.equal(/Garden Leave/i.test(blobEs), false, "No debe permanecer 'Garden Leave' en ES");
+  assert.equal(/Eligible for Rehire/i.test(blobEs), false, "No debe permanecer 'Eligible for Rehire' en ES");
+  for (const slug of ["es", "en-us", "fr-fr", "he-il"]) {
+    const s = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", slug, "strings.json"), "utf-8"));
+    for (const [k, v] of Object.entries(s)) {
+      assert.equal(String(v).includes("tx:"), false, `Cadena ${slug}/${k} contiene tx: crudo`);
+    }
+  }
+});

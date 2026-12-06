@@ -1,8 +1,8 @@
 {
   "name": "beynora",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "type": "module",
-  "description": "Beynora v3.2.0: Multi-Quine Soberano LTR/RTL (es-MX, en-US, fr-FR, he-IL) — C=0 bits, <=140KB raw / <=48KB gz",
+  "description": "Beynora v3.3.0: Document-Centered Sovereign Multi-Quine LTR/RTL (es-MX, en-US, fr-FR, he-IL) — C=0 bits, <=190KB raw / <=55KB gz RFC 6928",
   "scripts": {
     "dev": "vite web --port 5174",
     "build:mx": "vite build --mode mx",

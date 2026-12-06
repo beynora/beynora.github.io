@@ -48,7 +48,7 @@
     "statutory_article": "Art. 53-I LFT",
     "uma_daily_cents": 11731,
     "exempt_umas_per_year": 90,
-    "rehire_clause_text": "Eligible for Rehire / Sin Estigma",
+    "rehire_clause_text": "baja sin nota negativa ni boletín laboral",
     "garden_leave_enabled": true
   },
   "sub_gates": [
@@ -103,7 +103,7 @@
       "No firmes renuncia en caliente",
       "Sin insultos; responde por escrito",
       "Redacta minuta dentro de 15 min",
-      "Exige Entrega contra Pago (DvP) CFCRL",
+      "Exige entrega simultánea de pago y acuse ante CFCRL",
       "No extraigas código ni clientes"
     ],
     "it_backup_checklist": [

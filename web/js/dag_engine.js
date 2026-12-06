@@ -17,6 +17,13 @@ export const DagClassification = Object.freeze({
   PreventiveEarlyWarning: "PreventiveEarlyWarning"
 });
 
+function resolveNode3BlockerReason(subGateId = "", subGateLabel = "") {
+  const lbl = String(subGateLabel || "").trim();
+  const base = t("f3");
+  if (!lbl) return base;
+  return subGateId ? `${base} (${lbl})` : base;
+}
+
 export function evaluateDag(state) {
   const s = state || {};
   const g = (a, b, f = "") => s[a] ?? s[b] ?? f;
@@ -33,6 +40,7 @@ export function evaluateDag(state) {
   const fiduciaryGateActive = Boolean(g("fiduciaryGateActive", "fiduciary_gate_active", true));
   const goldenBridgeAccepted = Boolean(g("goldenBridgeAccepted", "golden_bridge_accepted", true));
   const subGateId = String(g("subGate", "sub_gate_id", "")).trim();
+  const subGateLabel = String(g("subGateLabel", "sub_gate_label", "")).trim();
   const rawAvail = g("availableSubGates", "available_sub_gates", []);
   const availableSubGates = Array.isArray(rawAvail) ? rawAvail.filter(Boolean) : [];
   const subGateValid = availableSubGates.length === 0 || (Boolean(subGateId) && availableSubGates.includes(subGateId));
@@ -53,7 +61,7 @@ export function evaluateDag(state) {
     blockers.push({ node: DagNode.Node2PopperianFilter, reason: t("f2") });
   }
   if (!fiduciaryGateActive || !subGateValid) {
-    blockers.push({ node: DagNode.Node3FiduciaryGate, reason: t("f3") });
+    blockers.push({ node: DagNode.Node3FiduciaryGate, reason: resolveNode3BlockerReason(subGateId, subGateLabel) });
   }
   if (!goldenBridgeAccepted) {
     blockers.push({ node: DagNode.Node4GoldenBridge, reason: t("f4") });

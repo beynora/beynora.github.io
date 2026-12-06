@@ -7,7 +7,7 @@ const MODES = ["prepare", "desk", "verify"];
 const MOBILE_PANES = ["inspector", "sheet"];
 const TOTAL_STEPS = 4;
 
-function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
+export function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
   const step1Done =
     Boolean(String(state.promovente || "").trim()) &&
     Boolean(String(state.entidad || "").trim()) &&
@@ -24,15 +24,27 @@ function evaluateStepReadiness({ state, dagEval, hasValidDate }) {
     popperDone &&
     Boolean(String(state.canal || "").trim());
 
-  const step3Done = Boolean(state.goldenBridgeAccepted);
+  const hasMonetaryInputs =
+    (Number(state.antiguedadAnios) || 0) > 0 ||
+    (Number(state.antiguedadMeses) || 0) > 0 ||
+    (Number(state.salarioMensual) || 0) > 0 ||
+    (Number(state.finiquitoPropuesto) || 0) > 0;
+  const step3Done =
+    Boolean(state.goldenBridgeAccepted) &&
+    Boolean(state.step3Visited || hasMonetaryInputs || state.esValido);
   const step4Done = Boolean(dagEval?.canEmitCedula);
 
   const blockers = Array.isArray(dagEval?.blockingReasons)
     ? [...dagEval.blockingReasons]
     : (dagEval?.failFastReason ? [dagEval.failFastReason] : []);
 
+  const stepsDone = [step1Done, step2Done, step3Done, step4Done];
+  const completedCount = stepsDone.filter(Boolean).length;
+
   return {
-    stepsDone: [step1Done, step2Done, step3Done, step4Done],
+    stepsDone,
+    completedCount,
+    totalSteps: TOTAL_STEPS,
     blockers
   };
 }
@@ -114,8 +126,13 @@ export function createWizardController({ $, getState, getActiveProfile }) {
   }
 
   function transitionUiState(patch = {}) {
+    const st = getState?.();
+    if (patch.entryView && (patch.entryView === "entry" || patch.entryView === "workspace") && st) {
+      st.entryView = patch.entryView;
+    }
     if (patch.mode && MODES.includes(patch.mode)) {
       uiState.mode = patch.mode;
+      if (st) st.entryView = "workspace";
       // Regla anti-trampa móvil: al cambiar de modo siempre vuelve al panel principal del modo destino.
       if (patch.mobilePane === undefined) {
         uiState.mobilePane = "inspector";
@@ -126,14 +143,19 @@ export function createWizardController({ $, getState, getActiveProfile }) {
     }
     if (patch.step !== undefined) {
       uiState.step = Math.max(1, Math.min(TOTAL_STEPS, Number(patch.step) || 1));
+      if (uiState.step === 3 && st) {
+        st.step3Visited = true;
+      }
     }
     applyDomState();
-    return { ...uiState };
+    return { ...uiState, entryView: st?.entryView || "workspace" };
   }
 
   function updateAnchorStrip(readiness = null) {
     const el = $("wizardAnchorStrip");
-    if (!el) return;
+    const progTxt = $("singleProgressText");
+    const progFill = $("singleProgressFill");
+    if (!el && !progTxt) return;
     const state = getState();
     const prof = getActiveProfile();
     const scopeLbl = state.ambito === "laboral" ? t("scopeLaboral") : t("scopeEscolar");
@@ -141,15 +163,25 @@ export function createWizardController({ $, getState, getActiveProfile }) {
       ? (prof?.sub_gates || []).find((g) => g.id === state.subGate)?.label
       : "";
     const statusTxt = state.esValido ? t("anchorReady") : t("anchorBlocked");
-    el.textContent = t("anchorStepFmt")
-      .replace("{scope}", activeSub ? `${scopeLbl} · ${activeSub}` : scopeLbl)
-      .replace("{step}", String(uiState.step))
-      .replace("{status}", statusTxt);
-    el.classList.toggle("ready", Boolean(state.esValido));
+    if (el) {
+      el.textContent = t("anchorStepFmt")
+        .replace("{scope}", activeSub ? `${scopeLbl} · ${activeSub}` : scopeLbl)
+        .replace("{step}", String(uiState.step))
+        .replace("{status}", statusTxt);
+      el.classList.toggle("ready", Boolean(state.esValido));
+    }
     if (readiness?.stepsDone) {
       readiness.stepsDone.forEach((done, idx) => {
         $(`btnStep${idx + 1}`)?.classList.toggle("completed", Boolean(done));
       });
+      const doneN = Number(readiness.completedCount ?? readiness.stepsDone.filter(Boolean).length);
+      const totN = Number(readiness.totalSteps ?? TOTAL_STEPS);
+      if (progTxt) {
+        progTxt.textContent = t("progressFmt").replace("{done}", String(doneN)).replace("{total}", String(totN));
+      }
+      if (progFill) {
+        progFill.style.width = `${Math.round((doneN / Math.max(1, totN)) * 100)}%`;
+      }
     }
   }
 

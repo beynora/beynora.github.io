@@ -1,5 +1,5 @@
 // crates/beynora-core/src/compiler/audit.rs
-// Auditoría determinista de presupuesto físico (<= 140 KB raw / <= 35 KB gz), nodos DOM (<= 350), Cero-Red/CSP y P5 i18n
+// Auditoría determinista de presupuesto físico (<= 190 KB raw / <= 55 KB gz RFC 6928), nodos DOM (<= 420), Cero-Red/CSP y P5 i18n
 
 use std::fs;
 use std::path::Path;
@@ -232,6 +232,34 @@ pub fn audit_multilingual_invariants(html: &str, lang_slug: &str, direction: &st
     if html.contains("FECHA CIERTA:") {
         return Err(format!("Encabezado sobreafirmado 'FECHA CIERTA:' detectado en build '{}'", lang_slug));
     }
+    let non_script_visible = strip_script_blocks(html);
+    let nsb = non_script_visible.as_bytes();
+    let mut tx_from = 0usize;
+    while let Some(rel) = non_script_visible[tx_from..].find("tx:") {
+        let pos = tx_from + rel;
+        let prev_ok = pos == 0 || !nsb[pos - 1].is_ascii_alphanumeric() && nsb[pos - 1] != b'_';
+        if prev_ok {
+            return Err(format!(
+                "Fuga cruda de clave i18n ('tx:') detectada en superficie visible '{}'",
+                lang_slug
+            ));
+        }
+        tx_from = pos + 3;
+    }
+    if lang_slug.eq_ignore_ascii_case("es-mx") {
+        let lower_visible = non_script_visible.to_lowercase();
+        if contains_token_word(&lower_visible, "dvp") {
+            return Err("Jerga inglesa prohibida 'DvP' detectada en build 'es-mx'".to_string());
+        }
+        for bad_es in ["garden leave", "eligible for rehire"] {
+            if lower_html.contains(bad_es) {
+                return Err(format!(
+                    "Jerga inglesa prohibida '{}' detectada en build 'es-mx'",
+                    bad_es
+                ));
+            }
+        }
+    }
     if lang_slug.eq_ignore_ascii_case("fr-fr") {
         for digit in '1'..='9' {
             let pat = format!("€{}", digit);
@@ -384,6 +412,10 @@ mod tests {
         assert!(audit_multilingual_invariants("<p>PUENTE DE ORO</p>", "es-mx", "ltr").is_err());
         assert!(audit_multilingual_invariants("<p>FECHA CIERTA: 2026-10-15</p>", "es-mx", "ltr").is_err());
         assert!(audit_multilingual_invariants("<p>FECHA DE HECHOS: 2026-10-15</p>", "es-mx", "ltr").is_ok());
+        assert!(audit_multilingual_invariants("<p>tx: 1234</p>", "es-mx", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>DvP ante CFCRL</p>", "es-mx", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>Con cláusula Garden Leave</p>", "es-mx", "ltr").is_err());
+        assert!(audit_multilingual_invariants("<p>Eligible for Rehire</p>", "es-mx", "ltr").is_err());
 
         let js_keys = vec!["chkOtherMarker".to_string(), "lblMarkers".to_string()];
         let good_rt = serde_json::json!({ "chkOtherMarker": "Otra conducta", "lblMarkers": "Conductas" });

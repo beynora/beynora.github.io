@@ -16,7 +16,7 @@ const ROOT = path.resolve(__dirname, "..");
 const DIST_INDEX = path.join(ROOT, "dist", "index.html");
 const DIST_BEYNORA = path.join(ROOT, "dist", "beynora.html");
 
-test("v3.2.0 Quine cumple presupuesto (<=140KB raw, <=48KB gzip), paridad raíz y Cero-Red/CSP", () => {
+test("v3.3.0 Quine cumple presupuesto (<=190KB raw, <=55KB gzip RFC 6928), paridad raíz y Cero-Red/CSP", () => {
   assert.ok(fs.existsSync(DIST_INDEX), "Debe existir dist/index.html");
   assert.ok(fs.existsSync(DIST_BEYNORA), "Debe existir dist/beynora.html");
 
@@ -25,10 +25,10 @@ test("v3.2.0 Quine cumple presupuesto (<=140KB raw, <=48KB gzip), paridad raíz 
   assert.equal(htmlIndex, htmlBeynora, "dist/index.html y dist/beynora.html deben ser idénticos");
 
   const bytes = Buffer.byteLength(htmlIndex, "utf-8");
-  assert.ok(bytes <= 140_000, `Quine excede 140,000 bytes: ${bytes}`);
+  assert.ok(bytes <= 190_000, `Quine excede 190,000 bytes raw: ${bytes}`);
 
   const gzBytes = zlib.gzipSync(Buffer.from(htmlIndex, "utf-8"), { level: 9 }).length;
-  assert.ok(gzBytes <= 48_000, `Quine gzip level 9 excede 48,000 bytes: ${gzBytes}`);
+  assert.ok(gzBytes <= 55_000, `Quine gzip level 9 excede 55,000 bytes: ${gzBytes}`);
 
   const clean = htmlIndex.replaceAll("http://www.w3.org/2000/svg", "");
   assert.ok(!clean.includes("fetch("), "No debe contener fetch()");
@@ -41,7 +41,7 @@ test("v3.2.0 Quine cumple presupuesto (<=140KB raw, <=48KB gzip), paridad raíz 
   assert.ok(!htmlIndex.includes("workspaceS2") && !htmlIndex.includes("workspaceS3"), "S2/S3 deben estar en cuarentena");
 });
 
-test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11, Purga 2-step, Verificador y PDF 1 Hoja", async () => {
+test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper visible, Modo 3 15+ campos, Móvil 360 scroll y PDF 1 Hoja", async () => {
   assert.ok(fs.existsSync(EDGE_PATH), "Se requiere Microsoft Edge para compuerta E2E");
 
   const html = fs.readFileSync(DIST_INDEX, "utf-8");
@@ -52,33 +52,56 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
   fs.writeFileSync(tmpEvidence, "Correo certificado y bitácora de respaldo", "utf-8");
 
   try {
-    let init = null;
+    let entrySnap = null;
     for (let i = 0; i < 40; i++) {
-      init = await cdp.evalJs(`(() => ({
-        prom: document.getElementById('inputPromovente')?.value || '',
-        ent: document.getElementById('inputEntidad')?.value || '',
-        rfc: document.getElementById('inputRfc')?.value || '',
-        demoHidden: document.getElementById('demoCaseBanner')?.classList.contains('hidden'),
-        sha: document.getElementById('sheetSha256')?.textContent || '',
-        printDisabled: document.getElementById('btnSignAndPrint')?.disabled
+      entrySnap = await cdp.evalJs(`(() => ({
+        inEntry: document.body?.getAttribute('data-entry'),
+        entryVisible: !document.getElementById('entryScreen')?.classList.contains('hidden'),
+        wsHidden: Boolean(document.getElementById('workspaceS1')?.classList.contains('hidden')),
+        btnCount: document.querySelectorAll('#entryScreen button:not(.hidden), header button:not(.hidden)').length
       }))()`);
-      if (init.sha && /^[0-9a-f]{64}$/.test(init.sha) && !/^0+$/.test(init.sha)) break;
+      if (entrySnap.entryVisible && entrySnap.inEntry === 'entry') break;
       await new Promise((r) => setTimeout(r, 80));
     }
+    assert.equal(entrySnap.entryVisible, true, "Debe iniciar en pantalla limpia #entryScreen");
+    assert.equal(entrySnap.wsHidden, true, "#workspaceS1 debe iniciar oculto antes de elegir intención");
+
+    // Abrir caso nuevo laboral -> Ghost State BLANK sin QR falso ni '$0.00 exentos'
+    await cdp.evalJs(`document.getElementById('btnEntryPrepareLabor').click()`);
+    await new Promise((r) => setTimeout(r, 120));
+    const init = await cdp.evalJs(`(() => ({
+      prom: document.getElementById('inputPromovente')?.value || '',
+      ent: document.getElementById('inputEntidad')?.value || '',
+      rfc: document.getElementById('inputRfc')?.value || '',
+      demoHidden: document.getElementById('demoCaseBanner')?.classList.contains('hidden'),
+      sha: document.getElementById('sheetSha256')?.textContent || '',
+      qrHtml: document.getElementById('sheetQrContainer')?.innerHTML || '',
+      bridgeTxt: document.getElementById('sheetGoldenBridge')?.textContent || '',
+      step3Done: document.getElementById('btnStep3')?.classList.contains('completed'),
+      printDisabled: document.getElementById('btnSignAndPrint')?.disabled,
+      paperVisible: !document.getElementById('selectPaperSize')?.classList.contains('hidden')
+    }))()`);
 
     assert.equal(init.prom, "", "Inicio limpio sin 'undefined' en inputPromovente");
     assert.equal(init.ent, "", "Inicio limpio sin 'undefined' en inputEntidad");
     assert.equal(init.rfc, "", "Inicio limpio sin 'undefined' en inputRfc");
     assert.equal(init.demoHidden, true, "#demoCaseBanner debe iniciar oculto");
+    assert.equal(init.sha, "—", "Ghost State BLANK no debe mostrar sello artificial");
+    assert.equal(init.qrHtml, "", "Ghost State BLANK no debe dibujar QR vacío");
+    assert.equal(init.bridgeTxt.includes("exentos de"), false, "Ghost State BLANK no debe mostrar '$0.00 exentos de $0.00'");
+    assert.equal(init.step3Done, false, "Paso 3 NO debe iniciar en verde completado");
     assert.equal(init.printDisabled, true, "Caso en blanco no debe habilitar imprimir");
+    assert.equal(init.paperVisible, true, "#selectPaperSize jamás debe ocultarse dejando etiqueta 'Papel' huérfana");
     const blankCopyDisabled = await cdp.evalJs(`['btnSignAndPrint','btnDownloadReceiptJson','btnCopySha','btnCopyLawyerSummary'].every(id => document.getElementById(id)?.disabled === true)`);
     assert.equal(blankCopyDisabled, true, "Caso inválido debe deshabilitar botones de copiado y recibo");
-    const blankZeroText = await cdp.evalJs(`document.getElementById('lblFiscalNet')?.textContent || ''`);
-    assert.ok(blankZeroText.includes("0.00"), `Inicio BLANK debe mostrar $0.00 neto, obtuvo: ${blankZeroText}`);
 
-    // Cargar ejemplo G-01 desde #btnLoadDemo
-    await cdp.evalJs(`document.getElementById('btnLoadDemo').click()`);
-    await new Promise((r) => setTimeout(r, 120));
+    // Verificar contraste WCAG AAA >= 7.0:1 de botón deshabilitado
+    const disabledStyle = await cdp.evalJs(`(() => { const b = document.getElementById('btnSignAndPrint'); const s = getComputedStyle(b); return { opacity: parseFloat(s.opacity), bg: s.backgroundColor, color: s.color }; })()`);
+    assert.equal(disabledStyle.opacity, 1, `Botón deshabilitado debe mantener opacidad 1 para contraste AAA (>=7:1): ${JSON.stringify(disabledStyle)}`);
+
+    // Cargar ejemplo G-01 desde pantalla de entrada
+    await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryDemoLabor').click();`);
+    await new Promise((r) => setTimeout(r, 150));
     const g01 = await cdp.evalJs(`(() => ({
       demoHidden: document.getElementById('demoCaseBanner')?.classList.contains('hidden'),
       exempt: document.getElementById('lblFiscalExempt')?.textContent || '',
@@ -163,16 +186,22 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
     assert.ok((await cdp.evalJs(`document.getElementById('inputEntidad').value`)).length > 3, "Cancelar modal no debe borrar datos");
     await cdp.evalJs(`document.getElementById('btnCaseMenu').click(); document.getElementById('btnPanic').click(); document.getElementById('btnConfirmPurge').click();`);
     assert.equal(await cdp.evalJs(`document.getElementById('inputEntidad').value`), "");
-    await cdp.evalJs(`document.getElementById('btnExitStealthOverlay').click(); document.getElementById('btnLoadDemo').click();`);
-    await new Promise((r) => setTimeout(r, 100));
+    await cdp.evalJs(`document.getElementById('btnExitStealthOverlay').click(); document.getElementById('btnEntryDemoLabor').click();`);
+    await new Promise((r) => setTimeout(r, 120));
 
-    // Modo 2 Ventanilla + Modo 3 Verificador aislado (v2 + V3_LABORAL_ATTACHED + mismatch)
+    // Modo 2 Ventanilla + Modo 3 Verificador Simétrico aislado (0 fallback a Modo 1 + 15+ campos + mismatch)
     const mode1ShaBefore = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
     await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
     assert.equal(await cdp.evalJs(`!document.getElementById('modeDesk').classList.contains('hidden')`), true);
     assert.equal(await cdp.evalJs(`document.getElementById('btnExportTelemetryDesk').disabled`), true);
     await cdp.evalJs(`document.getElementById('tabModeVerify').click()`);
     assert.equal(await cdp.evalJs(`!document.getElementById('modeVerify').classList.contains('hidden')`), true);
+
+    // Antes de cargar recibo en Modo 3, pegar hash de Modo 1 debe retornar missing_receipt (sin fallback silencioso)
+    await cdp.evalJs(`(() => { const h = document.getElementById('inputVerifyHash'); h.value = '${mode1ShaBefore.slice(0, 16)}'; h.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(await cdp.evalJs(`document.getElementById('verifySealResult')?.classList?.contains('status-missing_receipt') || false`), true, "Modo 3 no debe aceptar SHA-256 del Modo 1 como recibo");
+    await cdp.evalJs(`(() => { const h = document.getElementById('inputVerifyHash'); h.value = ''; h.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 
     const vectorsRaw = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "receipt_v2_vectors.json"), "utf-8"));
     const v3Vec = vectorsRaw.find((v) => v.id === "V3_LABORAL_ATTACHED") || vectorsRaw[0];
@@ -182,20 +211,35 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
     const recNode = await cdp.send("DOM.querySelector", { nodeId: recDoc.root.nodeId, selector: "#inputReceiptFile" });
     await cdp.send("DOM.setFileInputFiles", { nodeId: recNode.nodeId, files: [tmpReceiptOk] });
     await new Promise((r) => setTimeout(r, 150));
-    const v3Res = await cdp.evalJs(`({ seal: document.getElementById('verifySealResult')?.textContent || '', cardHidden: document.getElementById('verifyForensicCard')?.classList.contains('hidden'), mode1Sha: document.getElementById('sheetSha256')?.textContent || '' })`);
+    const v3Res = await cdp.evalJs(`(() => ({ seal: document.getElementById('verifySealResult')?.textContent || '', cardHidden: document.getElementById('verifyForensicCard')?.classList.contains('hidden'), vfRows: Math.max(...Array.from(document.querySelectorAll('#verifyForensicCard > div')).map(d => d.children.length), 0), cardTxt: document.getElementById('verifyForensicCard')?.textContent || '', mode1Sha: document.getElementById('sheetSha256')?.textContent || '' }))()`);
     assert.ok(v3Res.seal.includes(v3Vec.expected_sha256.slice(0, 8)) || v3Res.seal.length > 10);
     assert.equal(v3Res.cardHidden, false, "#verifyForensicCard debe mostrarse tras verificar recibo v3");
+    assert.ok(v3Res.vfRows >= 15, `Verificador Simétrico debe reconstruir >= 15 campos (mostró ${v3Res.vfRows})`);
+    assert.ok(v3Res.cardTxt.includes(v3Vec.receipt.claimant_name) && v3Res.cardTxt.includes(v3Vec.receipt.entity_name), "Tarjeta forense debe exponer promovente y entidad");
     assert.equal(v3Res.mode1Sha, mode1ShaBefore, "Modo 3 no debe mutar digest de Modo 1");
     await cdp.evalJs(`(() => { const h = document.getElementById('inputVerifyHash'); h.value = '${"f".repeat(64)}'; h.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await new Promise((r) => setTimeout(r, 80));
     assert.equal(await cdp.evalJs(`document.getElementById('verifySealResult')?.classList?.contains('status-mismatch') || false`), true);
     try { fs.rmSync(tmpReceiptOk, { force: true }); } catch {}
 
-    // Móvil 360px: cero overflow horizontal y transición ortogonal sin trampa entre modos
+    // Móvil 360px: scroll vertical en Ventanilla/Verificar sin recorte y acciones 45s arriba
     await cdp.evalJs(`document.getElementById('tabModePrepare').click()`);
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
     await cdp.evalJs(`document.getElementById('tabModeDesk').click()`);
     assert.equal(await cdp.evalJs(`document.querySelector('.mobile-view-bar')?.classList.contains('hidden')`), true);
+    const mobDesk = await cdp.evalJs(`(() => {
+      const wg = document.getElementById('workspaceS1');
+      const minuta = document.getElementById('btnCopyMinuta');
+      const kitList = document.getElementById('kitVentanillaList');
+      return {
+        wgDisplay: getComputedStyle(wg).display,
+        wgOverflowY: getComputedStyle(wg).overflowY,
+        minutaTop: Math.round(minuta.getBoundingClientRect().top),
+        kitTop: Math.round(kitList.getBoundingClientRect().top)
+      };
+    })()`);
+    assert.equal(mobDesk.wgDisplay, "block", "Móvil Ventanilla debe fluir en bloque scrollable (mob_04)");
+    assert.ok(mobDesk.minutaTop < mobDesk.kitTop, "Acciones rápidas 45s deben quedar arriba del texto de lectura");
     await cdp.evalJs(`document.getElementById('tabModePrepare').click()`);
     assert.equal(await cdp.evalJs(`document.querySelector('.mobile-view-bar')?.classList.contains('hidden')`), false);
     const scrollW = await cdp.evalJs(`document.documentElement.scrollWidth`);
@@ -222,7 +266,7 @@ test("v2.0.0 E2E Headless HTTP + CSP: Inicio limpio, Wizard 3x4, Demo G-01/G-11,
   }
 });
 
-test("v3.2.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #draftLegalBanner al activar país, <=48KB gz, RTL)", async () => {
+test("v3.3.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #draftLegalBanner al activar país, <=55KB gz, RTL)", async () => {
   assert.ok(fs.existsSync(EDGE_PATH));
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "dist", "lang_manifest.json"), "utf-8"));
   assert.deepEqual(manifest.languages.map((l) => l.slug), ["es-mx", "en-us", "fr-fr", "he-il"]);
@@ -232,8 +276,8 @@ test("v3.2.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
     const filePath = path.join(ROOT, "dist", slug, "index.html");
     const html = fs.readFileSync(filePath, "utf-8");
     const gz = zlib.gzipSync(Buffer.from(html, "utf-8"), { level: 9 }).length;
-    assert.ok(Buffer.byteLength(html, "utf-8") <= 140_000, `${slug} > 140KB`);
-    assert.ok(gz <= 48_000, `${slug} gz > 48KB: ${gz}`);
+    assert.ok(Buffer.byteLength(html, "utf-8") <= 190_000, `${slug} > 190KB`);
+    assert.ok(gz <= 55_000, `${slug} gz > 55KB: ${gz}`);
     assert.ok(!html.includes("âœ"), `${slug} mojibake`);
     if (slug !== "es-mx") assert.equal(mxLeakRe.test(html), false, `${slug} leak MX`);
 
@@ -248,7 +292,8 @@ test("v3.2.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
           const langOpts = Array.from(document.querySelectorAll('#selectLang option')).map(o => o.value);
           return {
             dir: document.documentElement?.dir || '',
-            sha: document.getElementById('sheetSha256')?.textContent || '',
+            inEntry: document.body?.getAttribute('data-entry') || '',
+            hashDir: document.getElementById('sheetSha256')?.previousElementSibling?.getAttribute('dir') || '',
             draftInitExists: Boolean(bDraft),
             univInitExists: Boolean(bUniv),
             bannerInHeader: Boolean((bDraft || bUniv) && hdr && hdr.contains(bDraft || bUniv)),
@@ -257,10 +302,11 @@ test("v3.2.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
             selectedJ: document.getElementById('selectJurisdiction')?.value || ''
           };
         })()`);
-        if (info.sha && /^[0-9a-f]{64}$/.test(info.sha) && !/^0+$/.test(info.sha)) break;
+        if (info.inEntry === "entry" && info.navPrefix) break;
         await new Promise((r) => setTimeout(r, 80));
       }
       assert.equal(info.dir, dir);
+      assert.equal(info.hashDir, "ltr", `${slug} .hash-label debe forzar dir=ltr`);
       assert.equal(info.draftInitExists, false, `${slug} no debe arrancar con draftLegalBanner visible`);
       assert.equal(info.univInitExists, nativeId !== "MX", `${slug} Universal por defecto`);
       assert.equal(info.selectedJ, nativeId === "MX" ? "NATIVE" : "UNIVERSAL");

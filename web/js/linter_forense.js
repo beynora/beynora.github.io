@@ -248,6 +248,16 @@ export function undoLinterRule(currentText, alert) {
   return txt.slice(0, idx) + restoreWith + txt.slice(idx + alert.replacement.length);
 }
 
+/**
+ * Reactiva una regla suprimida por el usuario manteniendo orden determinista (D-160).
+ */
+export function restoreSuppressedRule(suppressedIds = [], ruleId = "") {
+  const list = Array.isArray(suppressedIds) ? suppressedIds : [];
+  const target = String(ruleId || "").trim();
+  if (!target) return [...list];
+  return list.filter((id) => id !== target);
+}
+
 export function sanitizeForensicText(rawText, customRules = null, ignoredRuleIds = []) {
   const res = sanitizeFacts(rawText, customRules, ignoredRuleIds);
   return {

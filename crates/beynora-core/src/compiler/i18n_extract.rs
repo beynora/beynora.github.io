@@ -1,11 +1,31 @@
 // crates/beynora-core/src/compiler/i18n_extract.rs
-// Extractor estático determinista de claves t("...") / t('...') en web/js/*.js (D-136 / LCOM4=1)
+// Extractor estático determinista de claves t("...") / t(cond ? "a" : "b") / tx("...") en web/js/*.js (D-136 / LCOM4=1)
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-/// Extrae de una cadena JS todas las invocaciones literales `t("clave")` o `t('clave')`.
+fn is_valid_key_token(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+fn is_comparison_before(src: &[u8], quote_pos: usize) -> bool {
+    let mut k = quote_pos;
+    while k > 0 && src[k - 1].is_ascii_whitespace() {
+        k -= 1;
+    }
+    k >= 2 && (src[k - 2..k] == *b"==" || src[k - 2..k] == *b"!=")
+}
+
+fn is_comparison_after(src: &[u8], end_quote_pos: usize) -> bool {
+    let mut k = end_quote_pos + 1;
+    while k < src.len() && src[k].is_ascii_whitespace() {
+        k += 1;
+    }
+    k + 1 < src.len() && (src[k..k + 2] == *b"==" || src[k..k + 2] == *b"!=")
+}
+
+/// Extrae de una cadena JS todas las invocaciones `t(...)` y `tx(...)`, incluyendo ternarios `t(cond ? "k1" : "k2")`.
 pub fn extract_t_keys_from_source(source: &str) -> Vec<String> {
     let bytes = source.as_bytes();
     let len = bytes.len();
@@ -18,28 +38,106 @@ pub fn extract_t_keys_from_source(source: &str) -> Vec<String> {
                 let p = bytes[i - 1];
                 !p.is_ascii_alphanumeric() && p != b'_' && p != b'.' && p != b'$'
             };
+            let fn_end = if i + 1 < len && bytes[i + 1] == b'x' { i + 2 } else { i + 1 };
             if prev_ok {
-                let mut j = i + 1;
+                let mut j = fn_end;
                 while j < len && bytes[j].is_ascii_whitespace() {
                     j += 1;
                 }
                 if j < len && bytes[j] == b'(' {
                     j += 1;
-                    while j < len && bytes[j].is_ascii_whitespace() {
-                        j += 1;
-                    }
-                    if j < len && (bytes[j] == b'"' || bytes[j] == b'\'') {
-                        let quote = bytes[j];
-                        let start = j + 1;
-                        let mut k = start;
-                        while k < len && (bytes[k].is_ascii_alphanumeric() || bytes[k] == b'_') {
-                            k += 1;
-                        }
-                        if k > start && k < len && bytes[k] == quote {
-                            if let Some(key) = source.get(start..k) {
-                                keys.insert(key.to_string());
+                    let arg_start = j;
+                    let mut depth = 1usize;
+                    let mut p = arg_start;
+                    let mut has_ternary = false;
+                    let mut first_arg_end = None;
+                    while p < len && depth > 0 {
+                        let ch = bytes[p];
+                        if ch == b'"' || ch == b'\'' {
+                            p += 1;
+                            while p < len && bytes[p] != ch {
+                                if bytes[p] == b'\\' {
+                                    p += 1;
+                                }
+                                p += 1;
                             }
-                            i = k + 1;
+                            if p < len {
+                                p += 1;
+                            }
+                            continue;
+                        }
+                        if ch == b'(' || ch == b'[' || ch == b'{' {
+                            depth += 1;
+                        } else if ch == b')' || ch == b']' || ch == b'}' {
+                            depth -= 1;
+                            if depth == 0 && ch == b')' {
+                                first_arg_end = Some(p);
+                                break;
+                            }
+                        } else if depth == 1 && ch == b',' {
+                            first_arg_end = Some(p);
+                            break;
+                        } else if depth == 1 && ch == b'?' {
+                            has_ternary = true;
+                        }
+                        p += 1;
+                    }
+                    if let Some(arg_end) = first_arg_end {
+                        if !has_ternary {
+                            let mut q = arg_start;
+                            while q < arg_end && bytes[q].is_ascii_whitespace() {
+                                q += 1;
+                            }
+                            if q < arg_end && (bytes[q] == b'"' || bytes[q] == b'\'') {
+                                let quote = bytes[q];
+                                let start = q + 1;
+                                let mut k = start;
+                                while k < arg_end && bytes[k] != quote {
+                                    k += 1;
+                                }
+                                if k < arg_end {
+                                    if let Some(key) = source.get(start..k) {
+                                        if is_valid_key_token(key) {
+                                            keys.insert(key.to_string());
+                                        }
+                                    }
+                                    i = k + 1;
+                                    continue;
+                                }
+                            }
+                        } else {
+                            let mut q = arg_start;
+                            let mut seen_qmark = false;
+                            while q < arg_end {
+                                let ch = bytes[q];
+                                if ch == b'?' {
+                                    seen_qmark = true;
+                                    q += 1;
+                                    continue;
+                                }
+                                if ch == b'"' || ch == b'\'' {
+                                    let q_pos = q;
+                                    let start = q + 1;
+                                    let mut k = start;
+                                    while k < arg_end && bytes[k] != ch {
+                                        if bytes[k] == b'\\' {
+                                            k += 1;
+                                        }
+                                        k += 1;
+                                    }
+                                    if seen_qmark && k < arg_end && !is_comparison_before(bytes, q_pos) && !is_comparison_after(bytes, k) {
+                                        if let Some(key) = source.get(start..k) {
+                                            if is_valid_key_token(key) {
+                                                keys.insert(key.to_string());
+                                            }
+                                        }
+                                    }
+                                    q = k.saturating_add(1);
+                                    continue;
+                                }
+                                q += 1;
+                            }
+                            i = arg_end + 1;
                             continue;
                         }
                     }
@@ -99,5 +197,21 @@ mod tests {
         assert!(keys.contains(&"lblProposal".to_string()));
         assert!(!keys.contains(&"ignoredKey".to_string()));
         assert!(!keys.contains(&"notGlobal".to_string()));
+    }
+
+    #[test]
+    fn test_extracts_ternary_and_tx_keys_without_condition_noise() {
+        let js = r#"
+          const x = t(state.mode === "desk" ? "histStatusAcuse" : "histStatusPendiente");
+          const y = tx(isSchool ? 'sheetTitleEscolar' : 'sheetTitleLaboral');
+          const z = tx("lblRfc");
+        "#;
+        let keys = extract_t_keys_from_source(js);
+        assert!(keys.contains(&"histStatusAcuse".to_string()));
+        assert!(keys.contains(&"histStatusPendiente".to_string()));
+        assert!(keys.contains(&"sheetTitleEscolar".to_string()));
+        assert!(keys.contains(&"sheetTitleLaboral".to_string()));
+        assert!(keys.contains(&"lblRfc".to_string()));
+        assert!(!keys.contains(&"desk".to_string()));
     }
 }
