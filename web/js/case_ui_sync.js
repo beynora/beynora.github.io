@@ -19,9 +19,7 @@ export function initStaticNavigation($, meta) {
   const { guideHref, sumsHref } = resolveGuideAndChecksumsHrefs(meta);
   if ($("linkLawyerSatellite")) $("linkLawyerSatellite").href = satHref;
   if ($("linkGuidePortable")) $("linkGuidePortable").href = guideHref;
-  if ($("linkGuidePortableDesk")) $("linkGuidePortableDesk").href = guideHref;
   if ($("linkSha256Sums")) $("linkSha256Sums").href = sumsHref;
-  if ($("linkSha256SumsDesk")) $("linkSha256SumsDesk").href = sumsHref;
 }
 
 export function syncEntryViewDom($, state) {

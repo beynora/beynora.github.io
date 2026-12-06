@@ -135,7 +135,7 @@ async function recalculateAll() {
   const digest = await canonicalizeAndHash(payload);
   if (mySeq !== renderSeq) return;
   state.digestSha256 = digest;
-  renderSheetSeal({ digestSha256: digest, scope: state.ambito, fecha: state.fecha, isGhost: isBlankGhostState(state) });
+  renderSheetSeal({ digestSha256: digest, scope: state.ambito, fecha: state.fecha, isGhost: isBlankGhostState(state) || !state.esValido });
   let isRealOverflow = measureSheetOverflow(sheetEl);
   if (isRealOverflow && !forceCompact) { forceCompact = true; sheetEl?.classList.add("sheet-compact"); isRealOverflow = measureSheetOverflow(sheetEl); }
   applySheetCapacityUi({ capacity, forceCompact, isRealOverflow, sheetEl, barEl: $("sheetCapacityBar"), labelEl: $("sheetCapacityLabel"), warnEl: $("prePrintOverflowWarn"), confirmBtnEl: $("btnConfirmPrint") });

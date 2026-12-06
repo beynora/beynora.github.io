@@ -516,4 +516,24 @@ test("v3.3.0 Ghost State BLANK honesto, Modo 3 sin fallback a Modo 1, Linter res
   }
   assert.equal(mockEls.get("sheetSha256").textContent, "—");
   assert.equal(mockEls.get("sheetQrContainer").innerHTML, "");
+
+  // Borrador parcial MX con monto propuesto 0 no debe mostrar "$0.00 exentos de $0.00"
+  const bridgeZeroEl = { innerHTML: "" };
+  globalThis.document = {
+    getElementById: (id) => (id === "sheetGoldenBridge" ? bridgeZeroEl : null),
+    querySelector: () => null
+  };
+  try {
+    renderNotarialSheet({
+      state: { presetId: "BLANK", ambito: "laboral", lang: "es", promovente: "Ana", hechosSanitizados: "", liptMarkers: [], goldenBridgeAccepted: true, gardenLeaveAccepted: true, finiquitoPropuesto: 0, salarioMensual: 0 },
+      profile: { tax_regime: "MX_LISR_93", golden_bridge: { rehire_clause_text: "Sin estigma" } },
+      dagEval: { classification: "PreventiveEarlyWarning" },
+      tax: { missingSalaryBasis: true, totalSettlementCents: 0, exemptAmountCents: 0 }
+    });
+  } finally {
+    globalThis.document = prevDoc;
+  }
+  assert.equal(bridgeZeroEl.innerHTML.includes("exentos de"), false, "Borrador parcial con 0 no debe imprimir '$0.00 exentos de'");
+  assert.equal(bridgeZeroEl.innerHTML.includes("$0.00"), false, "Borrador parcial con 0 no debe imprimir '$0.00'");
+  assert.ok(bridgeZeroEl.innerHTML.includes("monto sujeto a liquidación"), "Debe usar redacción sin monto b5NoAmount");
 });

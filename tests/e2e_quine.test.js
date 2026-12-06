@@ -79,7 +79,10 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
       bridgeTxt: document.getElementById('sheetGoldenBridge')?.textContent || '',
       step3Done: document.getElementById('btnStep3')?.classList.contains('completed'),
       printDisabled: document.getElementById('btnSignAndPrint')?.disabled,
-      paperVisible: !document.getElementById('selectPaperSize')?.classList.contains('hidden')
+      paperVisible: !document.getElementById('selectPaperSize')?.classList.contains('hidden'),
+      anchorTxt: document.getElementById('wizardAnchorStrip')?.textContent || '',
+      hasStepCardHdrs: Boolean(document.querySelector('#stepPanel1 .ch, #stepPanel2 .ch, #stepPanel4 .ch')),
+      hasDupLinksDesk: Boolean(document.getElementById('linkGuidePortableDesk') || document.getElementById('linkSha256SumsDesk'))
     }))()`);
 
     assert.equal(init.prom, "", "Inicio limpio sin 'undefined' en inputPromovente");
@@ -92,6 +95,9 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     assert.equal(init.step3Done, false, "Paso 3 NO debe iniciar en verde completado");
     assert.equal(init.printDisabled, true, "Caso en blanco no debe habilitar imprimir");
     assert.equal(init.paperVisible, true, "#selectPaperSize jamás debe ocultarse dejando etiqueta 'Papel' huérfana");
+    assert.equal(init.anchorTxt.includes("/4"), false, "No debe repetir 'Paso X/4' en #wizardAnchorStrip");
+    assert.equal(init.hasStepCardHdrs, false, "No debe duplicar cabeceras 1/4, 2/4, 4/4 en #stepPanel1/2/4");
+    assert.equal(init.hasDupLinksDesk, false, "No debe duplicar linkGuidePortableDesk/linkSha256SumsDesk en Ventanilla");
     const blankCopyDisabled = await cdp.evalJs(`['btnSignAndPrint','btnDownloadReceiptJson','btnCopySha','btnCopyLawyerSummary'].every(id => document.getElementById(id)?.disabled === true)`);
     assert.equal(blankCopyDisabled, true, "Caso inválido debe deshabilitar botones de copiado y recibo");
 
@@ -230,16 +236,27 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     const mobDesk = await cdp.evalJs(`(() => {
       const wg = document.getElementById('workspaceS1');
       const minuta = document.getElementById('btnCopyMinuta');
-      const kitList = document.getElementById('kitVentanillaList');
+      const folios = document.getElementById('deskFoliosWrap');
+      const drawer = document.getElementById('deskProtocolDrawer');
+      const prebunk = document.getElementById('deskPrebunkDrawer');
+      const backup = document.getElementById('deskBackupSection');
       return {
         wgDisplay: getComputedStyle(wg).display,
         wgOverflowY: getComputedStyle(wg).overflowY,
         minutaTop: Math.round(minuta.getBoundingClientRect().top),
-        kitTop: Math.round(kitList.getBoundingClientRect().top)
+        foliosTop: Math.round(folios.getBoundingClientRect().top),
+        drawerTop: Math.round(drawer.getBoundingClientRect().top),
+        protocolOpen: Boolean(drawer?.open),
+        prebunkOpen: Boolean(prebunk?.open),
+        backupOpen: Boolean(backup?.open)
       };
     })()`);
     assert.equal(mobDesk.wgDisplay, "block", "Móvil Ventanilla debe fluir en bloque scrollable (mob_04)");
-    assert.ok(mobDesk.minutaTop < mobDesk.kitTop, "Acciones rápidas 45s deben quedar arriba del texto de lectura");
+    assert.ok(mobDesk.minutaTop < mobDesk.drawerTop, "Acciones rápidas 45s deben quedar arriba del bloque colapsable de lectura");
+    assert.ok(mobDesk.foliosTop < mobDesk.drawerTop, "Inputs de Ventanilla deben quedar arriba del bloque colapsable de lectura");
+    assert.equal(mobDesk.protocolOpen, false, "Lista protocolo Ventanilla debe iniciar colapsada");
+    assert.equal(mobDesk.prebunkOpen, false, "Lista 5 Reglas Ventanilla debe iniciar colapsada");
+    assert.equal(mobDesk.backupOpen, false, "Lista Respaldo Ventanilla debe iniciar colapsada");
     await cdp.evalJs(`document.getElementById('tabModePrepare').click()`);
     assert.equal(await cdp.evalJs(`document.querySelector('.mobile-view-bar')?.classList.contains('hidden')`), false);
     const scrollW = await cdp.evalJs(`document.documentElement.scrollWidth`);

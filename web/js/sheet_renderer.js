@@ -128,15 +128,23 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
       const gateExtra = subGateCfg ? ` <b>${escapeHtml(subGateCfg.primary_statute)}:</b> ${escapeHtml(subGateCfg.clause_text)}` : "";
       const isMxTax = profile?.tax_regime === "MX_LISR_93" || (!profile?.tax_regime && !isUniversal && tax && typeof tax.estimatedTaxCents === "number");
       if (tax && isMxTax) {
-        const netHtml = tax.missingSalaryBasis
-          ? escapeHtml(t("b4", lang))
-          : `${escapeHtml(t("b3", lang))} <b dir="ltr" class="ltr-iso">${fmt(tax.projectedNetCents)}</b>`;
-        let body = escapeHtml(t("b5", lang))
-          .replace("{ex}", `<b dir="ltr" class="ltr-iso">${fmt(tax.exemptAmountCents)}</b>`)
-          .replace("{tot}", `<b dir="ltr" class="ltr-iso">${fmt(tax.totalSettlementCents)}</b>`)
-          .replace("{net}", netHtml)
-          .replace("{rehire}", gardenActive && rehire ? `<b>${escapeHtml(rehire)}</b>` : "")
-          .replace("{extra}", gateExtra);
+        const rehireHtml = gardenActive && rehire ? `<b>${escapeHtml(rehire)}</b>` : "";
+        let body;
+        if (tax.totalSettlementCents > 0) {
+          const netHtml = tax.missingSalaryBasis
+            ? escapeHtml(t("b4", lang))
+            : `${escapeHtml(t("b3", lang))} <b dir="ltr" class="ltr-iso">${fmt(tax.projectedNetCents)}</b>`;
+          body = escapeHtml(t("b5", lang))
+            .replace("{ex}", `<b dir="ltr" class="ltr-iso">${fmt(tax.exemptAmountCents)}</b>`)
+            .replace("{tot}", `<b dir="ltr" class="ltr-iso">${fmt(tax.totalSettlementCents)}</b>`)
+            .replace("{net}", netHtml)
+            .replace("{rehire}", rehireHtml)
+            .replace("{extra}", gateExtra);
+        } else {
+          body = escapeHtml(t("b5NoAmount", lang))
+            .replace("{rehire}", rehireHtml)
+            .replace("{extra}", gateExtra);
+        }
         if (!gardenActive) body = body.replace(/,?\s*dispensa remunerada\b/i, "");
         sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}</div><div class="golden-bridge-text">${body}</div>`;
       } else {

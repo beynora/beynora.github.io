@@ -101,7 +101,6 @@
         </nav>
 
         <section id="stepPanel1" class="card step-panel" role="tabpanel" aria-labelledby="btnStep1">
-          <div class="ch"><span data-i18n="sec1Title"></span><span>1/4</span></div>
           <div class="seg" role="group">
             <button type="button" id="btnScopeLaboral" class="active" data-i18n="scopeLaboral"></button>
             <button type="button" id="btnScopeEscolar" data-i18n="scopeEscolar"></button>
@@ -123,7 +122,6 @@
         </section>
 
         <section id="stepPanel2" class="card step-panel hidden" role="tabpanel" aria-labelledby="btnStep2">
-          <div class="ch"><span data-i18n="sec2Title"></span><span>2/4</span></div>
           <div class="ff">
             <label for="inputHechos" class="fl" data-i18n="lblFacts"></label>
             <textarea id="inputHechos" class="ta" dir="auto" maxlength="1600" data-i18n-placeholder="factsPlaceholder"></textarea>
@@ -195,7 +193,6 @@
         </section>
 
         <section id="stepPanel4" class="card step-panel hidden" role="tabpanel" aria-labelledby="btnStep4">
-          <div class="ch"><span data-i18n="step4Title"></span><span>4/4 · SHA-256</span></div>
           <label for="inputEvidenceFile" class="file-btn mt6">
             <span data-i18n="lblSealFile"></span>
             <input type="file" id="inputEvidenceFile" class="file-input-hidden" multiple accept="image/*,.pdf,.eml,.txt">
@@ -223,14 +220,14 @@
         <section class="card">
           <div class="ch"><span data-i18n="sumKit"></span><span data-i18n="badgeDesk45s"></span></div>
           <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-primary" data-i18n="btnMinuta"></button><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary" data-i18n="btnActaIt"></button><span id="minutaCopyStatus" class="fh"></span></div>
-          <ul id="kitVentanillaList" class="drawer-list mt6"></ul>
-          <div class="kit-sub" data-i18n="kitPrebunks"></div><ul id="prebunkList" class="drawer-list"></ul>
-          <div id="deskBackupSection"><div class="kit-sub" data-i18n="kitBackup"></div><ul id="itChecklist" class="drawer-list"></ul></div>
           <div id="deskFoliosWrap" class="ff r2 mt6">
             <div><label for="actaFolios" class="fl" data-i18n="lblActaFolios"></label><input type="text" id="actaFolios" class="inp" dir="auto"></div>
             <div><label for="actaAnexos" class="fl" data-i18n="lblActaAnexos"></label><input type="text" id="actaAnexos" class="inp" dir="auto"></div>
           </div>
           <div id="deskItObsWrap" class="ff"><label for="actaObservaciones" class="fl" data-i18n="lblActaObs"></label><input type="text" id="actaObservaciones" class="inp" dir="auto"></div>
+          <details id="deskProtocolDrawer" class="legal-drawer mt6"><summary data-i18n="k0"></summary><ul id="kitVentanillaList" class="drawer-list mt6"></ul></details>
+          <details id="deskPrebunkDrawer" class="legal-drawer mt6"><summary data-i18n="kitPrebunks"></summary><ul id="prebunkList" class="drawer-list"></ul></details>
+          <details id="deskBackupSection" class="legal-drawer mt6"><summary data-i18n="kitBackup"></summary><ul id="itChecklist" class="drawer-list"></ul></details>
         </section>
       </div>
 
@@ -293,10 +290,6 @@
         <section class="card">
           <div class="ch"><span data-i18n="btnSpecialistGuide"></span><span></span></div>
           <div id="deskSpecialistGuideBody"></div>
-          <div class="case-menu-links mt6">
-            <a id="linkGuidePortableDesk" class="btn-link" href="guia/index.html" data-i18n="linkGuidePortable"></a>
-            <a id="linkSha256SumsDesk" class="btn-link" href="SHA256SUMS.txt" data-i18n="linkSha256Sums"></a>
-          </div>
         </section>
       </div>
 
