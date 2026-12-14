@@ -88,10 +88,20 @@ test("v5.0 E2E Headless HTTP + CSP: Entrada 2 tarjetas, Ghost honesto, #prePrint
       liveDomCount: document.body ? document.body.querySelectorAll('*').length : 999,
       hasStepCardHdrs: Boolean(document.querySelector('#stepPanel1 .ch, #stepPanel2 .ch, #stepPanel4 .ch')),
       hasDupLinksDesk: Boolean(document.getElementById('linkGuidePortableDesk') || document.getElementById('linkSha256SumsDesk')),
-      calcDrawerOpenBlank: Boolean(document.getElementById('step3CalcDrawer')?.open)
+      calcDrawerOpenBlank: Boolean(document.getElementById('step3CalcDrawer')?.open),
+      visibleGhostSections: document.querySelectorAll('#cedulaDocument .sheet-section:not(.hidden)').length,
+      prePrintBullets: document.querySelectorAll('#prePrintModal ul li').length,
+      guidanceBeforeYears: Boolean(
+        document.getElementById('laboralTaxGuidance') &&
+        document.getElementById('inputAntiguedadAnios') &&
+        (document.getElementById('laboralTaxGuidance').compareDocumentPosition(document.getElementById('inputAntiguedadAnios')) & Node.DOCUMENT_POSITION_FOLLOWING)
+      )
     }))()`);
     assert.ok(init.liveDomCount <= 550, `DOM vivo en Preparar excede techo estratificado 550 nodos: ${init.liveDomCount}`);
     assert.equal(init.calcDrawerOpenBlank, false, "En BLANK #step3CalcDrawer debe iniciar colapsado (Decision-First)");
+    assert.equal(init.visibleGhostSections, 0, "Ghost State BLANK debe ocultar todas las .sheet-section vacías");
+    assert.equal(init.prePrintBullets, 2, "#prePrintModal no debe duplicar OPSEC en lista (solo 2 items)");
+    assert.equal(init.guidanceBeforeYears, true, "#laboralTaxGuidance debe aparecer antes de los campos numéricos en Paso 3");
 
     assert.equal(init.prom, "", "Inicio limpio sin 'undefined' en inputPromovente");
     assert.equal(init.ent, "", "Inicio limpio sin 'undefined' en inputEntidad");
@@ -158,13 +168,25 @@ test("v5.0 E2E Headless HTTP + CSP: Entrada 2 tarjetas, Ghost honesto, #prePrint
     await cdp.evalJs(`document.getElementById('btnScopeLaboral').click()`);
     await new Promise((r) => setTimeout(r, 80));
 
-    // Navegación a paso 2 en ámbito laboral y catálogo 45 conductas
+    // Navegación a paso 2 en ámbito laboral y catálogo 45 conductas + Top-Layer inert + Escape en #caseMenuPopover
     await cdp.evalJs(`document.getElementById('btnStep2').click()`);
     assert.equal(await cdp.evalJs(`!document.getElementById('stepPanel2').classList.contains('hidden')`), true);
     await cdp.evalJs(`document.getElementById('btnOpenLiptCatalog').click()`);
-    const catCount = await cdp.evalJs(`document.querySelectorAll('#liptCatalogBody input[data-cat-marker]').length`);
-    assert.equal(catCount, 45, "Modal LIPT laboral debe mostrar 45 conductas observables");
+    const liptModalState = await cdp.evalJs(`({
+      count: document.querySelectorAll('#liptCatalogBody input[data-cat-marker]').length,
+      hdrInert: Boolean(document.getElementById('siteHeader')?.inert),
+      countTxt: document.getElementById('liptSearchCount')?.textContent || ''
+    })`);
+    assert.equal(liptModalState.count, 45, "Modal LIPT laboral debe mostrar 45 conductas observables");
+    assert.equal(liptModalState.hdrInert, true, "#liptCatalogModal debe aplicar inert a #siteHeader");
+    assert.ok(/\d+\s+seleccionadas/.test(liptModalState.countTxt), `#liptSearchCount debe mostrar seleccionadas y visibles: ${liptModalState.countTxt}`);
     await cdp.evalJs(`document.getElementById('btnCloseLiptModal').click()`);
+    assert.equal(await cdp.evalJs(`Boolean(document.getElementById('siteHeader')?.inert)`), false, "Cerrar #liptCatalogModal debe liberar #siteHeader.inert");
+
+    await cdp.evalJs(`document.getElementById('btnCaseMenu').click()`);
+    assert.equal(await cdp.evalJs(`Boolean(document.getElementById('appMountRoot')?.inert)`), true, "#caseMenuPopover debe marcar #appMountRoot.inert");
+    await cdp.evalJs(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    assert.equal(await cdp.evalJs(`document.getElementById('caseMenuPopover').classList.contains('hidden') && !document.getElementById('appMountRoot')?.inert && document.getElementById('btnCaseMenu')?.getAttribute('aria-expanded') === 'false'`), true, "Escape en #caseMenuPopover debe liberar inert y aria-expanded");
 
     // Paso 3: años + meses > 6m redondea +1 año y LegalDrawer conserva base + subGate
     await cdp.evalJs(`document.getElementById('btnStep3').click()`);
@@ -198,10 +220,14 @@ test("v5.0 E2E Headless HTTP + CSP: Entrada 2 tarjetas, Ghost honesto, #prePrint
     await new Promise((r) => setTimeout(r, 100));
     const linterChk = await cdp.evalJs(`({
       facts: document.getElementById('sheetFacts').textContent,
-      alerts: document.getElementById('linterAlertsList').textContent
+      alerts: document.getElementById('linterAlertsList').textContent,
+      formBadgeHidden: document.getElementById('sheetFormalizedBadge')?.classList.contains('hidden'),
+      formBadgeTxt: document.getElementById('sheetFormalizedBadge')?.textContent || ''
     })`);
     assert.ok(!linterChk.facts.includes("es un incurre"), "Sin artículo colgante");
     assert.ok(linterChk.alerts.includes("idiota"));
+    assert.equal(linterChk.formBadgeHidden, false, "#sheetFormalizedBadge debe mostrarse en hoja cuando Linter formaliza hechos");
+    assert.ok(linterChk.formBadgeTxt.length > 10);
 
     // Purga segura 2-step (#btnCaseMenu -> #btnPanic -> #confirmPurgeModal -> #btnConfirmPurge) + Top-Layer inert
     await cdp.evalJs(`document.getElementById('btnCaseMenu').click(); document.getElementById('btnPanic').click();`);

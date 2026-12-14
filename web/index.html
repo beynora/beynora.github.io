@@ -14,11 +14,11 @@
 </head>
 <body data-mobile-pane="inspector" data-mode="cedula" data-step="1" data-entry="entry">
   <header id="siteHeader" class="apple-toolbar site-header no-print">
-    <button type="button" id="btnBackToEntry" class="btn-apple btn-apple-secondary hidden" data-i18n="entryBackBtn"></button>
+    <button type="button" id="btnBackToEntry" class="btn-apple btn-apple-ghost hidden" data-i18n="entryBackBtn"></button>
     <span id="brandWordmark" class="toolbar-leading suite-brand"><svg class="ico" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5L13.5 3.5V7.5C13.5 10.9 11.1 13.7 8 14.5C4.9 13.7 2.5 10.9 2.5 7.5V3.5L8 1.5Z"/></svg> Beynora</span>
     <div class="toolbar-trailing">
-      <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-secondary" data-i18n="btnStealth"></button>
-      <button type="button" id="btnCaseMenu" class="btn-apple btn-apple-secondary" aria-expanded="false" aria-controls="caseMenuPopover" data-i18n="btnCaseMenu"></button>
+      <button type="button" id="btnStealthToggle" class="btn-apple btn-apple-stealth"><svg class="ico" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8C3.6 4.8 5.8 3.5 8 3.5C10.2 3.5 12.4 4.8 14 8C12.4 11.2 10.2 12.5 8 12.5C5.8 12.5 3.6 11.2 2 8ZM3 13L13 3"/></svg><span id="btnStealthLabel" data-i18n="btnStealth"></span></button>
+      <button type="button" id="btnCaseMenu" class="btn-apple btn-apple-secondary btn-case-menu" aria-expanded="false" aria-controls="caseMenuPopover" data-i18n="btnCaseMenu"></button>
     </div>
     <div id="caseMenuPopover" class="case-menu-popover hidden" role="dialog" aria-label="Case options">
       <div class="ch"><span data-i18n="lblCaseMenuTitle"></span><span id="localeSettingsSummary">ES · MX</span></div>
@@ -80,7 +80,6 @@
     <ul class="drawer-list" style="margin-bottom:10px">
       <li data-i18n="ppB1"></li>
       <li id="ppItemPaper" data-i18n="ppB2"></li>
-      <li data-i18n="ppB3"></li>
     </ul>
     <div class="ff">
       <span class="fl" data-i18n="selectPaperLbl"></span>

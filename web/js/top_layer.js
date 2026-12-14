@@ -75,6 +75,6 @@ export function closeDialogTopLayer(dialogEl) {
     if (dialogEl.open) dialogEl.close();
   } else {
     dialogEl.removeAttribute("open");
-    syncOverlayInertState();
   }
+  syncOverlayInertState();
 }

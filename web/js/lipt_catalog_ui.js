@@ -2,6 +2,7 @@
 
 import { t } from "./i18n.js";
 import { escapeHtml, normalizeLiptQuestions } from "./inspector_ui.js";
+import { openDialogTopLayer, closeDialogTopLayer } from "./top_layer.js";
 
 const DIM_KEY_MAP = Object.freeze({
   A: "dimA",
@@ -49,6 +50,16 @@ export function renderExtraMarkerChips({ wrap, profile, state, capabilities = nu
   });
 }
 
+function updateModalCount(filteredLen, totalLen, state) {
+  const countEl = typeof document !== "undefined" ? document.getElementById("liptSearchCount") : null;
+  if (!countEl) return;
+  const sel = (state?.liptMarkers || []).length + (state?.liptOtherEnabled && state?.liptOtherText?.trim() ? 1 : 0);
+  countEl.textContent = t("liptModalCountFmt")
+    .replace("{sel}", String(sel))
+    .replace("{vis}", String(filteredLen))
+    .replace("{tot}", String(totalLen));
+}
+
 function renderLiptCatalogModal({ bodyEl, query = "", profile, state, capabilities = null, onChange }) {
   if (!bodyEl) return;
   const showCodes = capabilities ? Boolean(capabilities.liptCodes) : state.ambito === "laboral";
@@ -73,10 +84,7 @@ function renderLiptCatalogModal({ bodyEl, query = "", profile, state, capabiliti
         `${showCodes ? item.marker : ""} ${item.dimension} ${item.label}`.toLowerCase().includes(needle)
       )
     : catalog;
-  const countEl = typeof document !== "undefined" ? document.getElementById("liptSearchCount") : null;
-  if (countEl) {
-    countEl.textContent = `${filtered.length} / ${catalog.length}`;
-  }
+  updateModalCount(filtered.length, catalog.length, state);
 
   const byDim = new Map();
   for (const item of filtered) {
@@ -105,6 +113,7 @@ function renderLiptCatalogModal({ bodyEl, query = "", profile, state, capabiliti
       if (cb.checked && !state.liptMarkers.includes(m)) state.liptMarkers.push(m);
       if (!cb.checked) state.liptMarkers = state.liptMarkers.filter((x) => x !== m);
       cb.closest(".touch-check-card")?.classList.toggle("checked", cb.checked);
+      updateModalCount(filtered.length, catalog.length, state);
       onChange?.();
     });
   });
@@ -126,20 +135,19 @@ export function bindLiptCatalogModal({ $, getState, getActiveProfile, getCapabil
       onChange
     });
 
-  const openModal = () => {
+  const openModal = (triggerEl = null) => {
     if (searchEl) searchEl.value = "";
     rerender();
-    if (typeof dlg.showModal === "function") dlg.showModal();
-    else dlg.setAttribute("open", "true");
+    openDialogTopLayer(dlg, triggerEl);
   };
 
   document.addEventListener("click", (e) => {
-    if (e.target?.closest?.("#btnOpenLiptCatalog")) openModal();
+    const trigger = e.target?.closest?.("#btnOpenLiptCatalog");
+    if (trigger) openModal(trigger);
   });
   searchEl?.addEventListener("input", rerender);
   $("btnCloseLiptModal")?.addEventListener("click", () => {
-    if (typeof dlg.close === "function") dlg.close();
-    else dlg.removeAttribute("open");
+    closeDialogTopLayer(dlg);
     bodyEl.innerHTML = "";
   });
   dlg.addEventListener("close", () => {

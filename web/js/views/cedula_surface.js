@@ -59,12 +59,12 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
   </div>
   <main id="workspaceS1" class="workspace-grid">
     <aside class="apple-inspector">
-      <div class="case-utility-bar">
-        <span id="wizardAnchorStrip" class="anchor-strip" aria-live="polite"></span>
-      </div>
       <div id="modeCedula">
-        <div id="demoCaseBanner" class="demo-banner hidden" role="status"><span>${escHtml(t("demoActiveBanner"))}</span><button type="button" id="btnNewCase" class="btn-apple btn-apple-secondary btn-compact">${escHtml(t("btnNewCase"))}</button></div>
-        <div id="dateAlertBox" class="red-flag-box hidden" role="status"></div>
+        <div class="workspace-status-strip">
+          <span id="wizardAnchorStrip" class="anchor-strip" aria-live="polite"></span>
+          <div id="demoCaseBanner" class="demo-banner hidden" role="status"><span>${escHtml(t("demoActiveBanner"))}</span><button type="button" id="btnNewCase" class="btn-apple btn-apple-secondary btn-compact">${escHtml(t("btnNewCase"))}</button></div>
+          <div id="dateAlertBox" class="red-flag-box hidden" role="status"></div>
+        </div>
         <nav id="wizardStepper" class="wizard-stepper" role="tablist" aria-label="Steps">
           <button type="button" id="btnStep1" class="step-pill active" data-step="1" role="tab" aria-selected="true" aria-current="step" aria-controls="stepPanel1">${escHtml(t("step1Title"))}</button>
           <button type="button" id="btnStep2" class="step-pill" data-step="2" role="tab" aria-selected="false" aria-controls="stepPanel2">${escHtml(t("step2Title"))}</button>
@@ -135,6 +135,7 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
           <div id="laboralBridgeSection" class="mt6">
             <details id="step3CalcDrawer" class="optional-drawer mt6"${hasCalcData ? " open" : ""}>
               <summary id="step3CalcSummary"><span class="fl-row"><span id="sec3DynamicTitle">${escHtml(sec3Title.replace(/^\d+\.\s*/, ""))}</span><span id="sec3LaborBadge" class="fh">${escHtml(t("sec3LaborBadge"))}</span></span></summary>
+              <p id="laboralTaxGuidance" class="specialist-guide-pill hidden mt6"></p>
               <div class="ff r2 mt6">
                 <div><label for="inputAntiguedadAnios" class="fl">${escHtml(t("lblYears"))}</label><input type="number" id="inputAntiguedadAnios" class="inp" min="0" max="60" step="1" value="0"></div>
                 <div><label for="inputAntiguedadMeses" class="fl">${escHtml(t("lblMonths"))}</label><input type="number" id="inputAntiguedadMeses" class="inp" min="0" max="11" step="1" value="0"></div>
@@ -160,7 +161,6 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
                 <div id="taxDetailBox" class="fh hidden mt6"></div>
                 <p class="fh mt6" id="lblTaxDisclaimer">${escHtml(t("taxDisclaimer"))}</p>
               </div>
-              <p id="laboralTaxGuidance" class="fh hidden mt6"></p>
             </details>
           </div>
           <div id="escolarBridgeSection" class="hidden mt6">
@@ -207,7 +207,7 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
           </header>
           <div class="sheet-section"><div class="section-caption">${escHtml(t("capDest"))}</div><div id="sheetDestinatario" class="sheet-meta-val"></div></div>
           <div class="sheet-section"><div class="section-caption">${escHtml(t("capProm"))}</div><div id="sheetPromovente" class="sheet-meta-val fw6"></div><div class="sheet-canal-line"><span>${escHtml(t("capProof"))}</span> <span id="sheetCanal"></span></div></div>
-          <div class="sheet-section" style="flex:1"><div class="section-caption">${escHtml(t("capFacts"))}</div><div id="sheetFacts" class="section-body ghost"></div><div id="sheetMarkersList" class="sheet-markers-line"></div></div>
+          <div class="sheet-section" style="flex:1"><div class="section-caption">${escHtml(t("capFacts"))}</div><div id="sheetFormalizedBadge" class="sheet-formalized-note no-print hidden" role="note"></div><div id="sheetFacts" class="section-body ghost"></div><div id="sheetMarkersList" class="sheet-markers-line"></div></div>
           <div id="sheetGoldenBridge" class="sheet-golden-bridge-box"></div>
           <footer class="sheet-footer">
             <div id="sheetQrContainer" class="sheet-qr-box ltr-iso" dir="ltr"></div>

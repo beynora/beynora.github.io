@@ -68,6 +68,7 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
     const docRoot = document.getElementById("cedulaDocument");
     docRoot?.querySelector(".sheet-header")?.classList.toggle("hidden", isGhost);
     docRoot?.querySelector(".sheet-footer")?.classList.toggle("hidden", isGhost);
+    docRoot?.querySelectorAll(".sheet-section")?.forEach((sec) => sec.classList.toggle("hidden", isGhost));
   }
   const sheetDest = $("sheetDestinatario");
   if (sheetDest) {
@@ -111,6 +112,12 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
   const sheetFacts = $("sheetFacts");
   if (sheetFacts) {
     const wasFormalized = Boolean(state.hechosSanitizados && state.hechosOriginales && state.hechosSanitizados !== state.hechosOriginales);
+    const formBadge = $("sheetFormalizedBadge");
+    if (formBadge) {
+      const showForm = !isGhost && wasFormalized;
+      formBadge.classList.toggle("hidden", !showForm);
+      formBadge.textContent = showForm ? t("sheetFormalizedNote", lang) : "";
+    }
     if (isGhost) {
       sheetFacts.className = "section-body ghost";
       sheetFacts.removeAttribute("data-formalized");

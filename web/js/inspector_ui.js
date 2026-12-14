@@ -161,8 +161,10 @@ function renderLinterAlerts(container, alerts, onRestore = null, originalText = 
     : "";
   container.innerHTML = diffHtml + alerts
     .map(
-      (a, idx) =>
-        `<div class="linter-alert-card"><div class="linter-alert-row"><span><b>"${escapeHtml(a.matchedTerm)}"</b> → ${escapeHtml(a.replacement)}</span><span class="linter-actions-inline">${typeof onRestore === "function" ? `<button type="button" class="btn-link linter-restore-btn" data-restore-idx="${idx}">${escapeHtml(t("btnRestorePhrase"))}</button>` : ""}<button type="button" class="btn-link linter-why-btn" data-why-idx="${idx}" aria-expanded="false">${escapeHtml(t("whyToggle"))}</button></span></div><div class="linter-why-body hidden" id="linterWhy${idx}"><b>${escapeHtml(t("statutoryBasisLbl"))}</b> ${escapeHtml(a.statutoryBasis || "")}</div></div>`
+      (a, idx) => {
+        const changeTxt = diffHtml ? "" : ` → ${escapeHtml(a.replacement)}`;
+        return `<div class="linter-alert-card"><div class="linter-alert-row"><span><b>"${escapeHtml(a.matchedTerm)}"</b>${changeTxt}</span><span class="linter-actions-inline">${typeof onRestore === "function" ? `<button type="button" class="btn-link linter-restore-btn" data-restore-idx="${idx}">${escapeHtml(t("btnRestorePhrase"))}</button>` : ""}<button type="button" class="btn-link linter-why-btn" data-why-idx="${idx}" aria-expanded="false">${escapeHtml(t("whyToggle"))}</button></span></div><div class="linter-why-body hidden" id="linterWhy${idx}"><b>${escapeHtml(t("statutoryBasisLbl"))}</b> ${escapeHtml(a.statutoryBasis || "")}</div></div>`;
+      }
     )
     .join("");
   container.querySelectorAll(".linter-why-btn").forEach((btn) => {

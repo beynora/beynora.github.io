@@ -22,7 +22,7 @@
   .apple-inspector,.parchment-desk{padding:4px 6px 14px;gap:6px;border-inline-end:none}
   .step-nav-footer{position:static;margin-top:8px;padding:6px 0 4px}
   .card{padding:6px 8px}.ch{margin-bottom:4px;font-size:10.5px}.ff{margin-bottom:5px}.mt6{margin-top:4px}.fl{margin-bottom:2px}
-  .seg button,.step-pill{min-height:48px;padding:4px 3px;font-size:11px;min-width:0}
+  .seg button,.step-pill,.demo-banner .btn-compact,.linter-inline-pill .btn-link{min-height:48px;padding:4px 3px;font-size:11px;min-width:0}
   .r2{grid-template-columns:1fr}
   #prePrintMobileGuide{display:block}
 }

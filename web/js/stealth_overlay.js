@@ -29,7 +29,8 @@ function setStealthOverlay(active) {
     if (preLog) preLog.textContent = t("stealthOverlayHint");
   }
   if (btn) {
-    btn.textContent = isOverlayActive ? t("btnStealthNormal") : t("btnStealth");
+    const lbl = btn.querySelector("#btnStealthLabel") || btn;
+    lbl.textContent = isOverlayActive ? t("btnStealthNormal") : t("btnStealth");
   }
   syncOverlayInertState();
 }
@@ -83,7 +84,7 @@ export function bindStealthAndPanic({ onPanicPurge }) {
     if (e.key === "Escape") {
       const menuPop = document.getElementById("caseMenuPopover");
       if (menuPop && !menuPop.classList.contains("hidden")) {
-        menuPop.classList.add("hidden");
+        closeCaseMenuPopover();
         return;
       }
       const openDialog = document.querySelector("dialog[open]");
