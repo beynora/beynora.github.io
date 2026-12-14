@@ -76,6 +76,8 @@
       "id": "public_oic",
       "label": "Gobierno / OIC",
       "tax_mode": "GUIDANCE_ONLY",
+      "tax_guidance_text": "Sector público (OIC / TFJA): el cálculo privado Art. 93-XIII, 95 y 96 LISR y la conciliación CFCRL no aplican aquí. Consulta con especialista administrativo antes de firmar cualquier entrega o renuncia.",
+      "bridge_sheet_text": "Propuesta de solución institucional sin represalias para servidor público ante OIC/TFJA y superior jerárquico{guidance}{rehire}. Condición esencial: constancia expresa de no sanción ni registro negativo en expediente.{extra}",
       "prescription_warn_days": 45,
       "oversight_basis": "LGRA, LFTSE / LFT Art. 51 y CONAPRED",
       "insurance_policy_type": "",

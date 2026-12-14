@@ -18,7 +18,7 @@ pub use audit::{
 pub use html_i18n::{hydrate_html_i18n, inject_quine_shell_metadata};
 pub use i18n_extract::extract_js_t_keys;
 pub use i18n_pack::{
-    discover_complete_packs, load_language_pack,
+    build_available_langs_json, discover_complete_packs, load_language_pack,
     project_runtime_strings_auto, project_ui_presets,
     resolve_pack_dir, write_lang_manifest, LangManifestEntry, LanguagePack,
 };
@@ -310,6 +310,7 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     )?;
     let (default_jurisdiction, overlay_descriptors) = build_quine_overlay_meta(pack);
     let mut lang_obj = serde_json::Map::new();
+    let discovered_packs = discover_complete_packs(Path::new(&config.languages_dir)).unwrap_or_default();
     lang_obj.insert("code".to_string(), serde_json::json!(pack.code));
     lang_obj.insert("slug".to_string(), serde_json::json!(pack.slug));
     lang_obj.insert("jurisdiction_id".to_string(), serde_json::json!(pack.jurisdiction_id));
@@ -320,6 +321,7 @@ pub fn compile_quine(config: &CompilerConfig) -> Result<BuildManifest, String> {
     lang_obj.insert("direction".to_string(), serde_json::json!(pack.direction));
     lang_obj.insert("locale".to_string(), serde_json::json!(pack.locale));
     lang_obj.insert("currency".to_string(), serde_json::json!(pack.currency));
+    lang_obj.insert("availableLangs".to_string(), build_available_langs_json(&discovered_packs, pack));
     if pack.prescription_warn_days != 45 {
         lang_obj.insert("prescriptionWarnDays".to_string(), serde_json::json!(pack.prescription_warn_days));
     }

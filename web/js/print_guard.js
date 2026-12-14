@@ -15,6 +15,19 @@ const PAPER_DIMS = {
   letter: { w: 215.9, h: 279.4, maxH: 259, pageKeyword: "letter" }
 };
 
+function syncPrePrintPaperLabel(paperSize = "letter") {
+  if (typeof document === "undefined") return;
+  const el = document.getElementById("ppItemPaper");
+  if (!el) return;
+  const isA4 = String(paperSize || "").toUpperCase() === "A4";
+  const slug = String(globalThis.__BEYNORA_DATA__?.lang?.slug || "es-mx").toLowerCase();
+  const letterWord = slug.startsWith("es") ? "Carta" : "Letter";
+  const baseTxt = t("ppB2");
+  if (baseTxt && baseTxt !== "ppB2") {
+    el.textContent = baseTxt.replace(/\b(Carta|Letter|A4)\b/i, isA4 ? "A4" : letterWord);
+  }
+}
+
 export function setPaperGeometry(paperSize = "letter") {
   const key = String(paperSize || "").toUpperCase() === "A4" ? "A4" : "letter";
   const dims = PAPER_DIMS[key];
@@ -26,6 +39,7 @@ export function setPaperGeometry(paperSize = "letter") {
     root.style.setProperty("--page-w", wStr);
     root.style.setProperty("--page-h", hStr);
     root.style.setProperty("--print-max-h", maxHStr);
+    syncPrePrintPaperLabel(key);
     let styleEl = document.getElementById("beynoraPaperRule");
     if (!styleEl && document.head) {
       styleEl = document.createElement("style");

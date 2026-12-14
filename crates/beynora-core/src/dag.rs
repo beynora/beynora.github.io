@@ -42,9 +42,6 @@ pub struct DagState {
     pub popperian_unanswered: bool,
     pub fiduciary_gate_active: bool,
     pub golden_bridge_accepted: bool,
-    pub settlement_cents: u64,
-    pub monthly_salary_cents: u64,
-    pub tenure_years: f64,
     #[serde(default)]
     pub incident_date: Option<String>,
     #[serde(default)]
@@ -69,9 +66,6 @@ impl Default for DagState {
             popperian_unanswered: false,
             fiduciary_gate_active: true,
             golden_bridge_accepted: true,
-            settlement_cents: 0,
-            monthly_salary_cents: 0,
-            tenure_years: 1.0,
             incident_date: None,
             sub_gate_id: None,
             available_sub_gates: Vec::new(),

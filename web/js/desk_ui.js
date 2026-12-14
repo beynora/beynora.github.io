@@ -88,14 +88,19 @@ function translateOutcomeEnum(code) {
   return t(map[code] || "histOutPendiente");
 }
 
-export function renderHistoryDesk($) {
+export function renderHistoryDesk($, caps = null) {
   const { count, acceptedRatePct, medianDays, entries } = getAnonymousTelemetrySummary();
   const badge = $("historyCountBadge");
   const summary = $("historySummary");
   const wrap = $("historyTableWrap");
   const exportBtn = $("btnExportTelemetryDesk");
+  const clearBtn = $("btnClearHistory");
   if (badge) badge.textContent = String(count);
   if (exportBtn) exportBtn.disabled = count === 0;
+  if (clearBtn) {
+    clearBtn.disabled = count === 0;
+    clearBtn.classList.toggle("hidden", count === 0);
+  }
   if (summary) {
     summary.textContent = count
       ? t("histStatsFmt").replace("{n}", String(count)).replace("{pct}", String(acceptedRatePct)).replace("{d}", String(medianDays))
@@ -106,16 +111,17 @@ export function renderHistoryDesk($) {
     wrap.innerHTML = "";
     return;
   }
+  const showTaxCol = !caps || caps.tax !== false;
   const rowsHtml = entries
     .slice()
     .reverse()
     .map((e) => {
-      const taxLabel = e.exencionArt93Aplicada ? t("historyYes") : t("historyNo");
+      const taxCell = showTaxCol ? `<td>${escHtml(e.exencionArt93Aplicada ? t("historyYes") : t("historyNo"))}</td>` : "";
       const tenureTxt = Number.isFinite(Number(e.antiguedadAnios)) ? `${e.antiguedadAnios}` : "0";
       const scopeTxt = e.subGate ? `${translateScopeEnum(e.ambito)} (${translateSubGate(e.subGate)})` : translateScopeEnum(e.ambito);
-      const canalTxt = String(e.canal || "—");
-      return `<tr><td>${escHtml(e.fechaRegistro)}</td><td>${escHtml(scopeTxt)}</td><td>${escHtml(canalTxt)}</td><td>${escHtml(translateStatusEnum(e.resultadoRadicacion))}</td><td>${escHtml(translateOutcomeEnum(e.respuestaPuenteOro))} (${Number(e.diasRespuesta) || 0}d)</td><td>${escHtml(tenureTxt)}</td><td>${escHtml(taxLabel)}</td></tr>`;
+      return `<tr><td>${escHtml(e.fechaRegistro)}</td><td>${escHtml(scopeTxt)}</td><td>${escHtml(translateStatusEnum(e.resultadoRadicacion))}</td><td>${escHtml(translateOutcomeEnum(e.respuestaPuenteOro))} (${Number(e.diasRespuesta) || 0}d)</td><td>${escHtml(tenureTxt)}</td>${taxCell}</tr>`;
     })
     .join("");
-  wrap.innerHTML = `<table class="history-table"><thead><tr><th>${escHtml(t("historyColDate"))}</th><th>${escHtml(t("historyColScope"))} / ${escHtml(t("histSubGate"))}</th><th>${escHtml(t("lblProof"))}</th><th>${escHtml(t("historyColStatus"))}</th><th>${escHtml(t("historyColOutcome"))}</th><th>${escHtml(t("historyColTenure"))}</th><th>${escHtml(t("historyColTax"))}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+  const taxHead = showTaxCol ? `<th>${escHtml(t("historyColTax"))}</th>` : "";
+  wrap.innerHTML = `<table class="history-table"><thead><tr><th>${escHtml(t("historyColDate"))}</th><th>${escHtml(t("historyColScope"))} / ${escHtml(t("histSubGate"))}</th><th>${escHtml(t("historyColStatus"))}</th><th>${escHtml(t("historyColOutcome"))}</th><th>${escHtml(t("historyColTenure"))}</th>${taxHead}</tr></thead><tbody>${rowsHtml}</tbody></table>`;
 }

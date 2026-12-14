@@ -88,7 +88,7 @@ export function renderVerifyForensicPanel($, session) {
   const yesNo = (b) => (b ? t("historyYes") : t("historyNo"));
   const rawDigest = String(r.facts_digest || "").trim();
   const isHexDigest = /^[0-9a-f]{64}$/i.test(rawDigest);
-  compareWrap?.classList.toggle("hidden", isHexDigest);
+  compareWrap?.classList.toggle("hidden", !rawDigest);
   const factsLabel = isHexDigest ? t("vfFactsDigest") : t("vfFactsSealedText");
 
   const fieldsHtml = [
@@ -124,7 +124,7 @@ export function renderVerifyForensicPanel($, session) {
 
   const schemaLabel = translateSchemaName(session.schema || "v2");
   const cliCmd = buildVerifyCliCommand(session.receiptFileName);
-  card.innerHTML = `<div class="ch"><span>${escHtml(t("verifySummaryTitle"))}</span><span>${escHtml(schemaLabel)}</span></div><p class="fh mt6">${escHtml(t("verifyJsonLoaded").replace("{schema}", schemaLabel).replace("{n}", String(session.attachedFiles.length)))}</p><div class="fh mt6"><b>${escHtml(t("historyColDate"))}:</b> ${escHtml(r.date || "-")} · <b>${escHtml(t("historyColScope"))}:</b> ${escHtml(translateScopeEnum(r.scope))}</div><div class="fh ltr-iso hash-value mt6" dir="ltr"><b class="hash-label" dir="ltr">SHA-256:</b> ${escHtml(session.computedSha256)}</div><div class="vf-grid mt6">${fieldsHtml}</div><div class="kit-sub mt6">${escHtml(t("vfAttachments"))} (${session.attachedFiles.length})</div>${filesHtml}<div class="verify-cli-box mt6"><span class="fh">${escHtml(t("verifyCliLbl"))}</span><div class="fl-row mt6"><code id="verifyCliCmdText" class="ltr-iso" dir="ltr">${escHtml(cliCmd)}</code><button type="button" id="btnCopyVerifyCli" class="btn-apple btn-apple-secondary btn-compact">${escHtml(t("verifyCliCopy"))}</button></div><div id="verifyCliCopyStatus" class="fh" role="status"></div></div>`;
+  card.innerHTML = `<div class="ch"><span>${escHtml(t("verifySummaryTitle"))}</span><span>${escHtml(schemaLabel)}</span></div><p class="fh mt6">${escHtml(t("verifyJsonLoaded").replace("{schema}", schemaLabel).replace("{n}", String(session.attachedFiles.length)))}</p><div class="fh mt6"><b>${escHtml(t("historyColDate"))}:</b> ${escHtml(r.date || "-")} · <b>${escHtml(t("historyColScope"))}:</b> ${escHtml(translateScopeEnum(r.scope))}</div><div class="fh ltr-iso hash-value mt6" dir="ltr"><b class="hash-label" dir="ltr">SHA-256:</b> ${escHtml(session.computedSha256)}</div><div class="vf-grid mt6">${fieldsHtml}</div><div class="kit-sub mt6">${escHtml(t("vfAttachments"))} (${session.attachedFiles.length})</div>${filesHtml}<details class="legal-drawer mt6"><summary>${escHtml(t("verifyCliLbl"))}</summary><div class="verify-cli-box mt6"><div class="fl-row"><code id="verifyCliCmdText" class="ltr-iso" dir="ltr">${escHtml(cliCmd)}</code><button type="button" id="btnCopyVerifyCli" class="btn-apple btn-apple-secondary btn-compact">${escHtml(t("verifyCliCopy"))}</button></div><div id="verifyCliCopyStatus" class="fh" role="status"></div></div></details>`;
 }
 
 function escapeSize(bytes) {

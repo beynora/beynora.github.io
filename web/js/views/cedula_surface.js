@@ -1,5 +1,5 @@
 // web/js/views/cedula_surface.js
-// Superficie lineal de 5 pasos ("Mi Cédula": 1. Datos -> 2. Hechos -> 3. Acuerdo -> 4. Sellar -> 5. Entregar) + Hoja viva
+// Superficie lineal de 4 pasos = 4 compuertas DAG ("Mi Cédula": 1. Datos -> 2. Hechos -> 3. Acuerdo -> 4. Sellar) + Hoja viva
 
 import { t } from "../i18n.js";
 import { escHtml } from "../domain_labels.js";
@@ -70,7 +70,6 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
           <button type="button" id="btnStep2" class="step-pill" data-step="2" role="tab" aria-selected="false" aria-controls="stepPanel2">${escHtml(t("step2Title"))}</button>
           <button type="button" id="btnStep3" class="step-pill" data-step="3" role="tab" aria-selected="false" aria-controls="stepPanel3">${escHtml(t("step3Title"))}</button>
           <button type="button" id="btnStep4" class="step-pill" data-step="4" role="tab" aria-selected="false" aria-controls="stepPanel4">${escHtml(t("step4Title"))}</button>
-          <button type="button" id="btnStep5" class="step-pill" data-step="5" role="tab" aria-selected="false" aria-controls="stepPanel5">${escHtml(t("step5Title"))}</button>
         </nav>
 
         <section id="stepPanel1" class="card step-panel" role="tabpanel" aria-labelledby="btnStep1">
@@ -78,6 +77,10 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
           <div class="ff mt6"><label for="inputPromovente" class="fl" id="lblPromovente">${escHtml(t(caps.isSchool ? "sp" : "lp"))}</label><input type="text" id="inputPromovente" class="inp" dir="auto"></div>
           <div class="ff"><label for="inputEntidad" class="fl" id="lblEntidad">${escHtml(t(caps.isSchool ? "se" : "le"))}</label><input type="text" id="inputEntidad" class="inp" dir="auto"></div>
           <div class="ff"><label for="inputFecha" class="fl">${escHtml(t("lblDate"))}</label><input type="date" id="inputFecha" class="inp" required></div>
+          <div class="ff mt6">
+            <label for="selectJurisdiction" class="fl">${escHtml(t("lblJurisdictionSelect"))}</label>
+            <select id="selectJurisdiction" class="toolbar-select wf"><option value="UNIVERSAL">${escHtml(t("jurisdictionUniversal"))}</option><option value="NATIVE">${escHtml(t("jurisdictionNative"))}</option></select>
+          </div>
           <div id="laboralSubGateWrap" class="ff mt6">
             <div class="fl-row"><span class="fl">${escHtml(t("lblSubGateVia"))}</span><span id="subGateDeadlineBadge" class="fh"></span></div>
             <div id="laboralSubGate" class="seg subgate-control" role="group">${renderSubGatesButtonsHtml(view, state)}</div>
@@ -131,7 +134,7 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
           <details class="legal-drawer mt6"><summary id="legalDrawerSummary">${escHtml(t("sumLegal"))}</summary><div id="fiduciaryGateBox" class="fh mt6"></div><ul id="legalDrawerContent" class="drawer-list"></ul></details>
           <div id="laboralBridgeSection" class="mt6">
             <details id="step3CalcDrawer" class="optional-drawer mt6"${hasCalcData ? " open" : ""}>
-              <summary id="step3CalcSummary"><span id="sec3DynamicTitle">${escHtml(sec3Title)}</span> <span id="sec3LaborBadge" class="fh">${escHtml(t("sec3LaborBadge"))}</span></summary>
+              <summary id="step3CalcSummary"><span class="fl-row"><span id="sec3DynamicTitle">${escHtml(sec3Title.replace(/^\d+\.\s*/, ""))}</span><span id="sec3LaborBadge" class="fh">${escHtml(t("sec3LaborBadge"))}</span></span></summary>
               <div class="ff r2 mt6">
                 <div><label for="inputAntiguedadAnios" class="fl">${escHtml(t("lblYears"))}</label><input type="number" id="inputAntiguedadAnios" class="inp" min="0" max="60" step="1" value="0"></div>
                 <div><label for="inputAntiguedadMeses" class="fl">${escHtml(t("lblMonths"))}</label><input type="number" id="inputAntiguedadMeses" class="inp" min="0" max="11" step="1" value="0"></div>
@@ -153,7 +156,8 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
                 <div id="taxCapMeta" class="fh"></div>
                 <div class="fbt"><div id="barExempt" class="fbe"></div><div id="barTaxable" class="fbx"></div></div>
                 <div class="fbg"><span>${escHtml(t("taxBarEx"))}</span><span>${escHtml(t("taxBarTx"))}</span></div>
-                <div id="taxDetailBox" class="fh mt6"></div>
+                <button type="button" id="btnTaxDetailToggle" class="btn-link mt6" aria-expanded="false" aria-controls="taxDetailBox">${escHtml(t("btnTaxDetailToggle"))}</button>
+                <div id="taxDetailBox" class="fh hidden mt6"></div>
                 <p class="fh mt6" id="lblTaxDisclaimer">${escHtml(t("taxDisclaimer"))}</p>
               </div>
               <p id="laboralTaxGuidance" class="fh hidden mt6"></p>
@@ -182,25 +186,7 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
           <div id="lawyerSummaryStatus" class="fh" role="status"></div>
           <details id="step4SpecialistDrawer" class="legal-drawer mt6"><summary>${escHtml(t("btnSpecialistGuide"))}</summary><div id="step4SpecialistGuideBody" class="mt6"></div></details>
           <p id="timestampLadderNote" class="fh mt6">${escHtml(t("timestampLadderNote"))}</p>
-        </section>
-
-        <section id="stepPanel5" class="card step-panel hidden" role="tabpanel" aria-labelledby="btnStep5">
-          <div class="ch"><span>${escHtml(t("sumKit"))}</span><span>${escHtml(t("badgeDesk45s"))}</span></div>
-          <div id="deskQuick45sCard" class="red-flag-box mt6">
-            <div><b>${escHtml(t("k0"))}:</b> <span id="deskGuion45sText"></span></div>
-            <div class="mt6"><b>${escHtml(t("k2"))}:</b> <span id="deskAntiAmbushText"></span></div>
-            <div class="mt6"><b>${escHtml(t("k1"))}:</b> <span id="deskRutaBText"></span></div>
-          </div>
-          <div class="kit-actions"><button type="button" id="btnCopyMinuta" class="btn-apple btn-apple-primary">${escHtml(t("btnMinuta"))}</button><span id="minutaCopyStatus" class="fh"></span></div>
-          <div id="deskFoliosWrap" class="ff r2 mt6">
-            <div><label for="actaFolios" class="fl">${escHtml(t("lblActaFolios"))}</label><input type="text" id="actaFolios" class="inp" dir="auto"></div>
-            <div><label for="actaAnexos" class="fl">${escHtml(t("lblActaAnexos"))}</label><input type="text" id="actaAnexos" class="inp" dir="auto"></div>
-          </div>
-          <div id="deskItObsWrap" class="ff"><label for="actaObservaciones" class="fl">${escHtml(t("lblActaObs"))}</label><input type="text" id="actaObservaciones" class="inp" dir="auto"></div>
-          <div id="deskActaItBtnWrap" class="mt6"><button type="button" id="btnCopyActaIt" class="btn-apple btn-apple-secondary wf">${escHtml(t("btnActaIt"))}</button></div>
-          <details id="deskProtocolDrawer" class="legal-drawer mt6"><summary>${escHtml(t("k34Combined"))}</summary><ul id="kitVentanillaList" class="drawer-list mt6"></ul></details>
-          <details id="deskPrebunkDrawer" class="legal-drawer mt6"><summary>${escHtml(t("kitPrebunks"))}</summary><ul id="prebunkList" class="drawer-list"></ul></details>
-          <details id="deskBackupSection" class="legal-drawer mt6"><summary>${escHtml(t("kitBackup"))}</summary><ul id="itChecklist" class="drawer-list"></ul></details>
+          <button type="button" id="btnOpenDeliverySurface" class="btn-apple btn-apple-secondary wf mt6">${escHtml(t("step5Title"))} (${escHtml(t("badgeDesk45s"))}) · ${escHtml(t("secHist"))}</button>
         </section>
 
         <div id="stepNavFooter" class="step-nav-footer">
@@ -233,25 +219,6 @@ export function renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, build
             <div class="physical-stamp-box"><span class="stamp-box-label">${escHtml(t("stampBoxTitle"))}</span><span class="stamp-box-sub">${escHtml(t("stampBoxSub"))}</span><span class="stamp-box-seal">${escHtml(t("stampBoxSeal"))}</span></div>
           </footer>
         </article>
-      </div>
-      <div id="deskRightPane" class="right-pane-panel hidden">
-        <section class="card">
-          <div class="ch"><span>${escHtml(t("secHist"))}</span><span id="historyCountBadge">0</span></div>
-          <div id="historySummary" class="fh"></div>
-          <div id="historyTableWrap" class="history-table-wrap mt6"></div>
-          <div class="r2 mt6">
-            <button type="button" id="btnOpenFeedback" class="btn-apple btn-apple-primary">${escHtml(t("btnOpenFeedback"))}</button>
-            <button type="button" id="btnExportTelemetryDesk" class="btn-apple btn-apple-secondary" disabled>${escHtml(t("btnExportHist"))}</button>
-          </div>
-          <p id="demoFeedbackHint" class="fh mt6 hidden">${escHtml(t("demoFeedbackDisabledHint"))}</p>
-          <div class="mt6">
-            <button type="button" id="btnClearHistory" class="btn-apple btn-apple-secondary wf">${escHtml(t("btnClearHist"))}</button>
-            <div id="clearHistoryConfirmWrap" class="r2 mt6 hidden">
-              <button type="button" id="btnClearHistoryConfirm" class="btn-apple btn-apple-danger">${escHtml(t("btnClearHistoryConfirm"))}</button>
-              <button type="button" id="btnClearHistoryCancel" class="btn-apple btn-apple-secondary">${escHtml(t("btnClearHistoryCancel"))}</button>
-            </div>
-          </div>
-        </section>
       </div>
     </section>
   </main>`;

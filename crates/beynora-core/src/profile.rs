@@ -177,6 +177,8 @@ pub struct SubGateConfig {
     pub tax_mode: Option<String>,
     #[serde(default)]
     pub bridge_sheet_text: Option<String>,
+    #[serde(default)]
+    pub tax_guidance_text: Option<String>,
 }
 
 /// Contenido jurídico colapsable para el Legal Drawer (<details>)

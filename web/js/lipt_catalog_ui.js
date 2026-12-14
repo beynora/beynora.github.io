@@ -73,6 +73,10 @@ function renderLiptCatalogModal({ bodyEl, query = "", profile, state, capabiliti
         `${showCodes ? item.marker : ""} ${item.dimension} ${item.label}`.toLowerCase().includes(needle)
       )
     : catalog;
+  const countEl = typeof document !== "undefined" ? document.getElementById("liptSearchCount") : null;
+  if (countEl) {
+    countEl.textContent = `${filtered.length} / ${catalog.length}`;
+  }
 
   const byDim = new Map();
   for (const item of filtered) {

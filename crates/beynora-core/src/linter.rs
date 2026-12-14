@@ -21,6 +21,8 @@ pub struct RedFlagRuleOwned {
     pub pattern_terms: Vec<String>,
     pub guidance: String,
     #[serde(default)]
+    pub universal_guidance: Option<String>,
+    #[serde(default)]
     pub scopes: Vec<String>,
 }
 
@@ -202,7 +204,7 @@ pub fn detect_emergency_triage(raw_text: &str) -> Vec<RedFlagMatch> {
 }
 
 /// Filtra triaje de emergencia por ámbito (`"laboral"` adulto vs. `"escolar"` menor) devolviendo todas las coincidencias activas.
-fn detect_emergency_triage_scoped(raw_text: &str, scope: &str) -> Vec<RedFlagMatch> {
+pub fn detect_emergency_triage_scoped(raw_text: &str, scope: &str) -> Vec<RedFlagMatch> {
     let filtered: Vec<RedFlagRuleOwned> = emergency_triage_rules()
         .iter()
         .filter(|r| {

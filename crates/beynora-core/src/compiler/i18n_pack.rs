@@ -297,6 +297,29 @@ pub fn write_lang_manifest(out_dir: &Path, entries: &[LangManifestEntry]) -> Res
     fs::write(out_dir.join("lang_manifest.json"), json).map_err(|e| e.to_string())
 }
 
+/// Construye lista compacta de idiomas con autónimo nativo y dirección para embeber en `meta.availableLangs`.
+pub fn build_available_langs_json(packs: &[LanguagePack], fallback: &LanguagePack) -> serde_json::Value {
+    let list: Vec<serde_json::Value> = if packs.is_empty() {
+        vec![serde_json::json!({
+            "slug": fallback.slug,
+            "autonym": fallback.autonym,
+            "dir": fallback.direction,
+        })]
+    } else {
+        packs
+            .iter()
+            .map(|p| {
+                serde_json::json!({
+                    "slug": p.slug,
+                    "autonym": p.autonym,
+                    "dir": p.direction,
+                })
+            })
+            .collect()
+    };
+    serde_json::Value::Array(list)
+}
+
 pub(crate) fn is_runtime_key_excluded_for_regime(key: &str, is_mx: bool) -> bool {
     if !is_mx
         && matches!(
@@ -475,5 +498,17 @@ mod tests {
         assert_eq!(items[0]["id"], "G-01");
         assert_eq!(items[1]["id"], "G-11");
         assert_eq!(items[2]["id"], "BLANK");
+    }
+
+    #[test]
+    fn test_build_available_langs_json_preserves_autonyms() {
+        let es = parse_language_pack("slug = \"es-mx\"\nautonym = \"Español (MX)\"\ndirection = \"ltr\"\n", "es").unwrap();
+        let he = parse_language_pack("slug = \"he-il\"\nautonym = \"עברית\"\ndirection = \"rtl\"\n", "he-il").unwrap();
+        let out = build_available_langs_json(&[es.clone(), he], &es);
+        let arr = out.as_array().unwrap();
+        assert_eq!(arr.len(), 2);
+        assert_eq!(arr[0]["autonym"], "Español (MX)");
+        assert_eq!(arr[1]["autonym"], "עברית");
+        assert_eq!(arr[1]["dir"], "rtl");
     }
 }

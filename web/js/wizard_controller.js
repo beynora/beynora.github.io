@@ -5,7 +5,7 @@ import { t } from "./i18n.js";
 import { computeUiTransition, mountActiveSurface } from "./view_model.js";
 
 const TOTAL_READINESS_GATES = 4;
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 4;
 
 export function deriveStepReadinessFromDag({ state, dagEval, hasValidDate }) {
   const nodes = Array.isArray(dagEval?.nodeCompleted) ? dagEval.nodeCompleted : [];
@@ -15,14 +15,7 @@ export function deriveStepReadinessFromDag({ state, dagEval, hasValidDate }) {
     Boolean(hasValidDate);
 
   const step2Done = Boolean(nodes[0] && nodes[1] && nodes[2]);
-  const hasMonetaryInputs =
-    (Number(state?.antiguedadAnios) || 0) > 0 ||
-    (Number(state?.antiguedadMeses) || 0) > 0 ||
-    (Number(state?.salarioMensual) || 0) > 0 ||
-    (Number(state?.finiquitoPropuesto) || 0) > 0;
-  const step3Done =
-    Boolean(nodes[3] && nodes[4]) &&
-    Boolean(state?.step3Visited || hasMonetaryInputs || dagEval?.canEmitCedula);
+  const step3Done = Boolean(step1Done && step2Done && nodes[3] && nodes[4]);
   const step4Done = Boolean(dagEval?.canEmitCedula);
 
   const blockers = Array.isArray(dagEval?.blockingReasons)
@@ -77,7 +70,7 @@ export function createWizardController({ $, getState, getActiveProfile, getView 
     const isCedula = surface === "cedula";
     if (typeof document !== "undefined") {
       document.body.setAttribute("data-entry", uiState.entryView);
-      const effectiveMobilePane = isCedula && uiState.step < 5 ? uiState.mobilePane : "inspector";
+      const effectiveMobilePane = isCedula ? uiState.mobilePane : "inspector";
       document.body.setAttribute("data-mobile-pane", effectiveMobilePane);
       document.body.setAttribute("data-mode", uiState.mode);
       document.body.setAttribute("data-step", String(uiState.step));
@@ -104,9 +97,7 @@ export function createWizardController({ $, getState, getActiveProfile, getView 
         }
       }
 
-      const isStep5 = uiState.step === 5;
-      $("sheetPane")?.classList.toggle("hidden", isStep5);
-      $("deskRightPane")?.classList.toggle("hidden", !isStep5);
+      $("sheetPane")?.classList.remove("hidden");
 
       const prev = $("btnStepPrev");
       const next = $("btnStepNext");
@@ -136,9 +127,6 @@ export function createWizardController({ $, getState, getActiveProfile, getView 
     uiState = computeUiTransition(prev, patch);
     if (st) {
       st.entryView = uiState.entryView;
-      if (uiState.step === 3 && uiState.entryView === "workspace" && uiState.mode === "cedula") {
-        st.step3Visited = true;
-      }
     }
     applyDomState();
     return { ...uiState };

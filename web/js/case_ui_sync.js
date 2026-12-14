@@ -7,6 +7,7 @@ import { svgIcon } from "./icons.js";
 import { setPaperGeometry, syncPrePrintOpsecNote } from "./print_guard.js";
 import { syncDeskScopeVisibility, resolveLawyerSatelliteHref, resolveGuideAndChecksumsHrefs } from "./desk_ui.js";
 import { preserveFocusAndSelection, syncViewModelDynamicNodes } from "./view_model.js";
+import { syncOverlayInertState as applyTopLayerInert } from "./top_layer.js";
 
 function renderBannerSlot($, view, lang) {
   const slot = $("draftLegalBannerSlot");
@@ -22,6 +23,14 @@ export function initStaticNavigation($, meta) {
   if ($("linkLawyerSatellite")) $("linkLawyerSatellite").href = satHref;
   if ($("linkGuidePortable")) $("linkGuidePortable").href = guideHref;
   if ($("linkSha256Sums")) $("linkSha256Sums").href = sumsHref;
+  const langSel = $("selectLang");
+  const avail = Array.isArray(meta?.availableLangs) ? meta.availableLangs : [];
+  if (langSel && avail.length) {
+    langSel.innerHTML = avail
+      .map((item) => `<option value="${escapeHtml(item.slug)}">${escapeHtml(item.autonym || item.slug)}</option>`)
+      .join("");
+    if (meta.slug) langSel.value = meta.slug;
+  }
 }
 
 export function syncEntryViewDom($, state) {
@@ -29,6 +38,7 @@ export function syncEntryViewDom($, state) {
   if (typeof document !== "undefined") {
     document.body.setAttribute("data-entry", inEntry ? "entry" : "workspace");
   }
+  $("draftLegalBannerSlot")?.classList.toggle("hidden", inEntry);
   $("entryScreen")?.classList.toggle("hidden", !inEntry);
   $("workspaceS1")?.classList.toggle("hidden", inEntry);
   $("btnBackToEntry")?.classList.toggle("hidden", inEntry);
@@ -37,12 +47,7 @@ export function syncEntryViewDom($, state) {
 }
 
 export function syncOverlayInertState() {
-  if (typeof document === "undefined") return;
-  const hasDialog = Boolean(document.querySelector("dialog[open]"));
-  const stealthActive = Boolean(document.getElementById("stealthTerminalOverlay")?.classList.contains("active"));
-  const blocked = hasDialog || stealthActive;
-  const ws = document.getElementById("workspaceS1");
-  if (ws) ws.inert = blocked;
+  return applyTopLayerInert();
 }
 
 export function syncLocaleSummary($, state, view = null) {
@@ -78,11 +83,11 @@ export function syncCaseUi({ $, state, view }) {
     if ($("btnOpenLiptCatalog") && catLen > 0) $("btnOpenLiptCatalog").textContent = t("btnViewCatalogFmt").replace("{n}", String(catLen));
 
     const paperVal = state.paperSize || view.paperSize || "letter";
-    const paperSel = $("selectPaperSize");
-    if (paperSel) {
-      paperSel.classList.remove("hidden");
-      paperSel.disabled = false;
-      paperSel.value = paperVal;
+    const jurSel = $("selectJurisdiction");
+    if (jurSel) {
+      const natOpt = jurSel.querySelector('option[value="NATIVE"]');
+      if (natOpt) natOpt.textContent = t("jurisdictionNative", state.lang);
+      jurSel.value = view.isUniversal ? "UNIVERSAL" : "NATIVE";
     }
     $("prePrintPaperSeg")?.querySelectorAll("button[data-paper-opt]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.paperOpt === paperVal);

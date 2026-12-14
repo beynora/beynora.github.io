@@ -82,7 +82,6 @@ test("PRD §17.4 Legibilidad ES: UI dirigida a víctima cumple Fernández-Huerta
     "overflowBlocked",
     "verifySealMatch",
     "verifySealMismatch",
-    "fileHashAttached",
     "iframeBlockedWarning",
     "verifyReceiptOk",
     "verifyReceiptTampered",
@@ -115,7 +114,7 @@ test("PRD §17.4 Legibilidad ES: UI dirigida a víctima cumple Fernández-Huerta
   assert.ok(qScore.inflesz >= 55, `INFLESZ en preguntas+kit demasiado bajo: ${qScore.inflesz.toFixed(2)}`);
 
   // Exención Cowan (< 5 palabras) para etiquetas de botón
-  const shortBtn = scoreSpanishReadability(stringsEs.btnPanic);
+  const shortBtn = scoreSpanishReadability(stringsEs.btnPanicFull);
   assert.equal(shortBtn.skippedShortCowan, true);
 
   // Control negativo: jerga jurídica densa e interminable debe reprobar
@@ -155,7 +154,7 @@ test("v1.0.0 SLICE-79: Cobertura 100% Multi-Quine y legibilidad EN (Flesch >= 60
 
   const uiKeys = [
     "factsPlaceholder", "integrityBadgeIncomplete", "integrityBadgeComplete", "webviewWarning",
-    "overflowBlocked", "verifySealMatch", "verifySealMismatch", "fileHashAttached",
+    "overflowBlocked", "verifySealMatch", "verifySealMismatch",
     "iframeBlockedWarning", "verifyReceiptOk", "verifyReceiptTampered", "verifyReceiptInvalid"
   ];
   for (const [slug, minScore, formula] of [
@@ -235,13 +234,21 @@ test("v1.0.1 SLICE-89: Compuerta Abjad he-IL (<= 5.8 letras/palabra, <= 14 palab
   );
 });
 
-test("v3.3.0 Español jurídico llano (0 DvP / Garden Leave / Eligible for Rehire) y 0 claves tx: crudas", () => {
+test("v5.0 Lenguaje llano (0 DvP / Garden Leave / (1:1 crypto.rs) / Zona destructiva / Sub-compuerta / RAM) y 0 claves tx:", () => {
   const strEs = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", "es", "strings.json"), "utf-8"));
+  const strEn = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", "en-us", "strings.json"), "utf-8"));
   const corpEs = JSON.parse(fs.readFileSync(path.join(ROOT, "profiles", "corporate_labor.json"), "utf-8"));
   const blobEs = JSON.stringify({ strEs, corpEs });
   assert.equal(/\bDvP\b/i.test(blobEs), false, "No debe permanecer jerga 'DvP' en ES");
   assert.equal(/Garden Leave/i.test(blobEs), false, "No debe permanecer 'Garden Leave' en ES");
   assert.equal(/Eligible for Rehire/i.test(blobEs), false, "No debe permanecer 'Eligible for Rehire' en ES");
+  for (const [label, obj] of [["es", strEs], ["en-us", strEn]]) {
+    const raw = JSON.stringify(obj);
+    assert.equal(raw.includes("crypto.rs"), false, `Jerga crypto.rs en ${label}`);
+    assert.equal(/Zona destructiva|Destructive action/i.test(raw), false, `Jerga destructiva en ${label}`);
+    assert.equal(/Sub-compuerta|Sub-gate/i.test(raw), false, `Jerga sub-compuerta en ${label}`);
+    assert.equal(/\bRAM\b/.test(raw), false, `Jerga RAM en ${label}`);
+  }
   for (const slug of ["es", "en-us", "fr-fr", "he-il"]) {
     const s = JSON.parse(fs.readFileSync(path.join(ROOT, "languages", slug, "strings.json"), "utf-8"));
     for (const [k, v] of Object.entries(s)) {

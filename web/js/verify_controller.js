@@ -2,7 +2,7 @@
 // Controlador forense aislado del Modo 3 (sesión propia, cero cruce con state.digestSha256 del Modo 1, LCOM4=1)
 
 import { t } from "./i18n.js";
-import { verifyReceiptJsonBundle, verifySealHash, computeFileSha256, compareFileToSeal } from "./crypto_ots.js";
+import { verifyReceiptJsonBundle, verifySealHash, computeFileSha256, compareFileToSeal, sha256Pure } from "./crypto_ots.js";
 
 export function createVerifySession() {
   return {
@@ -179,7 +179,14 @@ export function compareFactsTextInSession(session, rawFactsText = "") {
   if (!typed) return null;
   const sealed = String(session.receipt.facts_digest || "").replace(/\r\n/g, "\n").trim();
   if (!sealed) return { ok: false, status: "mismatch", detail: t("vfFactsMatchErr") };
-  const ok = typed === sealed;
+  const isHexDigest = /^[0-9a-f]{64}$/i.test(sealed);
+  let ok = false;
+  if (isHexDigest) {
+    const sealedLower = sealed.toLowerCase();
+    ok = (/^[0-9a-f]{64}$/i.test(typed) && typed.toLowerCase() === sealedLower) || sha256Pure(typed) === sealedLower;
+  } else {
+    ok = typed === sealed;
+  }
   return {
     ok,
     status: ok ? "exact_match" : "mismatch",

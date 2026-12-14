@@ -1,15 +1,7 @@
 // web/js/jurisdiction_resolver.js
-// Puro resolvedor ortogonal Idioma x Jurisdiccion (Overlays SSOT, ProfileCapabilities y Guia Especialista, C=0 bits)
+// Resolvedor único SSOT Idioma x Jurisdicción x Estado (SessionViewModel, ProfileCapabilities y Guía Especialista, C=0 bits)
 
 import { t, getActiveLangMeta } from "./i18n.js";
-
-function baseLangKey(langCode) {
-  const s = String(langCode || "es").toLowerCase();
-  if (s.startsWith("en")) return "en";
-  if (s.startsWith("fr")) return "fr";
-  if (s.startsWith("he")) return "he";
-  return "es";
-}
 
 function splitRoute(raw) {
   const [s = "", a = "", v = "", f = ""] = String(raw || "").split("|");
@@ -178,23 +170,34 @@ function buildUniversalProfiles(baseData) {
   return { corporate_labor: univLabor, k12_school_bullying: univSchool };
 }
 
-export function resolveJurisdictionView({ data, jurisdictionId = null, ambito = "laboral", subGateId = "", paperSize = null } = {}) {
+export function resolveSessionViewModel({
+  data = (typeof globalThis !== "undefined" ? globalThis.__BEYNORA_DATA__ : null),
+  state = null,
+  jurisdictionId = null,
+  ambito = null,
+  subGateId = null,
+  paperSize = null
+} = {}) {
   const meta = data?.lang || getActiveLangMeta() || {};
   const nativeJurisdiction = meta.jurisdiction_id || "MX";
-  const overlay = getActiveOverlayDescriptor(data, jurisdictionId);
-  const effectiveJ = String(overlay?.id || jurisdictionId || meta.defaultJurisdiction || "UNIVERSAL").toUpperCase();
+  const reqJurisdiction = jurisdictionId ?? state?.jurisdictionId ?? null;
+  const reqScope = ambito || state?.ambito || "laboral";
+  const reqSubGate = subGateId ?? state?.subGate ?? "";
+  const reqPaper = paperSize ?? state?.paperSize ?? null;
+  const overlay = getActiveOverlayDescriptor(data, reqJurisdiction);
+  const effectiveJ = String(overlay?.id || reqJurisdiction || meta.defaultJurisdiction || "UNIVERSAL").toUpperCase();
   const isUniversal = Boolean(overlay?.is_universal ?? (effectiveJ === "UNIVERSAL"));
-  const langCode = meta.code || "es";
+  const langCode = meta.code || state?.lang || "es";
   const profiles = isUniversal ? buildUniversalProfiles(data) : (data?.profiles || {});
-  const profile = ambito === "laboral" ? (profiles.corporate_labor || {}) : (profiles.k12_school_bullying || {});
+  const profile = reqScope === "laboral" ? (profiles.corporate_labor || {}) : (profiles.k12_school_bullying || {});
   const subGates = Array.isArray(profile.sub_gates) ? profile.sub_gates : [];
-  const activeSubGate = ambito === "laboral"
-    ? (subGates.find((g) => g.id === subGateId) || subGates[0] || null)
+  const activeSubGate = reqScope === "laboral"
+    ? (subGates.find((g) => g.id === reqSubGate) || subGates[0] || null)
     : null;
-  const capabilities = getActiveCapabilities(profile, ambito, effectiveJ, activeSubGate);
+  const capabilities = getActiveCapabilities(profile, reqScope, effectiveJ, activeSubGate);
   const isMxTax = capabilities.tax;
   const resolvedStatus = overlay?.status || (isUniversal ? "universal_ready" : (meta.status || "draft_legal_review"));
-  const resolvedPaper = paperSize || overlay?.page_size || (isUniversal ? "A4" : (meta.page_size || "letter"));
+  const resolvedPaper = reqPaper || overlay?.page_size || (isUniversal ? "A4" : (meta.page_size || "letter"));
   const warnDays = Number(activeSubGate?.prescription_warn_days)
     || Number(profile.prescription_warn_days)
     || (isUniversal ? 60 : Number(meta.prescriptionWarnDays))
@@ -209,6 +212,9 @@ export function resolveJurisdictionView({ data, jurisdictionId = null, ambito = 
     : (data?.emergencyTriageTerms || null);
 
   return {
+    scope: reqScope,
+    meta,
+    availableLangs: Array.isArray(meta.availableLangs) ? meta.availableLangs : [],
     jurisdictionId: effectiveJ,
     nativeJurisdiction,
     overlay,
@@ -222,11 +228,12 @@ export function resolveJurisdictionView({ data, jurisdictionId = null, ambito = 
     locale: overlay?.locale || meta.locale || "es_MX",
     profile,
     activeSubGate,
+    subGate: activeSubGate,
     umaDailyCents: Number(profile?.golden_bridge?.uma_daily_cents) || null,
     umaYear: Number(profile?.golden_bridge?.uma_year) || null,
     fiduciaryGateType: profile?.fiduciary_gate?.gate_type || "",
     prescriptionWarnDays: warnDays,
     emergencyRules: universalEmergencyRules,
-    specialistGuide: buildSpecialistGuide({ langCode, jurisdictionId: effectiveJ, ambito, subGateId: activeSubGate?.id || subGateId, guidePack: data?.guide })
+    specialistGuide: buildSpecialistGuide({ langCode, jurisdictionId: effectiveJ, ambito: reqScope, subGateId: activeSubGate?.id || reqSubGate, guidePack: data?.guide })
   };
 }

@@ -3,7 +3,7 @@
 import { calculateFiduciaryTax } from "./tax_calculator.js";
 import { sanitizeForensicText, undoLinterRule, restoreSuppressedRule, detectRedFlags, detectEmergencyTriage, evaluatePrescriptionAlert, isValidNonFutureIsoDate } from "./linter_forense.js";
 import { evaluateDag } from "./dag_engine.js";
-import { canonicalizeAndHash, buildReceiptPayload } from "./crypto_ots.js";
+import { canonicalizeAndHash, buildReceiptPayload, sha256Pure } from "./crypto_ots.js";
 import { getPresetById } from "./presets.js";
 import { initLanguageMeta, applyDomTranslations, t } from "./i18n.js";
 import { renderNotarialSheet, renderSheetSeal, isBlankGhostState, formatMxnFromCents } from "./sheet_renderer.js";
@@ -18,7 +18,7 @@ import { renderEvidenceChips, renderHistoryDesk } from "./desk_ui.js";
 import { createVerifySession, resetVerifySession } from "./verify_controller.js";
 import { renderVerifyForensicPanel } from "./verify_panel_ui.js";
 import { bindDeskController } from "./desk_controller.js";
-import { resolveJurisdictionView } from "./jurisdiction_resolver.js";
+import { resolveSessionViewModel } from "./jurisdiction_resolver.js";
 import { initStaticNavigation, syncLocaleSummary, syncCaseUi, syncEntryViewDom } from "./case_ui_sync.js";
 import { svgIcon } from "./icons.js";
 import { DEFAULT_TXT_FIELD_MAP, DEFAULT_NUM_FIELD_MAP, createInitialState, resetCaseFields, applyPresetToState } from "./state_store.js";
@@ -27,7 +27,7 @@ const $ = (id) => document.getElementById(id);
 let renderSeq = 0, lastReceiptPayload = null, lastTax = null, wizard = null;
 let state = createInitialState({});
 const verifySession = createVerifySession();
-const activeJurisdictionView = () => resolveJurisdictionView({ data: globalThis.__BEYNORA_DATA__, jurisdictionId: state.jurisdictionId, ambito: state.ambito, subGateId: state.subGate, paperSize: state.paperSize });
+const activeJurisdictionView = () => resolveSessionViewModel({ data: globalThis.__BEYNORA_DATA__, state });
 const activeProfile = () => activeJurisdictionView().profile;
 
 export function applyJurisdictionChange(nextJurisdiction, currentState = state, resolver = activeJurisdictionView) {
@@ -51,11 +51,11 @@ export function applyJurisdictionChange(nextJurisdiction, currentState = state, 
 function hydrateMountedSurface(surface) {
   const meta = globalThis.__BEYNORA_DATA__?.lang || {};
   initStaticNavigation($, meta);
-  if (surface === "cedula") {
+  if (surface === "cedula" || surface === "delivery") {
     syncInputsFromState();
     updateScopeUi();
     renderEvidenceChips($, state, recalculateAll);
-    renderHistoryDesk($);
+    renderHistoryDesk($, activeJurisdictionView().capabilities);
     recalculateAll();
   } else if (surface === "verify") {
     renderVerifyForensicPanel($, verifySession);
@@ -92,7 +92,7 @@ if (typeof document !== "undefined") {
       getView: activeJurisdictionView,
       onSurfaceMounted: hydrateMountedSurface
     });
-    bindDeskController({ $, getState: () => state, isMxTax: () => activeJurisdictionView().capabilities.tax, onHistoryChanged: () => renderHistoryDesk($) });
+    bindDeskController({ $, getState: () => state, isMxTax: () => activeJurisdictionView().capabilities.tax, onHistoryChanged: () => renderHistoryDesk($, activeJurisdictionView().capabilities) });
     bindEvents({
       $,
       state,
@@ -118,9 +118,23 @@ if (typeof document !== "undefined") {
     bindStealthAndPanic({ onPanicPurge: executePanicPurge });
     bindLiptCatalogModal({ $, getState: () => state, getActiveProfile: activeProfile, getCapabilities: () => activeJurisdictionView().capabilities, onChange: () => { syncInputsFromState(); updateScopeUi(); recalculateAll(); } });
     loadPreset("BLANK");
-    wizard.transitionUiState({ entryView: "entry", mode: "cedula", step: 1 });
-    state.entryView = "entry";
+    const wantVerify = typeof window !== "undefined" && window.location.hash === "#verify";
+    if (wantVerify) {
+      wizard.transitionUiState({ entryView: "workspace", mode: "verify", step: 1 });
+      state.entryView = "workspace";
+    } else {
+      wizard.transitionUiState({ entryView: "entry", mode: "cedula", step: 1 });
+      state.entryView = "entry";
+    }
     syncEntryViewDom($, state);
+    if (typeof window !== "undefined") {
+      window.addEventListener("hashchange", () => {
+        if (window.location.hash === "#verify") {
+          wizard?.transitionUiState({ entryView: "workspace", mode: "verify", step: 1 });
+          syncEntryViewDom($, state);
+        }
+      });
+    }
   });
 }
 
@@ -212,7 +226,9 @@ async function recalculateAll() {
   wizard?.syncReadiness({ state, dagEval, hasValidDate });
   renderFiduciaryAndLegalDrawer($, { profile: prof, subGateCfg: view.activeSubGate, isLabor: !caps.isSchool });
   renderNotarialSheet({ state, profile: prof, dagEval, tax, jurisdictionView: view });
-  const payload = buildReceiptPayload({ schema: "beynora.receipt.v3", jurisdictionId: view.jurisdictionId, scope: state.ambito, subGate: caps.subGates ? state.subGate : "", date: state.fecha, claimantName: state.promovente, entityName: state.entidad, rfc: state.rfc, domicilio: state.domicilio, evidenceChannel: state.canal, factsDigest: state.hechosSanitizados, classification: dagEval.classification, liptMarkers: allMarkers, tenureYears: caps.calc ? state.antiguedad : 0, settlementProposedCents: tax ? tax.totalSettlementCents : 0, exemptCents: tax ? tax.exemptAmountCents : 0, goldenBridgeAccepted: state.goldenBridgeAccepted, gardenLeaveAccepted: state.gardenLeaveAccepted, attachedFiles: state.attachedFiles });
+  const normalizedFactsForDigest = String(state.hechosSanitizados || "").replace(/\r\n/g, "\n").trim();
+  const factsDigestHex = normalizedFactsForDigest ? sha256Pure(normalizedFactsForDigest) : "";
+  const payload = buildReceiptPayload({ schema: "beynora.receipt.v3", jurisdictionId: view.jurisdictionId, scope: state.ambito, subGate: caps.subGates ? state.subGate : "", date: state.fecha, claimantName: state.promovente, entityName: state.entidad, rfc: state.rfc, domicilio: state.domicilio, evidenceChannel: state.canal, factsDigest: factsDigestHex, classification: dagEval.classification, liptMarkers: allMarkers, tenureYears: caps.calc ? state.antiguedad : 0, settlementProposedCents: tax ? tax.totalSettlementCents : 0, exemptCents: tax ? tax.exemptAmountCents : 0, goldenBridgeAccepted: state.goldenBridgeAccepted, gardenLeaveAccepted: state.gardenLeaveAccepted, attachedFiles: state.attachedFiles });
   lastReceiptPayload = payload;
   const digest = await canonicalizeAndHash(payload);
   if (mySeq !== renderSeq) return;

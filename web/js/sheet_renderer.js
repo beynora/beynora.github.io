@@ -64,6 +64,11 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
   }
 
   const isGhost = isBlankGhostState(state);
+  if (typeof document !== "undefined") {
+    const docRoot = document.getElementById("cedulaDocument");
+    docRoot?.querySelector(".sheet-header")?.classList.toggle("hidden", isGhost);
+    docRoot?.querySelector(".sheet-footer")?.classList.toggle("hidden", isGhost);
+  }
   const sheetDest = $("sheetDestinatario");
   if (sheetDest) {
     if (isGhost) {
@@ -105,11 +110,15 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
 
   const sheetFacts = $("sheetFacts");
   if (sheetFacts) {
+    const wasFormalized = Boolean(state.hechosSanitizados && state.hechosOriginales && state.hechosSanitizados !== state.hechosOriginales);
     if (isGhost) {
       sheetFacts.className = "section-body ghost";
+      sheetFacts.removeAttribute("data-formalized");
       sheetFacts.textContent = "";
     } else {
       sheetFacts.className = state.hechosSanitizados?.trim() ? "section-body" : "section-body ghost";
+      if (wasFormalized) sheetFacts.setAttribute("data-formalized", "true");
+      else sheetFacts.removeAttribute("data-formalized");
       sheetFacts.textContent = state.hechosSanitizados?.trim() ? state.hechosSanitizados : t("factsPlaceholder", lang);
     }
   }
@@ -150,7 +159,8 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
       const rehire = profile?.golden_bridge?.rehire_clause_text || "";
       const gardenActive = state.gardenLeaveAccepted !== false && profile?.golden_bridge?.garden_leave_enabled !== false;
       const gateExtra = subGateCfg ? ` <b>${escapeHtml(subGateCfg.primary_statute)}:</b> ${escapeHtml(subGateCfg.clause_text)}` : "";
-      const isMxTax = profile?.tax_regime === "MX_LISR_93" || (!profile?.tax_regime && !isUniversal && tax && typeof tax.estimatedTaxCents === "number");
+      const capsTax = jurisdictionView?.capabilities ? Boolean(jurisdictionView.capabilities.tax) : (subGateCfg?.tax_mode !== "GUIDANCE_ONLY");
+      const isMxTax = capsTax && (profile?.tax_regime === "MX_LISR_93" || (!profile?.tax_regime && !isUniversal && tax && typeof tax.estimatedTaxCents === "number"));
       if (tax && isMxTax) {
         const rehireHtml = gardenActive && rehire ? `<b>${escapeHtml(rehire)}</b>` : "";
         let body;
@@ -200,7 +210,8 @@ export function renderNotarialSheet({ state, profile, dagEval, tax, jurisdiction
       const title = profile?.golden_bridge?.bridge_title || t("b7", lang);
       const body = isUniversal ? t("bUniversalSchool", lang) : (profile?.golden_bridge?.bridge_sheet_text || profile?.golden_bridge?.tax_guidance_text || t("b8", lang));
       const schoolClause = profile?.golden_bridge?.rehire_clause_text ? ` <b>${escapeHtml(profile.golden_bridge.rehire_clause_text)}.</b>` : "";
-      const schoolArt = !isUniversal && profile?.golden_bridge?.statutory_article ? ` (${escapeHtml(profile.golden_bridge.statutory_article)})` : "";
+      const cleanArt = String(profile?.golden_bridge?.statutory_article || "").replace(/^\((.*)\)$/, "$1").trim();
+      const schoolArt = !isUniversal && cleanArt ? ` (${escapeHtml(cleanArt)})` : "";
       sheetBridge.innerHTML = `<div class="golden-bridge-title">${escapeHtml(title)}${schoolArt}</div><div class="golden-bridge-text">${escapeHtml(body)}${schoolClause}</div>`;
     }
   }

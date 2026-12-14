@@ -18,7 +18,6 @@ export function recordAnonymousOutcome(outcome) {
       id: `m_${Date.now().toString(36)}`,
       ambito: outcome.ambito || "laboral",
       subGate: outcome.subGate || "",
-      canal: outcome.canal || "",
       antiguedadAnios: Number(outcome.antiguedad) || 0,
       resultadoRadicacion: outcome.resultadoRadicacion || "acuse_firmado",
       respuestaPuenteOro: outcome.respuestaPuenteOro || "aceptado",
@@ -39,7 +38,22 @@ function getAnonymousTelemetry() {
     if (typeof localStorage === "undefined") return [];
     const raw = localStorage.getItem(TELEMETRY_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((r) => r && !r.isDemo) : [];
+    if (!Array.isArray(parsed)) return [];
+    let scrubbed = false;
+    const clean = parsed
+      .filter((r) => r && !r.isDemo)
+      .map((r) => {
+        if ("canal" in r) {
+          scrubbed = true;
+          const { canal: _removed, ...rest } = r;
+          return rest;
+        }
+        return r;
+      });
+    if (scrubbed) {
+      localStorage.setItem(TELEMETRY_KEY, JSON.stringify(clean));
+    }
+    return clean;
   } catch {
     return [];
   }
@@ -49,7 +63,6 @@ export function getAnonymousTelemetrySummary() {
   const entries = getAnonymousTelemetry().map((r) => ({
     ambito: r.ambito || "laboral",
     subGate: r.subGate || "",
-    canal: r.canal || "",
     antiguedadAnios: Number(r.antiguedadAnios) || 0,
     resultadoRadicacion: r.resultadoRadicacion || "acuse_firmado",
     respuestaPuenteOro: r.respuestaPuenteOro || "aceptado",

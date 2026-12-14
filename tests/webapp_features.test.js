@@ -17,12 +17,13 @@ import { renderNotarialSheet, renderSheetSeal, isBlankGhostState, formatMxnFromC
 import { encodeQrMatrix, renderQrSvg } from "../web/js/qr_svg.js";
 import { t } from "../web/js/i18n.js";
 import * as telemetry from "../web/js/telemetry.js";
-import { canonicalizeAndHash, verifyReceiptJsonBundle, computeFileSha256 } from "../web/js/crypto_ots.js";
+import { canonicalizeAndHash, verifyReceiptJsonBundle, computeFileSha256, sha256Pure } from "../web/js/crypto_ots.js";
 import { isInAppBrowser, estimateSheetCapacity, buildMinuta15m, buildActaIt, buildLawyerSummaryText, setPaperGeometry } from "../web/js/print_guard.js";
 import { resolveSubGate } from "../web/js/events_binder.js";
 import { applyPresetToState } from "../web/js/state_store.js";
-import { resolveJurisdictionView, buildSpecialistGuide, getActiveCapabilities } from "../web/js/jurisdiction_resolver.js";
+import { resolveSessionViewModel, buildSpecialistGuide, getActiveCapabilities } from "../web/js/jurisdiction_resolver.js";
 import { createVerifySession, verifyReceiptIntoSession, verifyHashInputInSession, verifyEvidenceFileInSession, verifyEvidenceFilesBatchInSession, compareFactsTextInSession, buildVerifyCliCommand } from "../web/js/verify_controller.js";
+import { renderHistoryDesk } from "../web/js/desk_ui.js";
 import { diffWordsCompact } from "../web/js/inspector_ui.js";
 import { createInitialState } from "../web/js/state_store.js";
 import { deriveStepReadinessFromDag } from "../web/js/wizard_controller.js";
@@ -339,14 +340,14 @@ test("v3.0.0 Universal vs Overlay, Plazos por subGate, Triage Scoped y Guía Esp
     };
     globalThis.__BEYNORA_DATA__ = mockData;
 
-    const vUniv = resolveJurisdictionView({ data: mockData, ambito: "laboral" });
+    const vUniv = resolveSessionViewModel({ data: mockData, ambito: "laboral" });
     assert.equal(vUniv.isUniversal, true);
     assert.equal(vUniv.status, "universal_ready");
     assert.equal(vUniv.paperSize, "A4");
     assert.equal(vUniv.prescriptionWarnDays, 60);
     assert.ok(!JSON.stringify(vUniv.profile.sub_gates).includes("SOX"));
 
-    const vUsFed = resolveJurisdictionView({ data: mockData, jurisdictionId: "US", ambito: "laboral", subGateId: "federal_merit" });
+    const vUsFed = resolveSessionViewModel({ data: mockData, jurisdictionId: "US", ambito: "laboral", subGateId: "federal_merit" });
     assert.equal(vUsFed.isUniversal, false);
     assert.equal(vUsFed.prescriptionWarnDays, 35);
     assert.equal(vUsFed.activeSubGate.insurance_policy_type, "");
@@ -488,7 +489,7 @@ test("v3.2.0 Fase A: Modo 3 aislado (v3 attached_files), undo Linter, buildLawye
 test("v3.3.0 Ghost State BLANK honesto, Modo 3 sin fallback a Modo 1, Linter restore y anti-pseudorreplicación", () => {
   const st = createInitialState({ code: "es", defaultJurisdiction: "MX" });
   assert.equal(st.entryView, "entry");
-  assert.equal(st.step3Visited, false);
+  assert.equal("step3Visited" in st, false, "step3Visited legacy v4 debe estar eliminado");
   assert.equal(isBlankGhostState(st), true);
 
   assert.deepEqual(st.popperianChecks, [null, null, null, null]);
@@ -512,11 +513,11 @@ test("v3.3.0 Ghost State BLANK honesto, Modo 3 sin fallback a Modo 1, Linter res
     popperianUnanswered: false
   });
   const readinessComplete = deriveStepReadinessFromDag({
-    state: { promovente: "Ana", entidad: "Corp", step3Visited: false },
+    state: { promovente: "Ana", entidad: "Corp" },
     dagEval: g01ReadyDag,
     hasValidDate: true
   });
-  assert.deepEqual(readinessComplete.stepsDone, [true, true, true, true], "DAG completo debe marcar 4/4 directamente sin depender de step3Visited");
+  assert.deepEqual(readinessComplete.stepsDone, [true, true, true, true], "DAG completo debe marcar 4/4 directamente sin banderas artificiales");
   assert.equal(readinessComplete.completedCount, 4);
 
   // Modo 3 sin recibo jamás acepta SHA-256 de Modo 1
@@ -544,12 +545,12 @@ test("v3.3.0 Ghost State BLANK honesto, Modo 3 sin fallback a Modo 1, Linter res
     assert.equal(rDemo.excludedDemo, true);
     assert.equal(telemetry.getAnonymousTelemetrySummary().count, 0);
 
-    const rReal = telemetry.recordAnonymousOutcome({ ambito: "laboral", subGate: "pyme_stps", canal: "Correo", isDemo: false });
+    const rReal = telemetry.recordAnonymousOutcome({ ambito: "laboral", subGate: "pyme_stps", canal: "correo@privado.com", isDemo: false });
     assert.equal(rReal.excludedDemo, false);
     const sum = telemetry.getAnonymousTelemetrySummary();
     assert.equal(sum.count, 1);
     assert.equal(sum.entries[0].subGate, "pyme_stps");
-    assert.equal(sum.entries[0].canal, "Correo");
+    assert.equal("canal" in sum.entries[0], false, "Telemetría no debe persistir PII en canal");
   } finally {
     globalThis.localStorage = prevLs;
   }
@@ -595,10 +596,10 @@ test("v3.4.0 domain_labels, view_model Single-Writer, preservación de foco y sy
   const mkHuman = translateLiptMarkers(["LIPT_12"], "laboral", { corporate_labor: { lipt_questions: ["q1|12|A|Aislamiento sistemático|m"] } });
   assert.ok(mkHuman.includes("Aislamiento"));
 
-  const t1 = computeUiTransition({ entryView: "entry", mode: "prepare", mobilePane: "inspector", step: 1 }, { mode: "desk", mobilePane: "sheet" });
+  const t1 = computeUiTransition({ entryView: "entry", mode: "cedula", mobilePane: "inspector", step: 1 }, { mode: "delivery", mobilePane: "sheet" });
   assert.equal(t1.entryView, "workspace");
-  assert.equal(t1.mobilePane, "inspector", "Fuera de prepare mobilePane debe volver a inspector");
-  const t2 = computeUiTransition(t1, { mode: "prepare", step: 3 });
+  assert.equal(t1.mobilePane, "inspector", "En delivery mobilePane debe volver a inspector");
+  const t2 = computeUiTransition(t1, { mode: "cedula", step: 3 });
   assert.equal(t2.step, 3);
 
   let focused = false;
@@ -696,4 +697,73 @@ test("v4.0.0 Fase B1+B2: Batch multi-archivo, comparador relato exacto, CLI, dif
   const oicGate = corpProf.sub_gates.find((g) => g.id === "public_oic");
   assert.equal(oicGate.tax_mode, "GUIDANCE_ONLY");
   assert.equal(getActiveCapabilities(corpProf, "laboral", "MX", oicGate).tax, false);
+});
+
+test("v5.0 Ola A: SessionViewModel único, public_oic sin LISR/CFCRL en hoja, facts_digest SHA-256 OPSEC y purga PII", async () => {
+  const viewOic = resolveSessionViewModel({
+    state: { ambito: "laboral", jurisdictionId: "MX", subGate: "public_oic", lang: "es" }
+  });
+  assert.equal(viewOic.capabilities.tax, false);
+  assert.equal(viewOic.activeSubGate.id, "public_oic");
+
+  const bridgeOicEl = { innerHTML: "" };
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    getElementById: (id) => (id === "sheetGoldenBridge" ? bridgeOicEl : null),
+    querySelector: () => null
+  };
+  try {
+    renderNotarialSheet({
+      state: {
+        presetId: "BLANK",
+        ambito: "laboral",
+        subGate: "public_oic",
+        lang: "es",
+        promovente: "Lucía Pérez",
+        entidad: "Secretaría Estatal",
+        hechosSanitizados: "Hechos documentados en bitácora.",
+        liptMarkers: ["LIPT_12"],
+        goldenBridgeAccepted: true,
+        gardenLeaveAccepted: true,
+        finiquitoPropuesto: 50000,
+        salarioMensual: 20000
+      },
+      profile: viewOic.profile,
+      dagEval: { classification: "PreventiveEarlyWarning" },
+      tax: { missingSalaryBasis: false, totalSettlementCents: 5000000, exemptAmountCents: 0, estimatedTaxCents: 1000000 },
+      jurisdictionView: viewOic
+    });
+  } finally {
+    globalThis.document = prevDoc;
+  }
+  assert.equal(bridgeOicEl.innerHTML.includes("LISR"), false, "public_oic no debe imprimir LISR en hoja");
+  assert.equal(bridgeOicEl.innerHTML.includes("CFCRL"), false, "public_oic no debe imprimir CFCRL en hoja");
+  assert.ok(bridgeOicEl.innerHTML.includes("OIC"), "public_oic debe usar vía institucional OIC");
+
+  const plainFacts = "El 10 de noviembre me negaron acceso sin oficio.";
+  const hexFacts = sha256Pure(plainFacts);
+  const hashSess = { receipt: { schema: "beynora.receipt.v3", facts_digest: hexFacts } };
+  assert.equal(compareFactsTextInSession(hashSess, `  ${plainFacts}\r\n`).status, "exact_match");
+  assert.equal(compareFactsTextInSession(hashSess, "Texto alterado").status, "mismatch");
+
+  const store = new Map();
+  const prevLs = globalThis.localStorage;
+  store.set("beynora_anonymous_telemetry_v1", JSON.stringify([{ ambito: "laboral", subGate: "public_oic", canal: "secreto@mail.com", diasRespuesta: 4 }]));
+  globalThis.localStorage = {
+    get length() { return store.size; },
+    key: (i) => Array.from(store.keys())[i] ?? null,
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+    removeItem: (k) => store.delete(k)
+  };
+  const tableEl = { innerHTML: "" };
+  try {
+    const cleanSum = telemetry.getAnonymousTelemetrySummary();
+    assert.equal("canal" in cleanSum.entries[0], false, "Debe purgar canal legacy almacenado");
+    renderHistoryDesk((id) => (id === "historyTableWrap" ? tableEl : null), { tax: false });
+  } finally {
+    globalThis.localStorage = prevLs;
+  }
+  assert.equal(tableEl.innerHTML.includes("secreto@mail.com"), false, "Tabla historial jamás debe mostrar canal PII");
+  assert.equal(tableEl.innerHTML.includes("Exención"), false, "Tabla historial debe ocultar Exención si !caps.tax");
 });

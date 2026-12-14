@@ -2,17 +2,19 @@
 
 import { t } from "./i18n.js";
 import { escHtml } from "./domain_labels.js";
+import { resolveSessionViewModel } from "./jurisdiction_resolver.js";
+import { getAnonymousTelemetrySummary } from "./telemetry.js";
 import { renderCedulaSurfaceHtml, renderSubGatesHtml } from "./views/cedula_surface.js";
+import { renderDeliverySurfaceHtml } from "./views/delivery_surface.js";
 import { renderVerifySurfaceHtml } from "./views/verify_surface.js";
 
 const VALID_ENTRY = new Set(["entry", "workspace"]);
-const VALID_MODES = new Set(["cedula", "verify"]);
+const VALID_MODES = new Set(["cedula", "delivery", "verify"]);
 const VALID_PANES = new Set(["inspector", "sheet"]);
 const MAX_REENTRY_DEPTH = 16;
 
 function normalizeRequestedMode(rawMode) {
-  if (rawMode === "verify") return "verify";
-  if (rawMode === "cedula" || rawMode === "prepare" || rawMode === "desk") return "cedula";
+  if (rawMode === "verify" || rawMode === "delivery" || rawMode === "cedula") return rawMode;
   return null;
 }
 
@@ -20,18 +22,18 @@ export function computeUiTransition(prev, patch = {}, depth = 0) {
   if (depth >= MAX_REENTRY_DEPTH) return { ...prev };
   const mappedMode = normalizeRequestedMode(patch.mode);
   const prevMode = normalizeRequestedMode(prev.mode) || "cedula";
-  const nextStepRaw = patch.step !== undefined ? patch.step : (patch.mode === "desk" ? 5 : prev.step);
+  const nextStepRaw = patch.step !== undefined ? patch.step : prev.step;
   const next = {
     entryView: VALID_ENTRY.has(patch.entryView) ? patch.entryView : (prev.entryView || "entry"),
     mode: mappedMode && VALID_MODES.has(mappedMode) ? mappedMode : prevMode,
     mobilePane: VALID_PANES.has(patch.mobilePane) ? patch.mobilePane : (prev.mobilePane || "inspector"),
-    step: nextStepRaw !== undefined ? Math.max(1, Math.min(5, Number(nextStepRaw) || 1)) : 1
+    step: nextStepRaw !== undefined ? Math.max(1, Math.min(4, Number(nextStepRaw) || 1)) : 1
   };
   if (mappedMode && patch.entryView !== "entry") {
     next.entryView = "workspace";
     if (patch.mobilePane === undefined) next.mobilePane = "inspector";
   }
-  if (next.mode !== "cedula" || next.step === 5) next.mobilePane = "inspector";
+  if (next.mode !== "cedula") next.mobilePane = "inspector";
   return next;
 }
 
@@ -107,24 +109,23 @@ function renderEntryPresetButtonsHtml() {
         { id: "btnEntryDemoSchool", presetId: "G-11", label: t("entryDemoSchool") }
       ];
   return items
-    .map((it) => `<button type="button" id="${escHtml(it.id)}" data-entry-preset="${escHtml(it.presetId)}" class="btn-apple btn-apple-secondary wf mt6">${escHtml(it.label)}</button>`)
+    .map((it) => `<button type="button" id="${escHtml(it.id)}" data-entry-preset="${escHtml(it.presetId)}" class="btn-link">${escHtml(it.label)}</button>`)
     .join("");
 }
 
 function renderEntrySurfaceHtml() {
+  const histCount = getAnonymousTelemetrySummary().count;
+  const histLink = histCount > 0
+    ? `<button type="button" id="btnEntryDelivery" data-entry-action="delivery" class="btn-link">${escHtml(t("secHist"))} (${histCount})</button>`
+    : "";
   return `<section id="entryScreen" class="entry-screen no-print" aria-labelledby="entryTitleHeading">
     <h1 id="entryTitleHeading" class="entry-title entry-hero">${escHtml(t("entryTitle"))}</h1>
     <p class="entry-subtitle entry-hero">${escHtml(t("entrySubtitle"))}</p>
-    <div class="entry-cards-grid">
+    <div class="entry-cards-grid entry-cards-grid--two">
       <article class="card entry-card">
         <h2 class="entry-card-title">${escHtml(t("entryPrepareTitle"))}</h2>
         <p class="fh">${escHtml(t("entryPrepareDesc"))}</p>
         ${renderEntryPrepareButtonsHtml()}
-      </article>
-      <article class="card entry-card">
-        <h2 class="entry-card-title">${escHtml(t("entryDemoTitle"))}</h2>
-        <p class="fh">${escHtml(t("entryDemoDesc"))}</p>
-        ${renderEntryPresetButtonsHtml()}
       </article>
       <article class="card entry-card">
         <h2 class="entry-card-title">${escHtml(t("entryVerifyTitle"))}</h2>
@@ -132,16 +133,23 @@ function renderEntrySurfaceHtml() {
         <button type="button" id="btnEntryVerify" data-entry-action="verify" class="btn-apple btn-apple-secondary wf mt6">${escHtml(t("entryVerifyCta"))}</button>
       </article>
     </div>
+    <div class="entry-secondary-bar">
+      <span class="fh">${escHtml(t("entryDemoTitle"))}:</span>
+      ${renderEntryPresetButtonsHtml()}
+      ${histLink}
+    </div>
   </section>`;
 }
 
 export function mountActiveSurface({ rootEl, surface, state, view, onMounted }) {
   if (!rootEl) return false;
   if (rootEl.dataset.mountedSurface === surface) return false;
+  const model = view || resolveSessionViewModel({ state });
   let html = "";
   if (surface === "entry") html = renderEntrySurfaceHtml();
   else if (surface === "verify") html = renderVerifySurfaceHtml();
-  else html = renderCedulaSurfaceHtml({ state, view, formatCurrencyUnit, buildCurrencyLabel });
+  else if (surface === "delivery") html = renderDeliverySurfaceHtml();
+  else html = renderCedulaSurfaceHtml({ state, view: model, formatCurrencyUnit, buildCurrencyLabel });
 
   rootEl.innerHTML = html;
   rootEl.dataset.mountedSurface = surface;

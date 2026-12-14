@@ -36,12 +36,12 @@ test("v4.0.0 Quine cumple presupuesto (<=280KB raw, <=95KB gzip RFC 6928), parid
   assert.ok(!clean.includes("http://") && !clean.includes("https://"), "No debe contener URLs remotas");
   assert.ok(!htmlIndex.includes("âœ"), "Cero mojibake UTF-8");
   const selectMatches = htmlIndex.match(/<select\b/g) || [];
-  assert.ok(selectMatches.length <= 3, `Selects de utilidad permitidos <= 3, hallados ${selectMatches.length}`);
-  assert.ok(htmlIndex.includes("selectLang") && htmlIndex.includes("selectJurisdiction") && htmlIndex.includes("selectPaperSize"));
+  assert.ok(selectMatches.length <= 2, `Selects de utilidad permitidos <= 2, hallados ${selectMatches.length}`);
+  assert.ok(htmlIndex.includes("selectLang") && htmlIndex.includes("selectJurisdiction") && htmlIndex.includes("prePrintPaperSeg"));
   assert.ok(!htmlIndex.includes("workspaceS2") && !htmlIndex.includes("workspaceS3"), "S2/S3 deben estar en cuarentena");
 });
 
-test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper visible, Modo 3 15+ campos, Móvil 360 scroll y PDF 1 Hoja", async () => {
+test("v5.0 E2E Headless HTTP + CSP: Entrada 2 tarjetas, Ghost honesto, #prePrintPaperSeg único, Top-Layer inert y PDF 1 Hoja", async () => {
   assert.ok(fs.existsSync(EDGE_PATH), "Se requiere Microsoft Edge para compuerta E2E");
 
   const html = fs.readFileSync(DIST_INDEX, "utf-8");
@@ -82,7 +82,8 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
       bridgeTxt: document.getElementById('sheetGoldenBridge')?.textContent || '',
       step3Done: document.getElementById('btnStep3')?.classList.contains('completed'),
       printDisabled: document.getElementById('btnSignAndPrint')?.disabled,
-      paperVisible: !document.getElementById('selectPaperSize')?.classList.contains('hidden'),
+      dupPaperSelect: Boolean(document.getElementById('selectPaperSize')),
+      prePrintPaperOpts: document.querySelectorAll('#prePrintPaperSeg button[data-paper-opt]').length,
       anchorTxt: document.getElementById('wizardAnchorStrip')?.textContent || '',
       liveDomCount: document.body ? document.body.querySelectorAll('*').length : 999,
       hasStepCardHdrs: Boolean(document.querySelector('#stepPanel1 .ch, #stepPanel2 .ch, #stepPanel4 .ch')),
@@ -101,7 +102,8 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     assert.equal(init.bridgeTxt.includes("exentos de"), false, "Ghost State BLANK no debe mostrar '$0.00 exentos de $0.00'");
     assert.equal(init.step3Done, false, "Paso 3 NO debe iniciar en verde completado");
     assert.equal(init.printDisabled, true, "Caso en blanco no debe habilitar imprimir");
-    assert.equal(init.paperVisible, true, "#selectPaperSize jamás debe ocultarse dejando etiqueta 'Papel' huérfana");
+    assert.equal(init.dupPaperSelect, false, "#selectPaperSize duplicado debe eliminarse del menú");
+    assert.equal(init.prePrintPaperOpts, 2, "#prePrintPaperSeg debe exponer A4 y Letter en pre-impresión");
     assert.equal(/\bPaso\s+\d+\/4\b/i.test(init.anchorTxt), false, "No debe repetir 'Paso X/4' en #wizardAnchorStrip");
     assert.equal(init.hasStepCardHdrs, false, "No debe duplicar cabeceras 1/4, 2/4, 4/4 en #stepPanel1/2/4");
     assert.equal(init.hasDupLinksDesk, false, "No debe duplicar linkGuidePortableDesk/linkSha256SumsDesk en Ventanilla");
@@ -124,7 +126,7 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
       rateTxt: document.getElementById('lblFiscalRate')?.textContent || '',
       effYearsTxt: document.getElementById('lblFiscalEffYears')?.textContent || '',
       nestedStep3Details: document.querySelectorAll('#step3CalcDrawer details').length,
-      sheetTransform: getComputedStyle(document.getElementById('cedulaDocument')).transform,
+      sheetFontPx: parseFloat(getComputedStyle(document.getElementById('cedulaDocument')).fontSize),
       bridge: document.getElementById('sheetGoldenBridge')?.textContent || '',
       qr: document.getElementById('sheetQrContainer')?.innerHTML || '',
       printDisabled: document.getElementById('btnSignAndPrint')?.disabled,
@@ -134,7 +136,7 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     assert.equal(g01.calcDrawerOpenDemo, true, "En G-01 #step3CalcDrawer debe abrirse automáticamente");
     assert.equal(g01.nestedStep3Details, 0, "Paso 3 no debe anidar <details> dentro de #step3CalcDrawer");
     assert.ok(g01.rateTxt.includes("%") && g01.effYearsTxt.length > 0, "Paso 3 debe exponer tasa efectiva % y años efectivos visibles");
-    assert.notEqual(g01.sheetTransform, "none", "Hoja en escritorio debe escalar con transform HiDPI");
+    assert.ok(g01.sheetFontPx >= 12, `Vista previa en pantalla debe ser >= 12px (midió ${g01.sheetFontPx}px)`);
     assert.ok(g01.exempt.includes("31,673.70"), `Exento G-01 incorrecto: ${g01.exempt}`);
     assert.ok(g01.taxable.includes("148,326.30"), `Gravable G-01 incorrecto: ${g01.taxable}`);
     assert.ok(g01.isr.includes("22,346.10"), `ISR G-01 incorrecto: ${g01.isr}`);
@@ -201,25 +203,26 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     assert.ok(!linterChk.facts.includes("es un incurre"), "Sin artículo colgante");
     assert.ok(linterChk.alerts.includes("idiota"));
 
-    // Purga segura 2-step (#btnCaseMenu -> #btnPanic -> #confirmPurgeModal -> #btnConfirmPurge)
+    // Purga segura 2-step (#btnCaseMenu -> #btnPanic -> #confirmPurgeModal -> #btnConfirmPurge) + Top-Layer inert
     await cdp.evalJs(`document.getElementById('btnCaseMenu').click(); document.getElementById('btnPanic').click();`);
-    assert.equal(await cdp.evalJs(`document.getElementById('confirmPurgeModal').open`), true);
+    assert.equal(await cdp.evalJs(`document.getElementById('confirmPurgeModal').open && document.getElementById('siteHeader')?.inert === true`), true, "Modal debe bloquear header con inert");
     await cdp.evalJs(`document.getElementById('btnCancelPurge').click()`);
     assert.ok((await cdp.evalJs(`document.getElementById('inputEntidad').value`)).length > 3, "Cancelar modal no debe borrar datos");
     await cdp.evalJs(`document.getElementById('btnCaseMenu').click(); document.getElementById('btnPanic').click(); document.getElementById('btnConfirmPurge').click();`);
     assert.equal(await cdp.evalJs(`!document.getElementById('inputEntidad') && document.body.getAttribute('data-entry') === 'entry'`), true, "Purga debe limpiar memoria y regresar a #entryScreen");
+    assert.equal(await cdp.evalJs(`document.getElementById('siteHeader')?.inert === true`), true, "Sigilo activo debe aplicar inert en #siteHeader");
     await cdp.evalJs(`document.getElementById('btnExitStealthOverlay').click(); document.getElementById('btnEntryPrepareLabor').click();`);
     await new Promise((r) => setTimeout(r, 80));
     assert.equal(await cdp.evalJs(`document.getElementById('inputEntidad').value`), "");
     await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryDemoLabor').click();`);
     await new Promise((r) => setTimeout(r, 120));
 
-    // Paso 5 Entregar (Ventanilla) + Verificador Simétrico autónomo (0 fallback a Mi Cédula + 15+ campos + mismatch)
+    // Superficie Delivery (Al Entregar 45s + Seguimientos) + Verificador Simétrico autónomo
     const mode1ShaBefore = await cdp.evalJs(`document.getElementById('sheetSha256')?.textContent || ''`);
-    await cdp.evalJs(`document.getElementById('btnStep5').click()`);
-    assert.equal(await cdp.evalJs(`!document.getElementById('stepPanel5').classList.contains('hidden') && !document.getElementById('deskRightPane').classList.contains('hidden') && document.getElementById('sheetPane').classList.contains('hidden')`), true);
+    await cdp.evalJs(`document.getElementById('btnStep4').click(); document.getElementById('btnOpenDeliverySurface').click();`);
+    assert.equal(await cdp.evalJs(`Boolean(document.getElementById('deskRightPane')) && !document.getElementById('deskRightPane').classList.contains('hidden') && !document.getElementById('sheetPane')`), true);
     const deskDomCount = await cdp.evalJs(`document.body ? document.body.querySelectorAll('*').length : 999`);
-    assert.ok(deskDomCount <= 550, `DOM vivo en Paso 5 excede techo 550 nodos: ${deskDomCount}`);
+    assert.ok(deskDomCount <= 550, `DOM vivo en Delivery excede techo 550 nodos: ${deskDomCount}`);
     assert.equal(await cdp.evalJs(`document.getElementById('btnExportTelemetryDesk').disabled`), true);
     await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryVerify').click();`);
     assert.equal(await cdp.evalJs(`Boolean(document.getElementById('modeVerify')) && !document.getElementById('modeCedula')`), true);
@@ -280,7 +283,7 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
     const scrollW = await cdp.evalJs(`document.documentElement.scrollWidth`);
     assert.ok(scrollW <= 360, `Overflow móvil detectado en 360px: ${scrollW}`);
 
-    await cdp.evalJs(`document.getElementById('btnStep5').click()`);
+    await cdp.evalJs(`document.getElementById('btnStep4').click(); document.getElementById('btnOpenDeliverySurface').click();`);
     await new Promise((r) => setTimeout(r, 80));
     const mobDesk = await cdp.evalJs(`(() => {
       const wg = document.getElementById('workspaceS1');
@@ -291,8 +294,8 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
       const prebunk = document.getElementById('deskPrebunkDrawer');
       const backup = document.getElementById('deskBackupSection');
       return {
-        mvbDisplay: mvb ? getComputedStyle(mvb).display : 'none',
-        wgDisplay: getComputedStyle(wg).display,
+        mvbHidden: !mvb || getComputedStyle(mvb).display === 'none',
+        wgWidth: Math.round(wg.getBoundingClientRect().width),
         minutaTop: Math.round(minuta.getBoundingClientRect().top),
         foliosTop: Math.round(folios.getBoundingClientRect().top),
         drawerTop: Math.round(drawer.getBoundingClientRect().top),
@@ -301,14 +304,14 @@ test("v3.3.0 E2E Headless HTTP + CSP: Entrada 3 intenciones, Ghost State, Paper 
         backupOpen: Boolean(backup?.open)
       };
     })()`);
-    assert.equal(mobDesk.mvbDisplay, "none", "En Paso 5 móvil .mobile-view-bar debe ocultarse");
-    assert.equal(mobDesk.wgDisplay, "block", "Móvil Paso 5 debe fluir en bloque scrollable (mob_04)");
+    assert.equal(mobDesk.mvbHidden, true, "En Delivery móvil .mobile-view-bar no debe mostrarse");
+    assert.ok(mobDesk.wgWidth <= 360, `Overflow horizontal Delivery: ${mobDesk.wgWidth}`);
     assert.ok(mobDesk.minutaTop < mobDesk.drawerTop, "Acciones rápidas 45s deben quedar arriba del bloque colapsable de lectura");
     assert.ok(mobDesk.foliosTop < mobDesk.drawerTop, "Inputs de Entregar deben quedar arriba del bloque colapsable de lectura");
     assert.equal(mobDesk.protocolOpen, false, "Lista protocolo Ventanilla debe iniciar colapsada");
     assert.equal(mobDesk.prebunkOpen, false, "Lista 5 Reglas Ventanilla debe iniciar colapsada");
     assert.equal(mobDesk.backupOpen, false, "Lista Respaldo Ventanilla debe iniciar colapsada");
-    await cdp.evalJs(`document.getElementById('btnStep1').click()`);
+    await cdp.evalJs(`document.getElementById('btnBackToCedula').click(); document.getElementById('btnStep1').click();`);
 
     // PDF 1 página Carta
     await cdp.send("Emulation.clearDeviceMetricsOverride");
@@ -353,6 +356,7 @@ test("v3.3.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
         info = await cdp.evalJs(`(() => {
           const bDraft = document.getElementById('draftLegalBanner');
           const bUniv = document.getElementById('universalNoticeBanner');
+          const slot = document.getElementById('draftLegalBannerSlot');
           const hdr = document.querySelector('header.apple-toolbar');
           const langOpts = Array.from(document.querySelectorAll('#selectLang option')).map(o => o.value);
           return {
@@ -360,33 +364,32 @@ test("v3.3.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
             dir: document.documentElement?.dir || '',
             inEntry: document.body?.getAttribute('data-entry') || '',
             hashDir: document.getElementById('sheetSha256')?.previousElementSibling?.getAttribute('dir') || '',
+            slotHiddenOnEntry: Boolean(slot && getComputedStyle(slot).display === 'none'),
             draftInitExists: Boolean(bDraft),
             univInitExists: Boolean(bUniv),
             bannerInHeader: Boolean((bDraft || bUniv) && hdr && hdr.contains(bDraft || bUniv)),
             langOpts,
-            navPrefix: window.__BEYNORA_DATA__?.lang?.navPrefix || '',
-            selectedJ: document.getElementById('selectJurisdiction')?.value || ''
+            navPrefix: window.__BEYNORA_DATA__?.lang?.navPrefix || ''
           };
         })()`);
         if (info.entryMounted && info.inEntry === "entry" && info.navPrefix) break;
         await new Promise((r) => setTimeout(r, 80));
       }
       assert.equal(info.dir, dir);
-      assert.equal(info.draftInitExists, false, `${slug} no debe arrancar con draftLegalBanner visible`);
-      assert.equal(info.univInitExists, nativeId !== "MX", `${slug} Universal por defecto`);
-      assert.equal(info.selectedJ, nativeId === "MX" ? "NATIVE" : "UNIVERSAL");
+      assert.equal(info.slotHiddenOnEntry, true, `${slug} no debe mostrar banner en pantalla de inicio Entry`);
       assert.equal(info.bannerInHeader, false, `${slug} banner NO debe estar dentro de <header>`);
       assert.deepEqual(info.langOpts, ["es-mx", "en-us", "fr-fr", "he-il"]);
       assert.ok(info.navPrefix.endsWith("/"), `${slug} navPrefix debe terminar en /: ${info.navPrefix}`);
 
       await cdp.evalJs(`document.getElementById('btnEntryPrepareLabor')?.click()`);
       await new Promise((r) => setTimeout(r, 80));
-      const hashDir = await cdp.evalJs(`document.getElementById('sheetSha256')?.previousElementSibling?.getAttribute('dir') || ''`);
-      assert.equal(hashDir, "ltr", `${slug} .hash-label debe forzar dir=ltr`);
+      const wsInfo = await cdp.evalJs(`({ selectedJ: document.getElementById('selectJurisdiction')?.value || '', univVisible: Boolean(document.getElementById('universalNoticeBanner')), hashDir: document.getElementById('sheetSha256')?.previousElementSibling?.getAttribute('dir') || '' })`);
+      assert.equal(wsInfo.selectedJ, nativeId === "MX" ? "NATIVE" : "UNIVERSAL");
+      assert.equal(wsInfo.univVisible, nativeId !== "MX", `${slug} Universal en Paso 1`);
+      assert.equal(wsInfo.hashDir, "ltr", `${slug} .hash-label debe forzar dir=ltr`);
 
       if (hasNativeDraft) {
         await cdp.evalJs(`(() => {
-          document.getElementById('btnCaseMenu')?.click();
           const s = document.getElementById('selectJurisdiction');
           s.value = "NATIVE";
           s.dispatchEvent(new Event('change', { bubbles: true }));
@@ -404,15 +407,10 @@ test("v3.3.0 Offline file:// y Multi-Quine 4 idiomas (Universal por defecto, #dr
         await new Promise((r) => setTimeout(r, 60));
         const usbGuideOpen = await cdp.evalJs(`Boolean(document.getElementById('portableGuideModal')?.open)`);
         assert.equal(usbGuideOpen, true, "En file:// Guía portátil debe abrir modal autocontenido #portableGuideModal sin 404");
-        await cdp.evalJs(`document.getElementById('btnClosePortableGuide')?.click()`);
-
-        await cdp.evalJs(`(() => {
-          document.getElementById('btnCaseMenu')?.click();
-          document.getElementById('linkSha256Sums')?.click();
-        })()`);
+        await cdp.evalJs(`document.getElementById('linkSha256Sums')?.click()`);
         await new Promise((r) => setTimeout(r, 60));
         const usbSumsOpen = await cdp.evalJs(`Boolean(document.getElementById('portableGuideModal')?.open)`);
-        assert.equal(usbSumsOpen, true, "En file:// #linkSha256Sums debe abrir modal autocontenido #portableGuideModal sin 404");
+        assert.equal(usbSumsOpen, true, "En file:// #linkSha256Sums dentro de Guía debe mantenerse autocontenido");
         await cdp.evalJs(`document.getElementById('btnClosePortableGuide')?.click()`);
       }
     } finally {

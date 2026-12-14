@@ -3,7 +3,7 @@
 // Sin disparo accidental de Sigilo con Esc simple en escritorio; atajo intencional Alt+H / Ctrl+Shift+H + botón Ocultar d=1 + Shift+Esc purga.
 
 import { t } from "./i18n.js";
-import { syncOverlayInertState } from "./case_ui_sync.js";
+import { openDialogTopLayer, closeDialogTopLayer, closeCaseMenuPopover, syncOverlayInertState } from "./top_layer.js";
 
 let isOverlayActive = false;
 
@@ -50,7 +50,7 @@ export function bindStealthAndPanic({ onPanicPurge }) {
 
   const runImmediatePurge = () => {
     closeAnyOpenDialogs();
-    document.getElementById("caseMenuPopover")?.classList.add("hidden");
+    closeCaseMenuPopover();
     if (typeof onPanicPurge === "function") onPanicPurge();
     setStealthOverlay(true);
   };
@@ -60,22 +60,12 @@ export function bindStealthAndPanic({ onPanicPurge }) {
 
   if (btnPanic) {
     btnPanic.addEventListener("click", () => {
-      document.getElementById("caseMenuPopover")?.classList.add("hidden");
-      if (confirmModal && typeof confirmModal.showModal === "function") {
-        confirmModal.showModal();
-      } else if (confirmModal) {
-        confirmModal.setAttribute("open", "true");
-      } else {
-        runImmediatePurge();
-      }
-      syncOverlayInertState();
+      openDialogTopLayer(confirmModal, btnPanic);
     });
   }
 
   btnCancelPurge?.addEventListener("click", () => {
-    if (typeof confirmModal?.close === "function") confirmModal.close();
-    else confirmModal?.removeAttribute("open");
-    syncOverlayInertState();
+    closeDialogTopLayer(confirmModal);
   });
   btnConfirmPurge?.addEventListener("click", runImmediatePurge);
 

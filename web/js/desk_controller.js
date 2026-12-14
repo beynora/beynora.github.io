@@ -2,6 +2,7 @@
 // Controlador del Modo 2 (Ventanilla, seguimiento local en 2 pasos, confirmación de borrado e historial, LCOM4=1)
 
 import { recordAnonymousOutcome, downloadAnonymousTelemetryJson, purgeAllLocalData } from "./telemetry.js";
+import { openDialogTopLayer, closeDialogTopLayer } from "./top_layer.js";
 
 export function bindDeskController({ $, getState, isMxTax, onHistoryChanged }) {
   const modal = $("feedbackModal");
@@ -21,12 +22,10 @@ export function bindDeskController({ $, getState, isMxTax, onHistoryChanged }) {
     if (btn.id === "btnOpenFeedback") {
       const state = getState();
       const isDemo = Boolean(state?.isDemoCase);
-      const demoNote = $("demoTelemetryNote");
-      demoNote?.classList.toggle("hidden", !isDemo);
       const submitBtn = $("btnSubmitFeedback");
       if (submitBtn) submitBtn.disabled = isDemo;
       syncRadioCards();
-      modal?.showModal?.();
+      openDialogTopLayer(modal, btn);
       return;
     }
     if (btn.id === "btnExportTelemetryDesk") {
@@ -58,7 +57,7 @@ export function bindDeskController({ $, getState, isMxTax, onHistoryChanged }) {
     }
   });
 
-  $("btnCloseFeedback")?.addEventListener("click", () => modal?.close?.());
+  $("btnCloseFeedback")?.addEventListener("click", () => closeDialogTopLayer(modal));
 
   $("btnSubmitFeedback")?.addEventListener("click", () => {
     const state = getState();
@@ -67,7 +66,6 @@ export function bindDeskController({ $, getState, isMxTax, onHistoryChanged }) {
     recordAnonymousOutcome({
       ambito: state.ambito,
       subGate: state.subGate || "",
-      canal: state.canal || "",
       isDemo: Boolean(state.isDemoCase),
       antiguedad: state.antiguedad,
       diasRespuesta: Number($("fbDiasRespuesta")?.value || 3) || 0,
@@ -76,6 +74,6 @@ export function bindDeskController({ $, getState, isMxTax, onHistoryChanged }) {
       exencionArt93Aplicada: state.ambito === "laboral" && mxTaxActive && ($("fbExencionCheck")?.checked ?? false)
     });
     onHistoryChanged?.();
-    modal?.close?.();
+    closeDialogTopLayer(modal);
   });
 }

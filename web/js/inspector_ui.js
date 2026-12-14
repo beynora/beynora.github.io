@@ -45,6 +45,10 @@ export function renderFiduciaryAndLegalDrawer($, { profile, subGateCfg, isLabor 
     const label = isLabor && subGateCfg ? `${subGateCfg.label} (${subGateCfg.primary_statute})` : profile?.legal_drawer?.summary_label;
     if (label) $("legalDrawerSummary").innerHTML = `${svgIcon("scale")} ${escapeHtml(label)}`;
   }
+  const gBox = $("laboralTaxGuidance");
+  if (gBox && subGateCfg?.tax_guidance_text) {
+    gBox.dataset.ssotGuidance = subGateCfg.tax_guidance_text;
+  }
   if ($("legalDrawerContent")) {
     const gateCitations = isLabor && Array.isArray(subGateCfg?.legal_citations) ? subGateCfg.legal_citations : [];
     const baseCitations = Array.isArray(profile?.legal_drawer?.citations) ? profile.legal_drawer.citations : [];
@@ -249,9 +253,6 @@ export function renderProfileControls({ profile, state, onChange }) {
   if (kitList && profile?.kit_ventanilla) {
     const k = profile.kit_ventanilla;
     const rows = [
-      k.guion_45s && [t("k0"), k.guion_45s],
-      k.ruta_b_sepomex && [t("k1"), k.ruta_b_sepomex],
-      k.anti_emboscada_regla && [t("k2"), k.anti_emboscada_regla],
       k.minuta_15m_plantilla && [t("k3"), k.minuta_15m_plantilla],
       k.aviso_opsec_impresion && [t("k4"), k.aviso_opsec_impresion]
     ].filter(Boolean);

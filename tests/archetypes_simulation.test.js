@@ -114,7 +114,7 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     assert.equal(mobileStd.hdrAabb.count, 3, `Cabecera móvil estricta debe tener 3 targets (hallados ${mobileStd.hdrAabb.count})`);
     assert.deepEqual(mobileStd.hdrAabb.collisions, [], `Colisión AABB cabecera móvil: ${JSON.stringify(mobileStd.hdrAabb.collisions)}`);
     assert.deepEqual(mobileStd.hdrAabb.outOfBounds, [], `Fuera de bordes en cabecera móvil: ${JSON.stringify(mobileStd.hdrAabb.outOfBounds)}`);
-    assert.equal(mobileStd.stepperAabb.count, 5, `Stepper lineal debe mostrar 5 pasos`);
+    assert.equal(mobileStd.stepperAabb.count, 4, `Stepper lineal debe mostrar 4 pasos`);
     assert.deepEqual(mobileStd.stepperAabb.collisions, [], `Colisión AABB stepper móvil: ${JSON.stringify(mobileStd.stepperAabb.collisions)}`);
     assert.deepEqual(mobileStd.viewBarAabb.collisions, [], `Colisión AABB .mobile-view-bar: ${JSON.stringify(mobileStd.viewBarAabb.collisions)}`);
 
@@ -165,18 +165,18 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     });
     assert.ok(summaryTxt.includes("ACME") && summaryTxt.includes("SHA-256:") && !/\b(LFT|LISR)\b/.test(summaryTxt));
 
-    // A3: Paso 5 (Entregar / Ventanilla) sin guía duplicada + Historial above-the-fold + Superficie Verificar autónoma
-    await cdp.evalJs(`document.getElementById('btnStep5').click()`);
+    // A3: Delivery Surface (Al Entregar 45s + Seguimientos) sin guía duplicada + Historial above-the-fold + Superficie Verificar autónoma
+    await cdp.evalJs(`document.getElementById('btnStep4').click(); document.getElementById('btnOpenDeliverySurface').click();`);
     await new Promise((r) => setTimeout(r, 100));
     const deskCheck = await cdp.evalJs(`(() => {
       const hasDupDeskGuide = Boolean(document.getElementById('deskSpecialistGuideBody'));
       const hist = document.getElementById('historyTableWrap');
       const histTop = hist ? Math.round(hist.getBoundingClientRect().top) : 9999;
-      return { hasDupDeskGuide, histTop, inStep5: !document.getElementById('stepPanel5').classList.contains('hidden') && !document.getElementById('deskRightPane').classList.contains('hidden') };
+      return { hasDupDeskGuide, histTop, inDelivery: Boolean(document.getElementById('deskRightPane')) && !document.getElementById('deskRightPane').classList.contains('hidden') };
     })()`);
-    assert.equal(deskCheck.inStep5, true);
-    assert.equal(deskCheck.hasDupDeskGuide, false, "Paso 5 no debe duplicar la Guía Especialista de Paso 4");
-    assert.ok(deskCheck.histTop < 700, `Historial en Paso 5 debe ser visible above-the-fold (y=${deskCheck.histTop})`);
+    assert.equal(deskCheck.inDelivery, true);
+    assert.equal(deskCheck.hasDupDeskGuide, false, "Delivery no debe duplicar la Guía Especialista de Paso 4");
+    assert.ok(deskCheck.histTop < 700, `Historial en Delivery debe ser visible above-the-fold (y=${deskCheck.histTop})`);
 
     await cdp.evalJs(`document.getElementById('btnBackToEntry').click(); document.getElementById('btnEntryVerify').click();`);
     await new Promise((r) => setTimeout(r, 80));
@@ -207,10 +207,10 @@ test("v3.2.0 Arquetipos A1-A4 (es-MX): Móvil 360x740 Fitts >=48px, Handoff What
     assert.ok(school.dest.includes("Grado") && school.dest.includes("3B / A.M."), `Hoja escolar debe rotular grado: ${school.dest}`);
     assert.equal(school.markers.includes("LIPT-5D:"), false, `Hoja escolar no debe imprimir LIPT-5D: ${school.markers}`);
     assert.ok(school.markers.includes("CONDUCTAS DOCUMENTADAS:"), `Prefijo escolar esperado: ${school.markers}`);
-    await cdp.evalJs(`document.getElementById('btnStep5').click()`);
+    await cdp.evalJs(`document.getElementById('btnStep4').click(); document.getElementById('btnOpenDeliverySurface').click();`);
     await new Promise((r) => setTimeout(r, 80));
     const schoolDesk = await cdp.evalJs(`({ itCount: document.querySelectorAll('#itChecklist li').length, foliosHidden: document.getElementById('deskFoliosWrap')?.classList.contains('hidden'), actaHidden: document.getElementById('btnCopyActaIt')?.classList.contains('hidden') })`);
-    assert.ok(schoolDesk.itCount >= 3, `Paso 5 escolar debe conservar checklist de resguardo: ${schoolDesk.itCount}`);
+    assert.ok(schoolDesk.itCount >= 3, `Delivery escolar debe conservar checklist de resguardo: ${schoolDesk.itCount}`);
     assert.equal(schoolDesk.foliosHidden, true, "Escolar debe ocultar folios laborales");
     assert.equal(schoolDesk.actaHidden, true, "Escolar debe ocultar btnCopyActaIt");
   } finally {
@@ -270,7 +270,7 @@ test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 
   // Matriz 4 idiomas x 2 ámbitos x 2 jurisdicciones sobre Quines compilados
   const rawKeys = ["chkOtherMarker", "lblMarkers", "lblProposal", "historyColScope", "historyColTax"];
   const mxTermsRe = /\b(LFT|LISR|CFCRL|STPS|PROFEDET|LGDNNA)\b/;
-  for (const [satRel, expectedHref] of [["en-us/lawyers.html", "./index.html"], ["fr-fr/avocats.html", "./index.html"], ["he-il/lawyers.html", "./index.html"]]) {
+  for (const [satRel, expectedHref] of [["en-us/lawyers.html", "./index.html#verify"], ["fr-fr/avocats.html", "./index.html#verify"], ["he-il/lawyers.html", "./index.html#verify"]]) {
     const sHtml = fs.readFileSync(path.join(ROOT, "dist", satRel), "utf-8");
     assert.ok(sHtml.includes(`href="${expectedHref}"`), `Satélite ${satRel} debe enlazar a ${expectedHref}`);
   }
@@ -294,12 +294,13 @@ test("v3.2.0 Arquetipo A5 + Satélites + SHA256SUMS + Matriz 4x2x2 (4 idiomas x 
         await cdp.evalJs(`(() => { const s=document.getElementById('selectJurisdiction'); if(s){ s.value='${jur}'; s.dispatchEvent(new Event('change',{bubbles:true})); } })()`);
         for (const scope of ["laboral", "escolar"]) {
           await cdp.evalJs(`document.getElementById('${scope === "escolar" ? "btnScopeEscolar" : "btnScopeLaboral"}')?.click()`);
-          await cdp.evalJs(`document.getElementById('btnStep5')?.click()`);
-          const stateSnap = await cdp.evalJs(`({ bodyLen: document.body.textContent.length, itCount: document.querySelectorAll('#itChecklist li').length, text: document.getElementById('sheetGoldenBridge')?.textContent || '' })`);
+          await cdp.evalJs(`document.getElementById('btnStep4')?.click(); document.getElementById('btnOpenDeliverySurface')?.click();`);
+          const stateSnap = await cdp.evalJs(`({ bodyLen: document.body.textContent.length, itCount: document.querySelectorAll('#itChecklist li').length })`);
           assert.ok(stateSnap.bodyLen > 100);
           if (scope === "escolar") assert.ok(stateSnap.itCount >= 3, `${slug}/${jur}/escolar debe mostrar checklist IT`);
-          if (slug !== "es-mx" || jur === "UNIVERSAL") assert.equal(mxTermsRe.test(stateSnap.text), false, `Fuga MX en ${slug}/${jur}/${scope}`);
-          await cdp.evalJs(`document.getElementById('btnStep1')?.click()`);
+          await cdp.evalJs(`document.getElementById('btnBackToCedula')?.click(); document.getElementById('btnStep1')?.click();`);
+          const sheetTxt = await cdp.evalJs(`document.getElementById('sheetGoldenBridge')?.textContent || ''`);
+          if (slug !== "es-mx" || jur === "UNIVERSAL") assert.equal(mxTermsRe.test(sheetTxt), false, `Fuga MX en ${slug}/${jur}/${scope}`);
         }
       }
     } finally {

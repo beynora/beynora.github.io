@@ -125,9 +125,6 @@ fn test_twenty_golden_calibration_cases() {
             popperian_unanswered: inputs["popperian_unanswered"].as_bool().unwrap_or(false),
             fiduciary_gate_active: inputs["fiduciary_gate_active"].as_bool().unwrap_or(true),
             golden_bridge_accepted: inputs["golden_bridge_accepted"].as_bool().unwrap_or(true),
-            settlement_cents: inputs["settlement_cents"].as_u64().unwrap_or(0),
-            monthly_salary_cents: inputs["monthly_salary_cents"].as_u64().unwrap_or(0),
-            tenure_years: inputs["tenure_years"].as_f64().unwrap_or(1.0),
             incident_date: None,
             sub_gate_id: None,
             available_sub_gates: Vec::new(),
@@ -427,4 +424,23 @@ fn test_v330_lossless_projection_ternary_extract_and_tx_veto() {
     assert_eq!(proj["golden_bridge"]["statutory_article"], "SEP / LGDNNA y Ley Estatal");
     assert_eq!(proj["caps"]["rehire"], false);
     assert_eq!(proj["caps"]["isSchool"], true);
+
+    // 4. v5.0: public_oic proyecta tax_guidance_text, oculta deterrence_threshold y exporta availableLangs[].autonym
+    let corp: Value = serde_json::from_str(&read_workspace_file("profiles/corporate_labor.json")).unwrap();
+    let corp_proj = project_ui_profile(&corp);
+    assert!(corp_proj["fiduciary_gate"].get("deterrence_threshold").is_none());
+    let oic = corp_proj["sub_gates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|g| g["id"] == "public_oic")
+        .expect("public_oic present");
+    assert!(oic["tax_guidance_text"].as_str().unwrap_or("").contains("OIC"));
+
+    let lang_dir = if std::path::Path::new("languages").exists() { std::path::Path::new("languages") } else { std::path::Path::new("../../languages") };
+    let packs = beynora_core::compiler::discover_complete_packs(lang_dir).expect("4 packs");
+    let avail = beynora_core::compiler::build_available_langs_json(&packs, &packs[0]);
+    let arr = avail.as_array().unwrap();
+    assert!(arr.iter().any(|x| x["autonym"] == "Español (MX)"));
+    assert!(arr.iter().any(|x| x["autonym"] == "עברית (IL)" && x["dir"] == "rtl"));
 }

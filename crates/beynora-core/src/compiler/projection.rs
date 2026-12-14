@@ -54,7 +54,6 @@ pub fn project_ui_profile(val: &Value) -> Value {
                 "gate_type",
                 "primary_statute",
                 "insurance_policy_type",
-                "deterrence_threshold",
                 "node",
                 "label",
             ],
@@ -127,6 +126,7 @@ pub fn project_ui_profile(val: &Value) -> Value {
                         "oversight_basis",
                         "insurance_policy_type",
                         "bridge_sheet_text",
+                        "tax_guidance_text",
                         "isolate_citations",
                         "tax_mode",
                     ],
@@ -298,7 +298,7 @@ mod tests {
             "id": "corporate_labor",
             "tax_regime": "MX_LISR_93",
             "fiduciary_gate": { "node": 3, "label": "Fiduciario", "gate_type": "SOX_WHISTLEBLOWER", "deterrence_threshold": 0.85 },
-            "sub_gates": [{ "id": "CORPORATE", "legal_citations": ["LFT 47"] }],
+            "sub_gates": [{ "id": "CORPORATE", "legal_citations": ["LFT 47"], "tax_guidance_text": "Guía OIC sin ISR" }],
             "legal_drawer": ["LFT 132", "NOM-035"],
             "lipt_questions": [
                 { "id": "Q1", "marker": "LIPT_01", "dimension": "A", "prompt": "Grado", "legal_marker": "A1" }
@@ -317,6 +317,7 @@ mod tests {
         let proj = project_ui_profile(&profile);
         assert_eq!(proj["legal_drawer"]["citations"][0], "LFT 132");
         assert_eq!(proj["fiduciary_gate"]["gate_type"], "SOX_WHISTLEBLOWER");
+        assert!(proj["fiduciary_gate"].get("deterrence_threshold").is_none());
         assert_eq!(proj["caps"]["rehire"], true);
         assert_eq!(proj["caps"]["isSchool"], false);
         assert!(proj["golden_bridge"].get("bridge_body_html").is_none());
@@ -324,6 +325,7 @@ mod tests {
         assert_eq!(proj["golden_bridge"]["uma_year"], 2026);
         assert_eq!(proj["golden_bridge"]["garden_leave_enabled"], true);
         assert_eq!(proj["sub_gates"][0]["id"], "CORPORATE");
+        assert_eq!(proj["sub_gates"][0]["tax_guidance_text"], "Guía OIC sin ISR");
         assert_eq!(proj["lipt_catalog"][0]["marker"], "LIPT_01");
         assert_eq!(proj["lipt_questions"][0]["id"], "Q1");
         assert_eq!(proj["caps"]["tax"], true);

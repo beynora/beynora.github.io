@@ -20,7 +20,7 @@ function defaultUmaPesos() {
 
 function blankMutableSlice() {
   return {
-    presetId: "BLANK", isDemoCase: false, step3Visited: false, entryView: "entry",
+    presetId: "BLANK", isDemoCase: false, entryView: "entry",
     promovente: "", entidad: "", rfc: "", domicilio: "",
     fecha: "", canal: "", hechosOriginales: "", hechosSanitizados: "", linterSuppressedIds: [],
     liptMarkers: [], liptOtherEnabled: false, liptOtherText: "", leymannWeekly: false,
@@ -55,7 +55,6 @@ export function applyPresetToState(state, preset, profile, subGateResolver) {
   const isDemo = preset.id !== "BLANK";
   state.presetId = preset.id;
   state.isDemoCase = isDemo;
-  state.step3Visited = isDemo;
   state.entryView = "workspace";
   state.ambito = preset.ambito || "laboral";
   state.subGate = state.ambito === "laboral" ? subGateResolver(profile, preset.subGate) : "";

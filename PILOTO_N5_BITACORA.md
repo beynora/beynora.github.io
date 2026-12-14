@@ -1,6 +1,6 @@
 # Beynora — Bitácora Empírica del Piloto Real N = 5 (RC-73 / D-74)
 
-> **Propósito:** Validar en hardware y personas reales (`n = 5–10`, Lewis 1994: $P(5) \ge 83\%$ de defectos reales descubiertos; **compuerta empírica `D-178` / `ARB-BEYNORA-47` bloqueante para Ola B `profiles/stubs/` y `quarantine/s2_s3/` — estado actual: `0/5` corridas humanas completadas**) la comprensibilidad en lenguaje llano, tiempos de llenado ($T_0 \le 10\text{ min}$), comportamiento móvil/WebView, uso del marco Universal vs overlay país + guía especialista y salida física a `1` página `Carta`/`A4` sin recortes antes de abrir Fase 2 (`S2/S3`) o promover `draft_legal_review` a `human`.
+> **Propósito:** Validar en hardware y personas reales (`n = 5–10`, Lewis 1994: $P(5) \ge 83\%$ de defectos reales descubiertos; **compuerta empírica `D-178` / `ARB-BEYNORA-47` bloqueante para Fase 2 `profiles/stubs/` y `quarantine/s2_s3/` — estado actual: `0/5` corridas humanas completadas**) la comprensibilidad en lenguaje llano, tiempos de llenado ($T_0 \le 3\text{ min}$), comportamiento móvil/WebView, uso del marco Universal vs overlay país + guía especialista y salida física a `1` página `Carta`/`A4` sin recortes antes de abrir Fase 2 (`S2/S3`) o promover `draft_legal_review` a `human`.
 > **Estratificación mínima (`n = 5` subgrupos):** Al menos `1` móvil pequeño WebView (`360×740`), `1` laboral Corporativo/SOX, `1` laboral PyME/STPS con salario `$0`, `1` escolar K-12 impresora física y `1` caso largo al límite de `1` hoja con Sigilo (`Alt+H`) y purga (`Shift+Esc`).
 > **Política de privacidad estricta:** Prohibido anotar nombres reales, RFC, empresas, escuelas, capturas de pantalla con casos reales ni rutas personales del operador. Solo métricas agregables y fallos de UI/impresión.
 
@@ -25,7 +25,7 @@ Guardar copias locales **fuera de Git** si se recopila telemetría exportada des
 ```json
 {
   "schema": "beynora.pilot_n5.v1",
-  "app_version": "4.0.0",
+  "app_version": "5.0.0",
   "runs": [
     {
       "participant_code": "P1",

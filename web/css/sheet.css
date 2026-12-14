@@ -1,49 +1,44 @@
-/* BEYNORA v3.2.0 — Hoja Carta/A4 fluida sin recorte por margen negativo */
+/* BEYNORA v5.0 — Vista previa fluida legible (>=12px en pantalla, Legge & Bigelow 2011) desacoplada de impresion 1 hoja */
 .parchment-desk{background:var(--color-parchment-desk);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:16px}
-.sheet-scale-frame{width:var(--page-w);flex-shrink:0}
-.notarial-sheet{width:100%;max-width:var(--page-w);min-height:var(--page-h);background:var(--color-sheet-bg);box-shadow:var(--shadow-sheet);border-radius:4px;padding:12mm 14mm;display:flex;flex-direction:column;justify-content:space-between;font-size:9pt;line-height:1.3;color:#111820}
-.sheet-header{border-bottom:2px solid #111820;padding-bottom:8px;margin-bottom:10px}
-.sheet-badge-top{font-size:8px;font-weight:700;color:#334155;letter-spacing:.8px;margin-bottom:3px}
-.sheet-meta-val{font-size:10.5px}
+.sheet-scale-frame{width:100%;max-width:740px;flex-shrink:0}
+.notarial-sheet{width:100%;background:var(--color-sheet-bg);box-shadow:var(--shadow-sheet);border-radius:10px;padding:24px 28px;display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.5;color:#111820}
+.sheet-header{border-bottom:2px solid #111820;padding-bottom:10px;margin-bottom:4px}
+.sheet-badge-top{font-size:12px;font-weight:700;color:#334155;letter-spacing:.6px;margin-bottom:4px}
+.sheet-meta-val{font-size:13px}
 .fw6{font-weight:600}
-.sheet-canal-line{font-size:9.5px;color:#334155;margin-top:2px}
-.signing-label{font-size:10px;font-weight:700;margin-bottom:3px}
-.sheet-title{font-family:var(--font-serif);font-size:16px;font-weight:700;text-align:center;text-transform:uppercase}
-.sheet-subtitle{font-size:9.5px;text-align:center;color:#334155;letter-spacing:.6px;text-transform:uppercase;margin-top:2px}
-.sheet-metadata-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:9.5px;color:#334155;margin-top:6px;padding-top:5px;border-top:1px dashed #94A3B8}
-.sheet-section{margin-bottom:9px}
-.section-caption{font-size:9.5px;font-weight:700;color:#334155;text-transform:uppercase;margin-bottom:2px}
-.section-body{font-size:11px;color:#111820;text-align:justify}
+.sheet-canal-line{font-size:12px;color:#334155;margin-top:4px}
+.signing-label{font-size:12px;font-weight:700;margin-bottom:3px}
+.sheet-title{font-family:var(--font-serif);font-size:18px;font-weight:700;text-align:center;text-transform:uppercase;line-height:1.25}
+.sheet-subtitle{font-size:12px;text-align:center;color:#334155;letter-spacing:.5px;text-transform:uppercase;margin-top:3px}
+.sheet-metadata-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;color:#334155;margin-top:8px;padding-top:6px;border-top:1px dashed #94A3B8}
+.sheet-section{margin-bottom:4px}
+.section-caption{font-size:12px;font-weight:700;color:#334155;text-transform:uppercase;margin-bottom:3px}
+.section-body{font-size:13.5px;color:#111820;text-align:start;line-height:1.55}
 .section-body.ghost{color:var(--color-text-ghost);font-style:italic}
-.notarial-sheet.sheet-compact{font-size:8pt;line-height:1.2;padding:10mm 12mm}
-.sheet-compact .section-body,.sheet-compact .golden-bridge-text{font-size:8pt;line-height:1.18}
-.sheet-markers-line{font-size:9.5px;color:#334155;margin-top:6px;padding-top:4px;border-top:1px dotted #94A3B8}
-.sheet-golden-bridge-box{background:#F8FAFC;border:1px solid #CBD5E0;border-inline-start:4px solid var(--color-apple-blue);border-radius:4px;padding:8px 10px;margin:8px 0}
-.golden-bridge-title{font-size:10px;font-weight:700;color:#1E3A8A;text-transform:uppercase;margin-bottom:3px}
-.golden-bridge-text{font-size:10.5px;color:#1E293B;line-height:1.35}
-.sheet-footer{margin-top:auto;padding-top:8px;border-top:1px solid #CBD5E0;display:grid;grid-template-columns:68px 1fr 50mm;gap:10px;align-items:flex-end}
+.section-body[data-formalized="true"]{border-inline-start:3px solid #15803D;padding-inline-start:10px}
+.notarial-sheet.sheet-compact .section-body,.notarial-sheet.sheet-compact .golden-bridge-text{font-size:12.5px;line-height:1.45}
+.sheet-markers-line{font-size:12px;color:#334155;margin-top:6px;padding-top:6px;border-top:1px dotted #94A3B8}
+.sheet-golden-bridge-box{background:#F8FAFC;border:1px solid #CBD5E0;border-inline-start:4px solid var(--color-apple-blue);border-radius:6px;padding:10px 12px;margin:4px 0}
+.golden-bridge-title{font-size:12px;font-weight:700;color:#1E3A8A;text-transform:uppercase;margin-bottom:4px}
+.golden-bridge-text{font-size:13px;color:#1E293B;line-height:1.45}
+.sheet-footer{margin-top:6px;padding-top:10px;border-top:1px solid #CBD5E0;display:grid;grid-template-columns:68px 1fr 180px;gap:12px;align-items:flex-end}
 .sheet-qr-box{width:64px;height:64px;border:1px solid #94A3B8;padding:2px;background:#fff}
 .sheet-qr-box:empty{display:none}
 .sheet-qr-box svg{width:100%;height:100%;display:block}
-.footer-signing-side{font-size:9.5px}
+.footer-signing-side{font-size:12px}
 .signing-clause{font-style:italic;color:#334155;margin-bottom:4px}
-.signing-hash-wrap{background:#F8FAFC;border:1px solid #CBD5E0;border-radius:4px;padding:4px 6px}
-.hash-label{font-size:8.5px;font-weight:700;color:#475569;text-transform:uppercase;display:block}
-.hash-value{font-family:var(--font-mono);font-size:8.5px;color:#0F172A;word-break:break-all}
-.physical-stamp-box{width:50mm;height:40mm;border:1.5px dashed #334155;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;background:#fff}
-.stamp-box-label{font-size:8.5px;font-weight:700;color:#1E293B;text-transform:uppercase}
-.stamp-box-sub,.stamp-box-seal{font-size:7.5px;color:#334155;margin-top:3px}
-@media (min-width:769px){
-  .sheet-scale-frame{width:calc(var(--page-w) * .72);height:calc(var(--page-h) * .72)}
-  .sheet-scale-frame .notarial-sheet{width:var(--page-w);transform:scale(.72);transform-origin:top left}
-  [dir="rtl"] .sheet-scale-frame .notarial-sheet{transform-origin:top right}
-}
+.signing-hash-wrap{background:#F8FAFC;border:1px solid #CBD5E0;border-radius:4px;padding:6px 8px}
+.hash-label{font-size:12px;font-weight:700;color:#475569;text-transform:uppercase;display:block}
+.hash-value{font-family:var(--font-mono);font-size:12px;color:#0F172A;word-break:break-all}
+.physical-stamp-box{width:180px;min-height:110px;border:1.5px dashed #334155;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;background:#fff}
+.stamp-box-label{font-size:12px;font-weight:700;color:#1E293B;text-transform:uppercase}
+.stamp-box-sub,.stamp-box-seal{font-size:12px;color:#334155;margin-top:3px}
 @media (max-width:768px){
   .parchment-desk{padding:10px;justify-content:flex-start;height:auto;overflow:visible}
   .sheet-scale-frame{width:100%;max-width:100%}
   .notarial-sheet{padding:14px;min-height:auto}
   .sheet-footer{grid-template-columns:56px 1fr}
-  .physical-stamp-box{grid-column:1 / -1;width:100%;height:84px}
+  .physical-stamp-box{grid-column:1 / -1;width:100%;min-height:84px}
 }
-.sheet-ghost-box{background:#F8FAFC;border:1.5px dashed #94A3B8;border-radius:6px;padding:14px;text-align:center;color:#334155}
-.sheet-ghost-title{font-size:12px;font-weight:700;color:#1E293B;margin-bottom:4px}
+.sheet-ghost-box{background:#F8FAFC;border:1.5px dashed #94A3B8;border-radius:6px;padding:16px;text-align:center;color:#334155}
+.sheet-ghost-title{font-size:14px;font-weight:700;color:#1E293B;margin-bottom:6px}

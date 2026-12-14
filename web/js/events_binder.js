@@ -3,9 +3,10 @@
 import { t } from "./i18n.js";
 import { computeFileSha256, downloadCanonicalReceiptJson } from "./crypto_ots.js";
 import { bindPrePrintModal, buildMinuta15m, buildActaIt, buildLawyerSummaryText, copyTextToClipboard, setPaperGeometry } from "./print_guard.js";
-import { verifyReceiptIntoSession, verifyHashInputInSession, verifyEvidenceFilesBatchInSession, compareFactsTextInSession, buildVerifyCliCommand } from "./verify_controller.js";
-import { renderVerifyResult, renderVerifyForensicPanel } from "./verify_panel_ui.js";
-import { syncEntryViewDom, syncOverlayInertState } from "./case_ui_sync.js";
+import { renderVerifyForensicPanel } from "./verify_panel_ui.js";
+import { syncEntryViewDom } from "./case_ui_sync.js";
+import { openDialogTopLayer, closeDialogTopLayer, syncOverlayInertState } from "./top_layer.js";
+import { bindVerifyEvents } from "./verify_events.js";
 
 export function resolveSubGate(prof, current) {
   const s = prof?.sub_gates || [];
@@ -29,6 +30,7 @@ function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPr
     if (!menuPop) return;
     menuPop.classList.toggle("hidden", !open);
     menuBtn?.setAttribute("aria-expanded", String(Boolean(open)));
+    syncOverlayInertState();
   };
 
   const goBackToEntry = () => {
@@ -38,9 +40,6 @@ function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPr
   };
 
   $("btnBackToEntry")?.addEventListener("click", goBackToEntry);
-  $("brandWordmark")?.addEventListener("click", () => {
-    if (state.entryView !== "entry") goBackToEntry();
-  });
 
   menuBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -56,18 +55,15 @@ function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPr
     $(id)?.addEventListener("click", (e) => {
       if (typeof window !== "undefined" && window.location.protocol === "file:") {
         const dlg = $("portableGuideModal");
-        if (dlg && typeof dlg.showModal === "function") {
+        if (dlg) {
           e.preventDefault();
-          setMenuOpen(false);
-          dlg.showModal();
-          syncOverlayInertState();
+          openDialogTopLayer(dlg, e.currentTarget);
         }
       }
     });
   });
   $("btnClosePortableGuide")?.addEventListener("click", () => {
-    $("portableGuideModal")?.close?.();
-    syncOverlayInertState();
+    closeDialogTopLayer($("portableGuideModal"));
   });
 
   const langPrefix = globalThis.__BEYNORA_DATA__?.lang?.navPrefix ?? "";
@@ -97,19 +93,6 @@ function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPr
     window.location.href = `${langPrefix}${slug}/index.html`;
   });
 
-  $("selectJurisdiction")?.addEventListener("change", (e) => {
-    setMenuOpen(false);
-    if (typeof applyJurisdictionChange === "function") {
-      applyJurisdictionChange(e.target.value);
-      return;
-    }
-    state.isDemoCase = false;
-    state.jurisdictionId = e.target.value === "UNIVERSAL" ? "UNIVERSAL" : (globalThis.__BEYNORA_DATA__?.lang?.jurisdiction_id || "MX");
-    state.subGate = state.ambito === "laboral" ? resolveSubGate(activeProfile(), state.subGate) : "";
-    updateScopeUi();
-    recalculateAll();
-  });
-
   const applyPaperChoice = (nextVal) => {
     state.paperSize = nextVal === "letter" ? "letter" : "A4";
     setPaperGeometry(state.paperSize);
@@ -118,7 +101,6 @@ function bindNavigationAndLocaleEvents({ $, state, wizard, activeProfile, loadPr
     recalculateAll();
   };
 
-  $("selectPaperSize")?.addEventListener("change", (e) => applyPaperChoice(e.target.value));
   $("prePrintPaperSeg")?.addEventListener("click", (e) => {
     const opt = e.target?.closest?.("button[data-paper-opt]")?.dataset?.paperOpt;
     if (opt) applyPaperChoice(opt);
@@ -194,12 +176,26 @@ function bindMountRootDelegation(ctx, nav) {
       renderVerifyForensicPanel($, verifySession);
       return;
     }
+    if (btn.dataset.entryAction === "delivery" || btn.id === "btnEntryDelivery" || btn.id === "btnOpenDeliverySurface") {
+      wizard?.transitionUiState({ entryView: "workspace", mode: "delivery" });
+      syncEntryViewDom($, state);
+      return;
+    }
     switch (btn.id) {
-      case "btnNewCase":
+      case "btnBackToCedula":
+        wizard?.transitionUiState({ entryView: "workspace", mode: "cedula", step: 4 });
+        syncEntryViewDom($, state);
+        break;
+      case "btnNewCase": {
+        if (hasActiveCaseData(state) && typeof window !== "undefined" && typeof window.confirm === "function") {
+          const msg = t("langSwitchConfirm");
+          if (!window.confirm(msg !== "langSwitchConfirm" ? msg : "¿Iniciar un caso en blanco y descartar el borrador actual en memoria?")) break;
+        }
         clearVolatileStateSync("workspace");
         updateScopeUi();
         recalculateAll();
         break;
+      }
       case "btnStepPrev": wizard?.setStep((wizard.getStep() || 1) - 1); break;
       case "btnStepNext": wizard?.setStep((wizard.getStep() || 1) + 1); break;
       case "btnMobInspector": wizard?.setMobilePane("inspector"); break;
@@ -217,7 +213,7 @@ function bindMountRootDelegation(ctx, nav) {
       case "btnSignAndPrint": {
         if (!state.esValido) break;
         const preDlg = $("prePrintModal");
-        if (preDlg && typeof preDlg.showModal === "function") preDlg.showModal();
+        if (preDlg) openDialogTopLayer(preDlg, btn);
         else window.print();
         break;
       }
@@ -242,14 +238,16 @@ function bindMountRootDelegation(ctx, nav) {
       }
       case "btnCopyActaIt": {
         const ok = await copyTextToClipboard(buildActaIt({ state, profile: activeProfile() }));
-        const status = $("minutaCopyStatus");
+        const status = $("actaItCopyStatus") || $("minutaCopyStatus");
         if (status) status.textContent = ok ? t("actaItCopied") : t("minutaCopyError");
         break;
       }
-      case "btnCopyVerifyCli": {
-        const ok = await copyTextToClipboard(buildVerifyCliCommand(verifySession.receiptFileName));
-        const status = $("verifyCliCopyStatus");
-        if (status) status.textContent = ok ? t("verifyCliCopied") : t("minutaCopyError");
+      case "btnTaxDetailToggle": {
+        const box = $("taxDetailBox");
+        if (box) {
+          const isOpen = box.classList.toggle("hidden") === false;
+          btn.setAttribute("aria-expanded", String(isOpen));
+        }
         break;
       }
       default: break;
@@ -274,59 +272,24 @@ function bindMountRootDelegation(ctx, nav) {
     }
     if (actaSet.has(el.id)) {
       state[el.id] = el.value;
-      return;
     }
-    if (el.id === "inputVerifyHash") {
-      const out = $("verifySealResult");
-      const res = verifyHashInputInSession(verifySession, el.value);
-      renderVerifyResult(out, res);
-      renderVerifyForensicPanel($, verifySession);
-      return;
-    }
-    if (el.id === "inputVerifyFactsCompare") {
-      const box = $("verifyFactsCompareResult");
-      if (!box) return;
-      const res = compareFactsTextInSession(verifySession, el.value);
-      box.classList.toggle("hidden", !res);
-      box.textContent = res ? res.detail : "";
-    }
-  });
-
-  const runVerifyEvidenceBatch = async (files) => {
-    const out = $("verifySealResult");
-    if (!files?.length || !out) return;
-    try {
-      const res = await verifyEvidenceFilesBatchInSession(verifySession, files, $("inputVerifyHash")?.value || "");
-      renderVerifyResult(out, res.lastResult || res);
-      renderVerifyForensicPanel($, verifySession);
-    } catch (err) {
-      verifySession.lastFileResult = { ok: false, status: "invalid", detail: err.message };
-      renderVerifyResult(out, verifySession.lastFileResult);
-      renderVerifyForensicPanel($, verifySession);
-    }
-  };
-
-  root.addEventListener("dragover", (e) => {
-    const dz = e.target?.closest?.("#verifyEvidenceDropzone");
-    if (!dz) return;
-    e.preventDefault();
-    dz.classList.add("drag-over");
-  });
-  root.addEventListener("dragleave", (e) => {
-    const dz = e.target?.closest?.("#verifyEvidenceDropzone");
-    if (dz) dz.classList.remove("drag-over");
-  });
-  root.addEventListener("drop", async (e) => {
-    const dz = e.target?.closest?.("#verifyEvidenceDropzone");
-    if (!dz) return;
-    e.preventDefault();
-    dz.classList.remove("drag-over");
-    await runVerifyEvidenceBatch(e.dataTransfer?.files);
   });
 
   root.addEventListener("change", async (e) => {
     const el = e.target;
     if (!el || !el.id) return;
+    if (el.id === "selectJurisdiction") {
+      if (typeof ctx.applyJurisdictionChange === "function") {
+        ctx.applyJurisdictionChange(el.value);
+      } else {
+        state.isDemoCase = false;
+        state.jurisdictionId = el.value === "UNIVERSAL" ? "UNIVERSAL" : (globalThis.__BEYNORA_DATA__?.lang?.jurisdiction_id || "MX");
+        state.subGate = state.ambito === "laboral" ? resolveSubGate(activeProfile(), state.subGate) : "";
+        updateScopeUi();
+        recalculateAll();
+      }
+      return;
+    }
     if (chkMap.has(el.id)) {
       state[chkMap.get(el.id)] = el.checked;
       el.closest(".touch-check-card")?.classList.toggle("checked", el.checked);
@@ -357,31 +320,6 @@ function bindMountRootDelegation(ctx, nav) {
       } finally {
         el.value = "";
       }
-      return;
-    }
-    if (el.id === "inputReceiptFile") {
-      const file = el.files?.[0];
-      const out = $("verifySealResult");
-      if (!file || !out) return;
-      try {
-        const res = await verifyReceiptIntoSession(verifySession, await file.text(), $("inputVerifyHash")?.value || "", file.name);
-        renderVerifyResult(out, res);
-        renderVerifyForensicPanel($, verifySession);
-      } catch {
-        verifySession.receipt = null;
-        renderVerifyResult(out, { ok: false, status: "invalid", computedSha256: "", expectedSha256: "" });
-        renderVerifyForensicPanel($, verifySession);
-      } finally {
-        el.value = "";
-      }
-      return;
-    }
-    if (el.id === "inputVerifyEvidenceFile") {
-      try {
-        await runVerifyEvidenceBatch(el.files);
-      } finally {
-        el.value = "";
-      }
     }
   });
 }
@@ -389,6 +327,7 @@ function bindMountRootDelegation(ctx, nav) {
 export function bindEvents(ctx) {
   const nav = bindNavigationAndLocaleEvents(ctx);
   bindMountRootDelegation(ctx, nav);
+  bindVerifyEvents({ $: ctx.$, root: ctx.$("appMountRoot") || document, verifySession: ctx.verifySession });
 
   bindPrePrintModal({
     dialogEl: ctx.$("prePrintModal"),
